@@ -63,7 +63,7 @@ internal fun TabCard(
 ) {
     val state by tab.session.state.collectAsStateWithLifecycle()
     val interaction = remember { MutableInteractionSource() }
-    val accent = if (tab.isPrivate) NeonPalette.Magenta else NeonPalette.Cyan
+    val accent = if (tab.isPrivate) NeonPalette.White else NeonPalette.Red
     val phase by rememberLoopPhase(SELECTED_BORDER_PERIOD_MS, "tab-border", enabled = selected)
     val borderAlpha by animateFloatAsState(if (selected) 1f else 0f, tweenMotion(Motion.MEDIUM), label = "sel")
     val home = UrlDisplay.isHome(state.url)
@@ -115,7 +115,7 @@ internal fun TabCard(
             Text(
                 "PRIVADA",
                 style = MonoLabel,
-                color = NeonPalette.Magenta,
+                color = NeonPalette.White,
                 modifier = Modifier.padding(start = 12.dp, bottom = 10.dp)
             )
         }
@@ -132,7 +132,7 @@ private fun Preview(monogram: String, accent: Color, modifier: Modifier = Modifi
             .padding(horizontal = 10.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(
-                Brush.linearGradient(listOf(accent.copy(alpha = 0.22f), NeonPalette.Violet.copy(alpha = 0.10f)))
+                Brush.linearGradient(listOf(accent.copy(alpha = 0.22f), NeonPalette.Crimson.copy(alpha = 0.10f)))
             )
     ) {
         Canvas(Modifier.fillMaxSize()) {

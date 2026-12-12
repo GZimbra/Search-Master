@@ -10,7 +10,7 @@ import io.github.gzimbra.searchmaster.engine.EngineViewRenderer
 import org.mozilla.geckoview.GeckoView
 
 /** NeonPalette.Void; engine:gecko não depende do designsystem. */
-private const val COVER_COLOR = 0xFF05070D.toInt()
+private const val COVER_COLOR = 0xFF000000.toInt()
 
 internal object GeckoViewRenderer : EngineViewRenderer {
     @Composable

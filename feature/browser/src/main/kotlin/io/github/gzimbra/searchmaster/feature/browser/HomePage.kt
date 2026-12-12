@@ -62,14 +62,14 @@ import kotlinx.coroutines.delay
 private data class QuickLink(val label: String, val url: String, val accent: Color)
 
 private val QuickLinks = listOf(
-    QuickLink("Wikipedia", "https://pt.wikipedia.org", NeonPalette.Cyan),
-    QuickLink("GitHub", "https://github.com", NeonPalette.Violet),
-    QuickLink("YouTube", "https://m.youtube.com", NeonPalette.Magenta),
-    QuickLink("DuckDuckGo", "https://duckduckgo.com", NeonPalette.Amber),
-    QuickLink("G1", "https://g1.globo.com", NeonPalette.Magenta),
-    QuickLink("Mapas", "https://www.openstreetmap.org", NeonPalette.Lime),
-    QuickLink("Hacker News", "https://news.ycombinator.com", NeonPalette.Amber),
-    QuickLink("Reddit", "https://www.reddit.com", NeonPalette.Cyan)
+    QuickLink("Wikipedia", "https://pt.wikipedia.org", NeonPalette.White),
+    QuickLink("GitHub", "https://github.com", NeonPalette.Red),
+    QuickLink("YouTube", "https://m.youtube.com", NeonPalette.White),
+    QuickLink("DuckDuckGo", "https://duckduckgo.com", NeonPalette.Red),
+    QuickLink("G1", "https://g1.globo.com", NeonPalette.Red),
+    QuickLink("Mapas", "https://www.openstreetmap.org", NeonPalette.White),
+    QuickLink("Hacker News", "https://news.ycombinator.com", NeonPalette.Red),
+    QuickLink("Reddit", "https://www.reddit.com", NeonPalette.White)
 )
 private const val COLUMNS = 4
 private const val STAGGER_MS = 45L
@@ -104,7 +104,7 @@ internal fun HomePage(onOpen: (String) -> Unit, isPrivate: Boolean, modifier: Mo
             Text(
                 if (isPrivate) "MODO PRIVADO · NADA FICA SALVO" else "MOTOR GECKO · SEM RASTREADORES",
                 style = MonoLabel,
-                color = if (isPrivate) NeonPalette.Magenta else NeonPalette.TextMid,
+                color = if (isPrivate) NeonPalette.White else NeonPalette.TextMid,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(36.dp))
@@ -177,7 +177,7 @@ private fun Reactor(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val deg = phase * FULL_TURN
         drawCircle(
-            Brush.radialGradient(listOf(NeonPalette.Cyan.copy(alpha = 0.55f), Color.Transparent)),
+            Brush.radialGradient(listOf(NeonPalette.Red.copy(alpha = 0.55f), Color.Transparent)),
             radius = size.minDimension * 0.32f
         )
         Rings.forEach { ring(it, deg) }
@@ -196,9 +196,15 @@ private val Rings = listOf(
         width = 2.dp,
         speed = -1.6f,
         sweep = 140f,
-        colors = listOf(NeonPalette.Magenta, NeonPalette.Violet)
+        colors = listOf(NeonPalette.Ember, NeonPalette.Crimson)
     ),
-    Ring(radius = 0.26f, width = 1.5.dp, speed = 2.4f, sweep = 90f, colors = listOf(NeonPalette.Lime, NeonPalette.Cyan))
+    Ring(
+        radius = 0.26f,
+        width = 1.5.dp,
+        speed = 2.4f,
+        sweep = 90f,
+        colors = listOf(NeonPalette.Signal, NeonPalette.Red)
+    )
 )
 
 private fun DrawScope.ring(ring: Ring, deg: Float) {

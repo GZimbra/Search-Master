@@ -36,7 +36,7 @@ fun Modifier.pressScale(interaction: MutableInteractionSource, pressedScale: Flo
     }
 }
 
-/** Botão circular de ícone com ripple ciano e mola ao toque. Área de toque mínima 48dp. */
+/** Botão circular de ícone com ripple vermelho e mola ao toque. Área de toque mínima 48dp. */
 @Composable
 fun NeonIconButton(
     icon: ImageVector,
@@ -58,7 +58,7 @@ fun NeonIconButton(
             .clip(CircleShape)
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(color = NeonPalette.Cyan),
+                indication = ripple(color = NeonPalette.Red),
                 enabled = enabled,
                 role = Role.Button,
                 onClickLabel = contentDescription,

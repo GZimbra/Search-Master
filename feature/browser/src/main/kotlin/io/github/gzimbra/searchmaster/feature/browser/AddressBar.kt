@@ -164,7 +164,7 @@ private fun AddressField(
             onValueChange = onValueChange,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = NeonPalette.TextHigh),
-            cursorBrush = SolidColor(NeonPalette.Cyan),
+            cursorBrush = SolidColor(NeonPalette.Red),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { onSubmit() }),
             modifier = Modifier
@@ -178,9 +178,9 @@ private fun AddressField(
 @Composable
 private fun SecurityBadge(state: EngineSessionState, editing: Boolean) {
     val (icon, tint, label) = when {
-        editing || UrlDisplay.isHome(state.url) -> Triple(NeonIcons.Search, NeonPalette.Cyan, "Pesquisa")
-        state.isSecure -> Triple(NeonIcons.Lock, NeonPalette.Lime, "Conexão segura")
-        else -> Triple(NeonIcons.Globe, NeonPalette.Amber, "Conexão não segura")
+        editing || UrlDisplay.isHome(state.url) -> Triple(NeonIcons.Search, NeonPalette.Red, "Pesquisa")
+        state.isSecure -> Triple(NeonIcons.Lock, NeonPalette.Signal, "Conexão segura")
+        else -> Triple(NeonIcons.Globe, NeonPalette.Warning, "Conexão não segura")
     }
     Crossfade(targetState = icon to tint, animationSpec = tweenMotion(Motion.FAST), label = "security") { (i, t) ->
         Icon(i, label, tint = t, modifier = Modifier.size(18.dp))
@@ -192,7 +192,7 @@ private fun PrivateChip() {
     Text(
         "PRIV",
         style = MonoLabel,
-        color = NeonPalette.Magenta,
+        color = NeonPalette.White,
         modifier = Modifier
             .padding(end = 8.dp)
             .neonBorder(RoundedCornerShape(6.dp), width = 1.dp)

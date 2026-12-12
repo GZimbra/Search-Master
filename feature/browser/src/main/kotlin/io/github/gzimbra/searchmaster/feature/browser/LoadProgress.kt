@@ -60,7 +60,7 @@ internal fun LoadProgress(isLoading: Boolean, progress: Int, modifier: Modifier 
             tileMode = TileMode.Repeated
         )
         val line = 2.dp.toPx()
-        val halo = Brush.verticalGradient(listOf(NeonPalette.Cyan.copy(alpha = GLOW_ALPHA), Color.Transparent))
+        val halo = Brush.verticalGradient(listOf(NeonPalette.Red.copy(alpha = GLOW_ALPHA), Color.Transparent))
         drawRect(halo, size = Size(w, size.height), alpha = alpha)
         drawRect(brush, size = Size(w, line), alpha = alpha)
     }
