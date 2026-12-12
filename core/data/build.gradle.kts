@@ -16,6 +16,7 @@ dependencies {
     api(projects.core.importer)
     api(projects.engine.api)
     api(libs.kotlinx.coroutines.android)
-    implementation(libs.room.runtime)
+    // api: SearchMasterDatabase estende RoomDatabase e é criado no app.
+    api(libs.room.runtime)
     ksp(libs.room.compiler)
 }
