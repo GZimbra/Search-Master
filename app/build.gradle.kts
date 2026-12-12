@@ -5,7 +5,8 @@ plugins {
 
 /**
  * Assinatura de release vem de variáveis de ambiente (GitHub Secrets no CI).
- * Sem elas o APK release sai sem assinatura, o que basta para validar o build em PR.
+ * Sem elas o release é assinado com a chave de debug: instala para teste, mas NÃO serve para
+ * publicar (chave pública conhecida, e trocar de chave depois exige desinstalar o app).
  */
 val releaseKeystore: String? = System.getenv("SM_KEYSTORE_FILE")
 
@@ -34,7 +35,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // Só arm64 por padrão: cada ABI extra é outro APK de ~60–80 MB.
             ndk { abiFilters += "arm64-v8a" }
         }

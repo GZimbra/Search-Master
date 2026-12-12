@@ -61,13 +61,14 @@ jobs:
           SM_KEY_ALIAS: ${{ secrets.SM_KEY_ALIAS }}
           SM_KEY_PASSWORD: ${{ secrets.SM_KEY_PASSWORD }}
         run: |
-          # Variável vazia = sem assinatura (PRs de fork e Dependabot não recebem secrets).
+          # Variável vazia = assina com chave de debug (PRs de fork e Dependabot não recebem secrets).
           [ -n "$SM_KEYSTORE_FILE" ] || unset SM_KEYSTORE_FILE
           ./gradlew :app:assembleRelease
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: searchmaster-release-arm64-v8a
+          # Sem secrets de keystore o APK é assinado com a chave de debug: só para teste.
+          name: searchmaster-release-arm64-v8a${{ env.HAS_KEYSTORE != 'true' && '-debugsigned' || '' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 

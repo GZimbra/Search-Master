@@ -41,7 +41,7 @@ Versões fixadas em `gradle/libs.versions.toml`.
 
 ## Assinatura de release
 
-Sem secrets o APK release sai sem assinatura. Para assinar, crie em *Settings → Secrets and variables → Actions*:
+Sem secrets o APK release é assinado com a chave de debug: instala para teste, mas não serve para publicar (o artefato do CI ganha o sufixo `-debugsigned`). Para assinar de verdade, crie em *Settings → Secrets and variables → Actions*:
 
 | Secret | Conteúdo |
 | --- | --- |
@@ -55,3 +55,7 @@ Localmente, exporte `SM_KEYSTORE_FILE` (caminho do `.jks`) e as outras três var
 ## Atualização do GeckoView
 
 O Dependabot checa `maven.mozilla.org` diariamente e abre PR isolado (grupo `geckoview`). O CI roda o teste de fumaça do motor em emulador API 35. Firefox lança a cada 2 semanas: PR de GeckoView parado é vulnerabilidade aberta.
+
+## Licença
+
+GPL-3.0. Compatível com o uBlock Origin (GPL-3.0), que será distribuído dentro do APK.
