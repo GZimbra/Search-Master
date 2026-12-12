@@ -4,10 +4,11 @@ import android.content.Context
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineViewRenderer
+import io.github.gzimbra.searchmaster.engine.LoginStorage
 
-class GeckoBrowserEngine(context: Context) : BrowserEngine {
+class GeckoBrowserEngine(context: Context, private val logins: LoginStorage? = null) : BrowserEngine {
     private val appContext = context.applicationContext
-    private val runtime by lazy { GeckoRuntimeProvider.get(appContext) }
+    private val runtime by lazy { GeckoRuntimeProvider.get(appContext, logins) }
 
     override fun createSession(private: Boolean): EngineSession = GeckoEngineSession(runtime, private)
 

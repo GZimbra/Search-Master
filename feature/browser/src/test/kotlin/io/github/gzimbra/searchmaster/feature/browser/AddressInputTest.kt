@@ -20,19 +20,20 @@ class AddressInputTest {
     fun localhost() = assertEquals("https://localhost:3000", AddressInput.toUrl("localhost:3000"))
 
     @Test
-    fun wordsBecomeSearch() = assertEquals("https://duckduckgo.com/?q=kotlin+gecko", AddressInput.toUrl("kotlin gecko"))
+    fun wordsBecomeSearch() =
+        assertEquals("https://www.google.com/search?q=kotlin+gecko", AddressInput.toUrl("kotlin gecko"))
 
     @Test
     fun singleWordBecomesSearch() =
-        assertTrue(AddressInput.toUrl("kotlin").startsWith("https://duckduckgo.com/?q=kotlin"))
+        assertTrue(AddressInput.toUrl("kotlin").startsWith("https://www.google.com/search?q=kotlin"))
 
     @Test
     fun javascriptSchemeIsNeverLoaded() =
-        assertTrue(AddressInput.toUrl("javascript:alert(1)").startsWith("https://duckduckgo.com/?q=javascript"))
+        assertTrue(AddressInput.toUrl("javascript:alert(1)").startsWith("https://www.google.com/search?q=javascript"))
 
     @Test
     fun fileSchemeIsNeverLoaded() =
-        assertTrue(AddressInput.toUrl("file:///sdcard/x").startsWith("https://duckduckgo.com/"))
+        assertTrue(AddressInput.toUrl("file:///sdcard/x").startsWith("https://www.google.com/search"))
 
     @Test
     fun emptyIsBlank() = assertEquals("about:blank", AddressInput.toUrl("   "))

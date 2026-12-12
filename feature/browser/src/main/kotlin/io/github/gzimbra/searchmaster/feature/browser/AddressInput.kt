@@ -8,7 +8,7 @@ import java.net.URLEncoder
  * saem da barra de endereço.
  */
 object AddressInput {
-    const val DEFAULT_SEARCH_TEMPLATE = "https://duckduckgo.com/?q={searchTerms}"
+    const val DEFAULT_SEARCH_TEMPLATE = "https://www.google.com/search?q={searchTerms}"
 
     private val allowedSchemes = setOf("http", "https", "about")
     private val schemeRegex = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")

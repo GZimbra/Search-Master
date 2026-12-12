@@ -32,11 +32,12 @@ import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.BrowserScreen
+import io.github.gzimbra.searchmaster.feature.library.LibraryScreen
 import io.github.gzimbra.searchmaster.feature.settings.SettingsScreen
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import io.github.gzimbra.searchmaster.feature.tabs.TabsScreen
 
-private enum class Overlay { None, Tabs, Settings }
+private enum class Overlay { None, Tabs, Settings, Library }
 
 private const val OVERLAY_SCALE_FROM = 0.92f
 
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
             SearchMasterTheme {
                 CompositionLocalProvider(LocalBrowserEngine provides engine) {
                     Box(Modifier.fillMaxSize().background(NeonPalette.Void).safeDrawingPadding()) {
-                        AppContent(tabManager)
+                        AppContent(app, tabManager)
                     }
                 }
             }
@@ -71,14 +72,21 @@ class MainActivity : ComponentActivity() {
  * animar a superfície do motor, que ignora alpha/escala do Compose.
  */
 @Composable
-private fun AppContent(tabManager: TabManager) {
+private fun AppContent(app: SearchMasterApplication, tabManager: TabManager) {
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     val dismiss = { overlay = Overlay.None }
+    // Aba privada não guarda cookie: login do Google e links da biblioteca abrem em aba normal.
+    val openInCurrentTab: (String) -> Unit = { url ->
+        val tab = tabManager.state.value.selected
+        if (tab != null && !tab.isPrivate) tab.session.loadUrl(url) else tabManager.open(url)
+        dismiss()
+    }
 
     BrowserScreen(
         tabManager = tabManager,
         onOpenTabs = { overlay = Overlay.Tabs },
-        onOpenSettings = { overlay = Overlay.Settings }
+        onOpenSettings = { overlay = Overlay.Settings },
+        onOpenLibrary = { overlay = Overlay.Library }
     )
     AnimatedVisibility(
         visible = overlay == Overlay.Tabs,
@@ -102,11 +110,31 @@ private fun AppContent(tabManager: TabManager) {
             onDismiss = dismiss
         )
     }
+    SlideOverlay(visible = overlay == Overlay.Settings) {
+        SettingsScreen(
+            versionName = BuildConfig.VERSION_NAME,
+            deps = app.settingsDeps,
+            onOpenUrl = openInCurrentTab,
+            onOpenLibrary = { overlay = Overlay.Library },
+            onBack = dismiss
+        )
+    }
+    SlideOverlay(visible = overlay == Overlay.Library) {
+        LibraryScreen(
+            bookmarks = app.bookmarks,
+            history = app.history,
+            onOpen = openInCurrentTab,
+            onBack = dismiss
+        )
+    }
+}
+
+/** Tela cheia que entra pela direita (configurações, biblioteca). */
+@Composable
+private fun SlideOverlay(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
-        visible = overlay == Overlay.Settings,
+        visible = visible,
         enter = slideInHorizontally(motion(Motion.smooth())) { it } + fadeIn(tweenMotion()),
         exit = slideOutHorizontally(tweenMotion()) { it } + fadeOut(tweenMotion(Motion.FAST))
-    ) {
-        SettingsScreen(versionName = BuildConfig.VERSION_NAME, onBack = dismiss)
-    }
+    ) { content() }
 }

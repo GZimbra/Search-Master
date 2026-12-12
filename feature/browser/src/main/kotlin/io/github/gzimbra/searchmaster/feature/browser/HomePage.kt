@@ -65,7 +65,7 @@ private val QuickLinks = listOf(
     QuickLink("Wikipedia", "https://pt.wikipedia.org", NeonPalette.Cyan),
     QuickLink("GitHub", "https://github.com", NeonPalette.Violet),
     QuickLink("YouTube", "https://m.youtube.com", NeonPalette.Magenta),
-    QuickLink("DuckDuckGo", "https://duckduckgo.com", NeonPalette.Amber),
+    QuickLink("Google", "https://www.google.com", NeonPalette.Amber),
     QuickLink("G1", "https://g1.globo.com", NeonPalette.Magenta),
     QuickLink("Mapas", "https://www.openstreetmap.org", NeonPalette.Lime),
     QuickLink("Hacker News", "https://news.ycombinator.com", NeonPalette.Amber),

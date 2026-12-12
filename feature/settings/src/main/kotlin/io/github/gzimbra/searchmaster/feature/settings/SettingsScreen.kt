@@ -2,6 +2,7 @@ package io.github.gzimbra.searchmaster.feature.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,15 +11,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import io.github.gzimbra.searchmaster.designsystem.AuroraBackground
 import io.github.gzimbra.searchmaster.designsystem.GradientText
@@ -31,9 +35,15 @@ import io.github.gzimbra.searchmaster.designsystem.glass
 
 private val CardShape = RoundedCornerShape(22.dp)
 
-/** Esqueleto visual. Opções reais (privacidade, busca) entram nas Fases 3 e 4. */
 @Composable
-fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    versionName: String,
+    deps: SettingsDeps,
+    onOpenUrl: (String) -> Unit,
+    onOpenLibrary: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     BackHandler(onBack = onBack)
     Box(modifier.fillMaxSize().background(NeonPalette.Void)) {
         AuroraBackground(Modifier.fillMaxSize())
@@ -45,6 +55,11 @@ fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier =
                 NeonIconButton(NeonIcons.Back, "Voltar", onBack)
                 Spacer(Modifier.width(4.dp))
                 GradientText("Configurações", style = MaterialTheme.typography.headlineMedium)
+            }
+            GoogleAccountSection(deps.account, onOpenUrl)
+            ImportSection(deps, onOpenLibrary)
+            Section("BUSCA") {
+                Item("Mecanismo padrão", "Google")
             }
             Section("SISTEMA") {
                 Item("Versão", "Search Master $versionName")
@@ -60,7 +75,7 @@ fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(
             title,
@@ -85,5 +100,33 @@ private fun Item(label: String, value: String) {
             modifier = Modifier.weight(1f)
         )
         Text(value, style = MaterialTheme.typography.bodyMedium, color = NeonPalette.TextMid)
+    }
+}
+
+@Composable
+internal fun ActionItem(
+    icon: ImageVector,
+    label: String,
+    detail: String?,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+    ) {
+        Icon(icon, null, tint = NeonPalette.Cyan, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) NeonPalette.TextHigh else NeonPalette.TextLow
+            )
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = NeonPalette.TextMid)
+        }
     }
 }

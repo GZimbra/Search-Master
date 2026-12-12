@@ -32,6 +32,7 @@ fun BrowserScreen(
     tabManager: TabManager,
     onOpenTabs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLibrary: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val engine = LocalBrowserEngine.current
@@ -81,6 +82,7 @@ fun BrowserScreen(
                     onTabs = onOpenTabs,
                     onNewTab = { tabManager.open(UrlDisplay.HOME_URL) },
                     onNewPrivateTab = { tabManager.open(UrlDisplay.HOME_URL, private = true) },
+                    onLibrary = onOpenLibrary,
                     onSettings = onOpenSettings
                 )
             )

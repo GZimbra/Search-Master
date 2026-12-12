@@ -8,5 +8,6 @@ internal class DockActions(
     val onTabs: () -> Unit,
     val onNewTab: () -> Unit,
     val onNewPrivateTab: () -> Unit,
+    val onLibrary: () -> Unit,
     val onSettings: () -> Unit
 )

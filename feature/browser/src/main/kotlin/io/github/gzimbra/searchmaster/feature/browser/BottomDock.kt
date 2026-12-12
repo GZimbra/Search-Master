@@ -128,6 +128,10 @@ private fun DockMenu(actions: DockActions) {
                 open = false
                 actions.onNewPrivateTab()
             }
+            MenuItem("Favoritos e histórico", NeonIcons.Star) {
+                open = false
+                actions.onLibrary()
+            }
             MenuItem("Configurações", NeonIcons.Settings) {
                 open = false
                 actions.onSettings()

@@ -64,6 +64,8 @@ dependencies {
     implementation(projects.feature.browser)
     implementation(projects.feature.tabs)
     implementation(projects.feature.settings)
+    implementation(projects.feature.library)
+    implementation(projects.core.data)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 }

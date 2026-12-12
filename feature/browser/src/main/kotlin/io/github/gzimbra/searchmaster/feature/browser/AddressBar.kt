@@ -152,7 +152,7 @@ private fun AddressField(
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         if (value.text.isEmpty()) {
             Text(
-                "Pesquise ou digite um endereço",
+                "Pesquise no Google ou digite um endereço",
                 color = NeonPalette.TextLow,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,

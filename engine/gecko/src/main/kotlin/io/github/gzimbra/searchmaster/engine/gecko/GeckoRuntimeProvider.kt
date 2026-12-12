@@ -2,6 +2,7 @@ package io.github.gzimbra.searchmaster.engine.gecko
 
 import android.content.Context
 import androidx.annotation.MainThread
+import io.github.gzimbra.searchmaster.engine.LoginStorage
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 
@@ -15,8 +16,11 @@ object GeckoRuntimeProvider {
     private var runtime: GeckoRuntime? = null
 
     @MainThread
-    fun get(context: Context): GeckoRuntime = runtime ?: synchronized(this) {
-        runtime ?: GeckoRuntime.create(context.applicationContext, buildSettings()).also { runtime = it }
+    fun get(context: Context, logins: LoginStorage? = null): GeckoRuntime = runtime ?: synchronized(this) {
+        runtime ?: GeckoRuntime.create(context.applicationContext, buildSettings()).also { rt ->
+            logins?.let { rt.autocompleteStorageDelegate = GeckoLoginStorage(it) }
+            runtime = rt
+        }
     }
 
     // Fase 3: HTTPS-Only, ETP strict, TRR, fingerprinting. Validar nomes na javadoc da versão fixada.
@@ -24,5 +28,7 @@ object GeckoRuntimeProvider {
         .aboutConfigEnabled(false)
         // O app é sempre escuro: sites com prefers-color-scheme entram no tema escuro também.
         .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
+        // Preenche sozinho quando há exatamente um login salvo para o domínio.
+        .loginAutofillEnabled(true)
         .build()
 }
