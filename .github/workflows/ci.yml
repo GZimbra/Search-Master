@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,8 @@ jobs:
     timeout-minutes: 30
     env:
       HAS_KEYSTORE: ${{ secrets.SM_KEYSTORE_BASE64 != '' }}
+    outputs:
+      signed: ${{ steps.keystore.outputs.path != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -80,6 +83,39 @@ jobs:
             **/build/reports/
             !**/build/reports/configuration-cache/
 
+  prerelease:
+    name: Pré-release com APK
+    # Push na main, manual, ou PR do próprio repo com label "apk". Publica o APK em GitHub Releases.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'apk'))
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: searchmaster-release-*
+          merge-multiple: true
+          path: apk
+      - name: Publicar pré-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}-${{ github.run_attempt }}
+        run: |
+          apk=$(ls apk/*.apk | head -1)
+          suffix=""
+          [ "${{ needs.build.outputs.signed }}" = "true" ] || suffix="-debugsigned"
+          cp "$apk" "searchmaster-${TAG}-arm64-v8a${suffix}.apk"
+          gh release create "$TAG" "searchmaster-${TAG}-arm64-v8a${suffix}.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "${{ github.event.pull_request.head.sha || github.sha }}" --prerelease \
+            --title "Build ${{ github.run_number }} (${{ github.event.pull_request.head.sha || github.sha }})" \
+            --notes "APK de teste gerado pelo CI. Sufixo -debugsigned = assinado com chave de debug: instala, mas não serve para publicar."
+
   smoke:
     name: Fumaça do GeckoView (emulador)
     runs-on: ubuntu-latest
@@ -113,7 +149,8 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: ./gradlew :engine:gecko:connectedDebugAndroidTest
+          # Em falha, despeja resultado e logcat no log do job (artefatos não são legíveis em todo lugar).
+          script: ./gradlew :engine:gecko:connectedDebugAndroidTest || (find engine/gecko/build/outputs/androidTest-results -name '*.xml' -exec cat {} + ; adb logcat -d -s GeckoSession GeckoRuntime Gecko GeckoViewStartup TestRunner AndroidRuntime | tail -300 ; exit 1)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

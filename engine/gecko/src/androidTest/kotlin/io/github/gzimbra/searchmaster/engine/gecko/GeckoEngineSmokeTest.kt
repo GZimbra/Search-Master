@@ -7,11 +7,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Fumaça do motor: sobe o GeckoRuntime real, abre sessão e carrega uma página local.
+ * Fumaça do motor: sobe o GeckoRuntime real, abre sessão e carrega uma página HTTPS.
+ * Página local via data: não serve: o Gecko bloqueia navegação top-level para data:.
  * Roda em todo PR, inclusive os de atualização do GeckoView abertos pelo Dependabot.
  */
 @RunWith(AndroidJUnit4::class)
@@ -19,17 +21,21 @@ class GeckoEngineSmokeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @Test
-    fun loadsPageAndReportsTitle() {
+    fun loadsHttpsPageAndReportsState() {
         lateinit var session: EngineSession
         instrumentation.runOnMainSync {
             session = GeckoBrowserEngine(instrumentation.targetContext).createSession()
-            session.loadUrl("data:text/html,<html><head><title>smoke</title></head><body>ok</body></html>")
+            session.loadUrl(URL)
         }
         try {
             val state = runBlocking {
-                withTimeout(TIMEOUT_MS) { session.state.first { it.title == "smoke" } }
+                withTimeout(TIMEOUT_MS) {
+                    session.state.first { !it.isLoading && it.progress == 100 && it.title.isNotEmpty() }
+                }
             }
-            assertEquals("smoke", state.title)
+            assertTrue(state.url, state.url.startsWith(URL))
+            assertTrue("conexão deveria ser segura", state.isSecure)
+            assertEquals("Example Domain", state.title)
         } finally {
             instrumentation.runOnMainSync { session.close() }
         }
@@ -44,6 +50,7 @@ class GeckoEngineSmokeTest {
     }
 
     private companion object {
-        const val TIMEOUT_MS = 60_000L
+        const val URL = "https://example.com/"
+        const val TIMEOUT_MS = 90_000L
     }
 }
