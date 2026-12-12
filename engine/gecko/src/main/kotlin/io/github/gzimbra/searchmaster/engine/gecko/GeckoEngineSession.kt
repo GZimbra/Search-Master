@@ -18,6 +18,49 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
     private val _state = MutableStateFlow(EngineSessionState())
     override val state: StateFlow<EngineSessionState> = _state.asStateFlow()
 
+    // Delegates declarados antes de _geckoSession: inicializadores de propriedade rodam em ordem,
+    // e newGeckoSession() lê estes campos. Na ordem inversa eles seriam null.
+    private val progress = object : GeckoSession.ProgressDelegate {
+        override fun onPageStart(session: GeckoSession, url: String) {
+            _state.update { it.copy(url = url, isLoading = true, progress = 0) }
+        }
+
+        override fun onPageStop(session: GeckoSession, success: Boolean) {
+            _state.update { it.copy(isLoading = false, progress = PROGRESS_DONE) }
+        }
+
+        override fun onProgressChange(session: GeckoSession, progress: Int) {
+            _state.update { it.copy(progress = progress) }
+        }
+
+        override fun onSecurityChange(
+            session: GeckoSession,
+            securityInfo: GeckoSession.ProgressDelegate.SecurityInformation
+        ) {
+            _state.update { it.copy(isSecure = securityInfo.isSecure) }
+        }
+    }
+
+    private val navigation = object : GeckoSession.NavigationDelegate {
+        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+            _state.update { it.copy(canGoBack = canGoBack) }
+        }
+
+        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+            _state.update { it.copy(canGoForward = canGoForward) }
+        }
+    }
+
+    private val content = object : GeckoSession.ContentDelegate {
+        override fun onTitleChange(session: GeckoSession, title: String?) {
+            _state.update { it.copy(title = title.orEmpty()) }
+        }
+
+        override fun onCrash(session: GeckoSession) = recover()
+
+        override fun onKill(session: GeckoSession) = recover()
+    }
+
     /** Troca quando o processo de conteúdo cai; o renderer observa e religa a GeckoView. */
     private val _geckoSession = MutableStateFlow(newGeckoSession())
     val geckoSession: StateFlow<GeckoSession> = _geckoSession.asStateFlow()
@@ -61,47 +104,6 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
         _state.update { it.copy(isLoading = false, progress = 0, crashCount = it.crashCount + 1) }
         _geckoSession.value = newGeckoSession()
         if (lastUrl.isNotEmpty()) loadUrl(lastUrl)
-    }
-
-    private val progress = object : GeckoSession.ProgressDelegate {
-        override fun onPageStart(session: GeckoSession, url: String) {
-            _state.update { it.copy(url = url, isLoading = true, progress = 0) }
-        }
-
-        override fun onPageStop(session: GeckoSession, success: Boolean) {
-            _state.update { it.copy(isLoading = false, progress = PROGRESS_DONE) }
-        }
-
-        override fun onProgressChange(session: GeckoSession, progress: Int) {
-            _state.update { it.copy(progress = progress) }
-        }
-
-        override fun onSecurityChange(
-            session: GeckoSession,
-            securityInfo: GeckoSession.ProgressDelegate.SecurityInformation
-        ) {
-            _state.update { it.copy(isSecure = securityInfo.isSecure) }
-        }
-    }
-
-    private val navigation = object : GeckoSession.NavigationDelegate {
-        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
-            _state.update { it.copy(canGoBack = canGoBack) }
-        }
-
-        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
-            _state.update { it.copy(canGoForward = canGoForward) }
-        }
-    }
-
-    private val content = object : GeckoSession.ContentDelegate {
-        override fun onTitleChange(session: GeckoSession, title: String?) {
-            _state.update { it.copy(title = title.orEmpty()) }
-        }
-
-        override fun onCrash(session: GeckoSession) = recover()
-
-        override fun onKill(session: GeckoSession) = recover()
     }
 
     private companion object {
