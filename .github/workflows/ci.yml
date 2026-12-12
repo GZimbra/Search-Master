@@ -150,7 +150,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           # Em falha, despeja resultado e logcat no log do job (artefatos não são legíveis em todo lugar).
-          script: ./gradlew :engine:gecko:connectedDebugAndroidTest || (find engine/gecko/build/outputs/androidTest-results -name '*.xml' -exec cat {} + ; adb logcat -d -s GeckoSession GeckoRuntime Gecko GeckoViewStartup TestRunner AndroidRuntime | tail -300 ; exit 1)
+          script: ./gradlew :engine:gecko:connectedDebugAndroidTest || (find engine/gecko/build/outputs/androidTest-results -name '*.xml' -exec cat {} + ; adb logcat -d | grep -iE 'gecko|mozilla|TestRunner|AndroidRuntime' | tail -400 ; exit 1)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

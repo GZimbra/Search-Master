@@ -5,7 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,10 +29,10 @@ class GeckoEngineSmokeTest {
         }
         try {
             val state = runBlocking {
-                withTimeout(TIMEOUT_MS) {
+                withTimeoutOrNull(TIMEOUT_MS) {
                     session.state.first { !it.isLoading && it.progress == 100 && it.title.isNotEmpty() }
                 }
-            }
+            } ?: throw AssertionError("Página não carregou em ${TIMEOUT_MS}ms. Último estado: ${session.state.value}")
             assertTrue(state.url, state.url.startsWith(URL))
             assertTrue("conexão deveria ser segura", state.isSecure)
             assertEquals("Example Domain", state.title)
