@@ -6,3 +6,7 @@ plugins {
 android {
     namespace = "io.github.gzimbra.searchmaster.core.designsystem"
 }
+
+dependencies {
+    api(projects.core.common)
+}

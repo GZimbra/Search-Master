@@ -46,6 +46,7 @@ fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier =
                 Spacer(Modifier.width(4.dp))
                 GradientText("Configurações", style = MaterialTheme.typography.headlineMedium)
             }
+            WallpaperSection()
             Section("SISTEMA") {
                 Item("Versão", "Search Master $versionName")
                 Item("Motor", "GeckoView")
@@ -60,7 +61,7 @@ fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(
             title,
