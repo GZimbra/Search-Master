@@ -1,0 +1,15 @@
+package io.github.gzimbra.searchmaster.engine.gecko
+
+import android.content.Context
+import io.github.gzimbra.searchmaster.engine.BrowserEngine
+import io.github.gzimbra.searchmaster.engine.EngineSession
+import io.github.gzimbra.searchmaster.engine.EngineViewRenderer
+
+class GeckoBrowserEngine(context: Context) : BrowserEngine {
+    private val appContext = context.applicationContext
+    private val runtime by lazy { GeckoRuntimeProvider.get(appContext) }
+
+    override fun createSession(private: Boolean): EngineSession = GeckoEngineSession(runtime, private)
+
+    override val viewRenderer: EngineViewRenderer = GeckoViewRenderer
+}

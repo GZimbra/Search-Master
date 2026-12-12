@@ -1,0 +1,65 @@
+plugins {
+    alias(libs.plugins.searchmaster.android.application)
+    alias(libs.plugins.searchmaster.android.compose)
+}
+
+/**
+ * Assinatura de release vem de variáveis de ambiente (GitHub Secrets no CI).
+ * Sem elas o APK release sai sem assinatura, o que basta para validar o build em PR.
+ */
+val releaseKeystore: String? = System.getenv("SM_KEYSTORE_FILE")
+
+android {
+    namespace = "io.github.gzimbra.searchmaster"
+
+    defaultConfig {
+        applicationId = "io.github.gzimbra.searchmaster"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SM_KEY_ALIAS")
+                keyPassword = System.getenv("SM_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+            // Só arm64 por padrão: cada ABI extra é outro APK de ~60–80 MB.
+            ndk { abiFilters += "arm64-v8a" }
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            // x86_64 para o emulador do CI.
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
+    }
+
+    buildFeatures { buildConfig = true }
+
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+dependencies {
+    implementation(projects.core.common)
+    implementation(projects.core.designsystem)
+    implementation(projects.engine.api)
+    implementation(projects.engine.gecko)
+    implementation(projects.feature.browser)
+    implementation(projects.feature.tabs)
+    implementation(projects.feature.settings)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+}
