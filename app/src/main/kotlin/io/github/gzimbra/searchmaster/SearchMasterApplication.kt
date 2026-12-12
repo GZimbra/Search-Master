@@ -1,6 +1,7 @@
 package io.github.gzimbra.searchmaster
 
 import android.app.Application
+import io.github.gzimbra.searchmaster.common.HomeWallpaperStore
 import io.github.gzimbra.searchmaster.data.BookmarkRepository
 import io.github.gzimbra.searchmaster.data.ChromeImporter
 import io.github.gzimbra.searchmaster.data.GoogleAccountStore
@@ -12,6 +13,7 @@ import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.gecko.GeckoBrowserEngine
 import io.github.gzimbra.searchmaster.feature.settings.SettingsDeps
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 
 /**
@@ -38,4 +40,6 @@ class SearchMasterApplication : Application() {
             account = GoogleAccountStore(this)
         )
     }
+
+    val wallpaperStore: HomeWallpaperStore by lazy { HomeWallpaperStore(this, Dispatchers.IO) }
 }

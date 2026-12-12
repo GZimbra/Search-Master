@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.gzimbra.searchmaster.common.UrlDisplay
+import io.github.gzimbra.searchmaster.designsystem.LocalHomeWallpaperStore
 import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.SearchMasterTheme
@@ -56,7 +57,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SearchMasterTheme {
-                CompositionLocalProvider(LocalBrowserEngine provides engine) {
+                CompositionLocalProvider(
+                    LocalBrowserEngine provides engine,
+                    LocalHomeWallpaperStore provides app.wallpaperStore
+                ) {
                     Box(Modifier.fillMaxSize().background(NeonPalette.Void).safeDrawingPadding()) {
                         AppContent(app, tabManager)
                     }

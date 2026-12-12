@@ -71,3 +71,22 @@ sleep 2
 tap "Configurações"
 sleep 3
 shot 06-configuracoes
+
+# Fundo personalizado: o seletor de fotos do sistema não é automatizável de forma estável,
+# então a imagem é gravada direto no armazenamento interno do app (build debug permite run-as).
+adb shell input keyevent KEYCODE_BACK
+python3 "$(dirname "$0")/sample_wallpaper.py" /tmp/wallpaper.png
+adb push /tmp/wallpaper.png /data/local/tmp/wallpaper.png
+adb shell chmod 644 /data/local/tmp/wallpaper.png
+adb shell run-as "$PKG" mkdir -p files/wallpaper
+adb shell "run-as $PKG sh -c 'cat /data/local/tmp/wallpaper.png > files/wallpaper/home.jpg'"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/$ACTIVITY"
+sleep 15
+shot 07-fundo-personalizado
+
+tap "Menu"
+sleep 2
+tap "Configurações"
+sleep 3
+shot 08-configuracoes-fundo

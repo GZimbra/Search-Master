@@ -61,6 +61,7 @@ fun SettingsScreen(
             Section("BUSCA") {
                 Item("Mecanismo padrão", "Google")
             }
+            WallpaperSection()
             Section("SISTEMA") {
                 Item("Versão", "Search Master $versionName")
                 Item("Motor", "GeckoView")

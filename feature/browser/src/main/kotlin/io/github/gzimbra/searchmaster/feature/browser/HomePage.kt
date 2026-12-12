@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +84,7 @@ internal fun HomePage(onOpen: (String) -> Unit, isPrivate: Boolean, modifier: Mo
             // Consome toques: nada atravessa para a GeckoView embaixo.
             .pointerInput(Unit) {}
     ) {
-        AuroraBackground(Modifier.fillMaxSize())
+        HomeBackground(Modifier.fillMaxSize())
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
@@ -100,13 +99,10 @@ internal fun HomePage(onOpen: (String) -> Unit, isPrivate: Boolean, modifier: Mo
                     fontWeight = FontWeight.Black
                 )
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                if (isPrivate) "MODO PRIVADO · NADA FICA SALVO" else "MOTOR GECKO · SEM RASTREADORES",
-                style = MonoLabel,
-                color = if (isPrivate) NeonPalette.White else NeonPalette.TextMid,
-                textAlign = TextAlign.Center
-            )
+            if (isPrivate) {
+                Spacer(Modifier.height(6.dp))
+                Text("ABA PRIVADA", style = MonoLabel, color = NeonPalette.White)
+            }
             Spacer(Modifier.height(36.dp))
             QuickGrid(onOpen)
         }
