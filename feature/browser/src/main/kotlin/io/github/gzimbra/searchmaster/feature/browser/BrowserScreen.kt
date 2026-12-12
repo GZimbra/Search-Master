@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.Motion
@@ -40,7 +41,8 @@ fun BrowserScreen(
     val state by session.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
 
-    val dismissInput = rememberInputDismisser()
+    val sink = remember { FocusRequester() }
+    val dismissInput = rememberInputDismisser(sink)
     val navigate: (String) -> Unit = { url ->
         dismissInput()
         session.loadUrl(url)
@@ -49,7 +51,9 @@ fun BrowserScreen(
     BackHandler(enabled = state.canGoBack && !editing) { session.goBack() }
 
     Column(modifier.fillMaxSize().background(NeonPalette.Void)) {
+        InputFocusSink(sink)
         AddressBar(
+            dismissInput = dismissInput,
             state = state,
             isPrivate = tab.isPrivate,
             onSubmit = { navigate(AddressInput.toUrl(it)) },

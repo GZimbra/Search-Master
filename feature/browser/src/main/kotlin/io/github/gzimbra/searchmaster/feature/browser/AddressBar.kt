@@ -65,6 +65,7 @@ private const val IDLE_BORDER_ALPHA = 0.35f
  */
 @Composable
 internal fun AddressBar(
+    dismissInput: () -> Unit,
     state: EngineSessionState,
     isPrivate: Boolean,
     onSubmit: (String) -> Unit,
@@ -74,7 +75,6 @@ internal fun AddressBar(
 ) {
     var focused by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(UrlDisplay.host(state.url))) }
-    val dismissInput = rememberInputDismisser()
     val setFocused: (Boolean) -> Unit = {
         if (it != focused) {
             focused = it
