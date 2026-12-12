@@ -9,7 +9,6 @@ PKG=io.github.gzimbra.searchmaster.debug
 ACTIVITY=io.github.gzimbra.searchmaster.MainActivity
 mkdir -p "$OUT"
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "capturado $1"; }
 
 # Centro do nó da árvore de acessibilidade cujo text/desc bate com o argumento
 # ("^prefixo" casa por prefixo; "@edit" pega o primeiro campo de texto).
@@ -35,7 +34,21 @@ print((x1 + x2) // 2, (y1 + y2) // 2)
 ' "$1"
 }
 
-tap() { read -r x y < <(center_of "$1"); adb shell input tap "$x" "$y"; }
+# O emulador do CI às vezes mostra "X isn't responding" de apps do sistema (launcher) por cima do
+# nosso app. Escolhe "Wait" e segue; o diálogo esconde a árvore de acessibilidade do app.
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  if adb shell cat /sdcard/ui.xml | grep -q "isn't responding"; then
+    read -r x y < <(center_of "Wait")
+    adb shell input tap "$x" "$y"
+    echo "diálogo de ANR do sistema dispensado"
+    sleep 2
+  fi
+}
+
+shot() { dismiss_anr; adb exec-out screencap -p > "$OUT/$1.png"; echo "capturado $1"; }
+
+tap() { dismiss_anr; read -r x y < <(center_of "$1"); adb shell input tap "$x" "$y"; }
 
 adb shell settings put global window_animation_scale 0
 adb install -r "$APK"
