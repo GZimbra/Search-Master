@@ -134,7 +134,7 @@ private fun DataSection(deps: SettingsDeps, onOpenLibrary: () -> Unit) {
                             ClearTarget.Logins -> deps.logins.clear()
                         }
                     }
-                }) { Text("Apagar", color = NeonPalette.Magenta) }
+                }) { Text("Apagar", color = NeonPalette.Red) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = null }) { Text("Cancelar", color = NeonPalette.TextMid) }
@@ -157,10 +157,10 @@ private fun StatusLine(state: ImportState) {
                 if (duplicates > 0) append(" $duplicates já existiam.")
                 if (skipped > 0) append(" $skipped ignorados (javascript:, chrome://, apps Android).")
                 if (logins > 0) append(" Apague o CSV de senhas do aparelho: ele está em texto puro.")
-            } to NeonPalette.Lime
+            } to NeonPalette.White
         }
 
-        is ImportState.Failed -> state.message to NeonPalette.Magenta
+        is ImportState.Failed -> state.message to NeonPalette.Warning
     }
     Text(
         text,

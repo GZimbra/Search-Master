@@ -11,11 +11,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val NeonColors = darkColorScheme(
-    primary = NeonPalette.Cyan,
+    primary = NeonPalette.Red,
     onPrimary = NeonPalette.Void,
-    secondary = NeonPalette.Violet,
+    secondary = NeonPalette.Crimson,
     onSecondary = NeonPalette.TextHigh,
-    tertiary = NeonPalette.Magenta,
+    tertiary = NeonPalette.Ember,
     onTertiary = NeonPalette.Void,
     background = NeonPalette.Void,
     onBackground = NeonPalette.TextHigh,
@@ -30,7 +30,7 @@ private val NeonColors = darkColorScheme(
     surfaceContainerHighest = NeonPalette.PanelHigh,
     outline = NeonPalette.GlassStroke,
     outlineVariant = NeonPalette.GlassStrokeFaint,
-    error = NeonPalette.Magenta
+    error = NeonPalette.Ember
 )
 
 private val base = Typography()

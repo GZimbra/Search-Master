@@ -66,7 +66,7 @@ internal fun BottomDock(state: EngineSessionState, tabCount: Int, actions: DockA
     ) {
         NeonIconButton(NeonIcons.Back, "Voltar", actions.onBack, enabled = state.canGoBack)
         NeonIconButton(NeonIcons.Forward, "Avançar", actions.onForward, enabled = state.canGoForward)
-        NeonIconButton(NeonIcons.Home, "Início", actions.onHome, tint = NeonPalette.Cyan)
+        NeonIconButton(NeonIcons.Home, "Início", actions.onHome, tint = NeonPalette.Red)
         TabCounter(tabCount, actions.onTabs)
         DockMenu(actions)
     }
@@ -81,7 +81,7 @@ private fun TabCounter(count: Int, onClick: () -> Unit) {
             .size(48.dp)
             .pressScale(interaction)
             .clip(CircleShape)
-            .clickable(interaction, ripple(color = NeonPalette.Cyan), role = Role.Button, onClick = onClick)
+            .clickable(interaction, ripple(color = NeonPalette.Red), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Abas: $count" }
     ) {
         Box(
@@ -144,7 +144,7 @@ private fun DockMenu(actions: DockActions) {
 private fun MenuItem(label: String, icon: ImageVector, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(label, color = NeonPalette.TextHigh) },
-        leadingIcon = { Icon(icon, null, tint = NeonPalette.Cyan, modifier = Modifier.size(20.dp)) },
+        leadingIcon = { Icon(icon, null, tint = NeonPalette.Red, modifier = Modifier.size(20.dp)) },
         onClick = onClick
     )
 }

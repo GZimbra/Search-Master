@@ -66,7 +66,7 @@ fun SettingsScreen(
                 Item("Motor", "GeckoView")
             }
             Section("APARÊNCIA") {
-                Item("Tema", "Neon escuro")
+                Item("Tema", "Preto e vermelho")
                 Item("Animações", if (LocalReduceMotion.current) "Reduzidas (sistema)" else "Completas")
                 Item("Páginas", "Preferem modo escuro")
             }
@@ -80,7 +80,7 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
         Text(
             title,
             style = MonoLabel,
-            color = NeonPalette.Cyan,
+            color = NeonPalette.Red,
             modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
         )
         Column(Modifier.fillMaxWidth().glass(CardShape).padding(vertical = 6.dp)) { content() }
@@ -118,7 +118,7 @@ internal fun ActionItem(
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
-        Icon(icon, null, tint = NeonPalette.Cyan, modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = NeonPalette.Red, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(

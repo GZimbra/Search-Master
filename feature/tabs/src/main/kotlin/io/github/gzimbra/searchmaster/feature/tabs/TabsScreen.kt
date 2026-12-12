@@ -135,7 +135,7 @@ private fun ActionPill(
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val content = if (filled) NeonPalette.Void else NeonPalette.Magenta
+    val content = if (filled) NeonPalette.Void else NeonPalette.White
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -147,7 +147,7 @@ private fun ActionPill(
                 if (filled) {
                     Modifier.background(Brush.horizontalGradient(NeonPalette.Accent), PillShape)
                 } else {
-                    Modifier.glass(PillShape).background(NeonPalette.Magenta.copy(alpha = 0.08f), PillShape)
+                    Modifier.glass(PillShape).background(NeonPalette.White.copy(alpha = 0.08f), PillShape)
                 }
             )
             .clickable(interaction, ripple(color = Color.White), role = Role.Button, onClick = onClick)

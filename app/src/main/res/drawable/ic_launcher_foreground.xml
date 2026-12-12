@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Anel neon (ciano→violeta→magenta) com lente de busca. Área segura: círculo de 66dp no centro. -->
+<!-- Anel neon (vermelho→branco) com lente de busca. Área segura: círculo de 66dp no centro. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -17,16 +17,16 @@
                 android:startX="30"
                 android:startY="30"
                 android:type="linear">
-                <item android:color="#FF22E4FF" android:offset="0" />
-                <item android:color="#FF8B5CF6" android:offset="0.5" />
-                <item android:color="#FFFF3DCB" android:offset="1" />
+                <item android:color="#FFFF1E2D" android:offset="0" />
+                <item android:color="#FFFF5C4D" android:offset="0.5" />
+                <item android:color="#FFFFFFFF" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
     <path
-        android:fillColor="#FFFF3DCB"
+        android:fillColor="#FFFFFFFF"
         android:pathData="M64.5,64.5l3.5,-3.5l12,12l-3.5,3.5z" />
     <path
-        android:fillColor="#FF22E4FF"
+        android:fillColor="#FFFF1E2D"
         android:pathData="M50,44a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
 </vector>

@@ -95,7 +95,7 @@ private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
         colors = FilterChipDefaults.filterChipColors(
             labelColor = NeonPalette.TextMid,
             selectedLabelColor = NeonPalette.Void,
-            selectedContainerColor = NeonPalette.Cyan
+            selectedContainerColor = NeonPalette.Red
         )
     )
 }
@@ -120,7 +120,7 @@ private fun BookmarkList(
                 Text(
                     folder.joinToString(" › "),
                     style = MaterialTheme.typography.labelLarge,
-                    color = NeonPalette.Cyan,
+                    color = NeonPalette.Red,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
             }
@@ -149,7 +149,7 @@ private fun HistoryList(repo: HistoryRepository, query: String, onQuery: (String
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = NeonPalette.TextHigh,
                 unfocusedTextColor = NeonPalette.TextHigh,
-                focusedBorderColor = NeonPalette.Cyan,
+                focusedBorderColor = NeonPalette.Red,
                 unfocusedBorderColor = NeonPalette.GlassStroke
             ),
             modifier = Modifier.fillMaxWidth().padding(16.dp)
@@ -174,7 +174,7 @@ private fun Line(icon: ImageVector, title: String, subtitle: String?, onClick: (
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
-        Icon(icon, null, tint = NeonPalette.Cyan, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = NeonPalette.Red, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = NeonPalette.TextHigh, maxLines = 1, overflow = TextOverflow.Ellipsis)

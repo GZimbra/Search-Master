@@ -14,7 +14,7 @@ import kotlin.math.sin
 
 private const val AURORA_PERIOD_MS = 18_000
 private const val GRID_STEP_DP = 28f
-private const val BLOB_ALPHA = 0.28f
+private const val BLOB_ALPHA = 0.22f
 private val GridLine = Color(0x0DFFFFFF)
 
 /** Posições relativas (0..1) ao tamanho da tela; órbita em torno de (x, y). */
@@ -29,9 +29,9 @@ private class Blob(
 )
 
 private val Blobs = listOf(
-    Blob(NeonPalette.Cyan, x = 0.2f, y = 0.18f, orbitX = 0.08f, orbitY = 0.05f, radius = 0.65f, shift = 0f),
-    Blob(NeonPalette.Violet, x = 0.85f, y = 0.45f, orbitX = 0.06f, orbitY = 0.07f, radius = 0.7f, shift = 2.1f),
-    Blob(NeonPalette.Magenta, x = 0.35f, y = 0.95f, orbitX = 0.07f, orbitY = 0.04f, radius = 0.6f, shift = 4.2f)
+    Blob(NeonPalette.Red, x = 0.2f, y = 0.18f, orbitX = 0.08f, orbitY = 0.05f, radius = 0.65f, shift = 0f),
+    Blob(NeonPalette.Crimson, x = 0.85f, y = 0.45f, orbitX = 0.06f, orbitY = 0.07f, radius = 0.7f, shift = 2.1f),
+    Blob(NeonPalette.Ember, x = 0.35f, y = 0.95f, orbitX = 0.07f, orbitY = 0.04f, radius = 0.6f, shift = 4.2f)
 )
 
 /**
