@@ -28,7 +28,7 @@ ktlint = "1.8.0"
 # SDK
 minSdk = "26"
 compileSdk = "37"
-compileSdkMinor = "1"
+compileSdkMinor = "2"
 targetSdk = "37"
 
 [libraries]

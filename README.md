@@ -28,7 +28,7 @@ Regra: só `engine:gecko` e `engine:adblock` importam `org.mozilla.geckoview`. Q
 
 ## Build
 
-Requisitos: JDK 17+ (CI usa 21), Android SDK com `platforms;android-37.1`.
+Requisitos: JDK 17+ (CI usa 21), Android SDK com `platforms;android-37.2`.
 
 ```sh
 ./gradlew spotlessCheck detekt                         # formatação + análise estática
