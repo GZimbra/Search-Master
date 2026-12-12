@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -75,16 +74,24 @@ internal fun AddressBar(
 ) {
     var focused by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(UrlDisplay.host(state.url))) }
-    val keyboard = LocalSoftwareKeyboardController.current
-
-    LaunchedEffect(focused) {
-        val full = if (UrlDisplay.isHome(state.url)) "" else state.url
-        field =
-            if (focused) TextFieldValue(full, TextRange(0, full.length)) else TextFieldValue(UrlDisplay.host(state.url))
+    val dismissInput = rememberInputDismisser()
+    val setFocused: (Boolean) -> Unit = {
+        if (it != focused) {
+            focused = it
+            onEditingChange(it)
+        }
     }
-    LaunchedEffect(state.url) { if (!focused) field = TextFieldValue(UrlDisplay.host(state.url)) }
-    // Navegação disparada por fora (link, voltar) também fecha o teclado.
-    LaunchedEffect(state.isLoading) { if (state.isLoading && !focused) keyboard?.hide() }
+
+    LaunchedEffect(focused) { field = fieldFor(state.url, focused) }
+    // Qualquer navegação (Enter, link, voltar) encerra a edição. Não depende do callback de foco,
+    // que pode não chegar quando a GeckoView puxa o foco ao começar a carregar.
+    LaunchedEffect(state.url) {
+        if (focused) {
+            dismissInput()
+            setFocused(false)
+        }
+        field = TextFieldValue(UrlDisplay.host(state.url))
+    }
 
     val borderPhase by rememberLoopPhase(BORDER_PERIOD_MS, "address-border", enabled = focused || state.isLoading)
     val borderAlpha by animateFloatAsState(
@@ -109,13 +116,12 @@ internal fun AddressBar(
         AddressField(
             value = field,
             onValueChange = { field = it },
-            onSubmit = { onSubmit(field.text) },
-            onFocusChange = {
-                if (it != focused) {
-                    focused = it
-                    onEditingChange(it)
-                }
+            onSubmit = {
+                dismissInput()
+                setFocused(false)
+                onSubmit(field.text)
             },
+            onFocusChange = setFocused,
             modifier = Modifier.weight(1f)
         )
         TrailingAction(
@@ -126,6 +132,13 @@ internal fun AddressBar(
             onReloadOrStop = onReloadOrStop
         )
     }
+}
+
+/** Editando: URL completa toda selecionada. Em repouso: só o host. */
+private fun fieldFor(url: String, editing: Boolean): TextFieldValue {
+    if (!editing) return TextFieldValue(UrlDisplay.host(url))
+    val full = if (UrlDisplay.isHome(url)) "" else url
+    return TextFieldValue(full, TextRange(0, full.length))
 }
 
 @Composable

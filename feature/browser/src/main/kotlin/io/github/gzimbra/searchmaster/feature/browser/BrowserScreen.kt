@@ -18,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.Motion
@@ -40,15 +38,11 @@ fun BrowserScreen(
     val tab = tabs.selected ?: return
     val session = tab.session
     val state by session.state.collectAsStateWithLifecycle()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
 
-    // Esconde o teclado explicitamente: clearFocus sozinho deixa o IME aberto quando o foco
-    // cai na GeckoView, que também é alvo de entrada de texto.
+    val dismissInput = rememberInputDismisser()
     val navigate: (String) -> Unit = { url ->
-        keyboard?.hide()
-        focus.clearFocus(force = true)
+        dismissInput()
         session.loadUrl(url)
     }
 
