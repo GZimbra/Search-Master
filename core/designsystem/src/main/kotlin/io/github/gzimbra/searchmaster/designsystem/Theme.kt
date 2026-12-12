@@ -1,30 +1,57 @@
 package io.github.gzimbra.searchmaster.designsystem
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
+private val NeonColors = darkColorScheme(
+    primary = NeonPalette.Cyan,
+    onPrimary = NeonPalette.Void,
+    secondary = NeonPalette.Violet,
+    onSecondary = NeonPalette.TextHigh,
+    tertiary = NeonPalette.Magenta,
+    onTertiary = NeonPalette.Void,
+    background = NeonPalette.Void,
+    onBackground = NeonPalette.TextHigh,
+    surface = NeonPalette.Deep,
+    onSurface = NeonPalette.TextHigh,
+    surfaceVariant = NeonPalette.Panel,
+    onSurfaceVariant = NeonPalette.TextMid,
+    surfaceContainerLowest = NeonPalette.Void,
+    surfaceContainerLow = NeonPalette.Deep,
+    surfaceContainer = NeonPalette.Panel,
+    surfaceContainerHigh = NeonPalette.PanelHigh,
+    surfaceContainerHighest = NeonPalette.PanelHigh,
+    outline = NeonPalette.GlassStroke,
+    outlineVariant = NeonPalette.GlassStrokeFaint,
+    error = NeonPalette.Magenta
+)
+
+private val base = Typography()
+
+private val NeonTypography = base.copy(
+    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelSmall = base.labelSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+)
+
+/** Rótulos técnicos (status, contadores): monoespaçado, caixa alta. */
+val MonoLabel = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp)
+
+/**
+ * Tema único escuro neon. Sem cor dinâmica: a identidade visual é parte do produto.
+ * [reduceMotion] padrão = configuração do sistema (Escala de animação = 0 / Remover animações).
+ */
 @Composable
-fun SearchMasterTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> darkColorScheme()
-
-        else -> lightColorScheme()
+fun SearchMasterTheme(reduceMotion: Boolean = rememberSystemReduceMotion(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        MaterialTheme(colorScheme = NeonColors, typography = NeonTypography, content = content)
     }
-    MaterialTheme(colorScheme = colorScheme, content = content)
 }

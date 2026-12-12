@@ -9,6 +9,9 @@ import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineViewRenderer
 import org.mozilla.geckoview.GeckoView
 
+/** NeonPalette.Void; engine:gecko não depende do designsystem. */
+private const val COVER_COLOR = 0xFF05070D.toInt()
+
 internal object GeckoViewRenderer : EngineViewRenderer {
     @Composable
     override fun Render(session: EngineSession, modifier: Modifier) {
@@ -19,6 +22,8 @@ internal object GeckoViewRenderer : EngineViewRenderer {
             update = { view ->
                 if (view.session !== geckoSession) {
                     view.releaseSession()
+                    // Fundo do tema até o primeiro paint: evita o flash branco ao trocar de aba ou abrir página.
+                    view.coverUntilFirstPaint(COVER_COLOR)
                     view.setSession(geckoSession)
                 }
             },

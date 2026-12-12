@@ -1,24 +1,89 @@
 package io.github.gzimbra.searchmaster.feature.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.gzimbra.searchmaster.designsystem.AuroraBackground
+import io.github.gzimbra.searchmaster.designsystem.GradientText
+import io.github.gzimbra.searchmaster.designsystem.LocalReduceMotion
+import io.github.gzimbra.searchmaster.designsystem.MonoLabel
+import io.github.gzimbra.searchmaster.designsystem.NeonIconButton
+import io.github.gzimbra.searchmaster.designsystem.NeonIcons
+import io.github.gzimbra.searchmaster.designsystem.NeonPalette
+import io.github.gzimbra.searchmaster.designsystem.glass
 
-/** Esqueleto. Telas reais (privacidade, aparência, busca) entram nas Fases 3 e 4. */
+private val CardShape = RoundedCornerShape(22.dp)
+
+/** Esqueleto visual. Opções reais (privacidade, busca) entram nas Fases 3 e 4. */
 @Composable
 fun SettingsScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onBack)
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("‹ Voltar") }
-        Text("Configurações", style = MaterialTheme.typography.headlineSmall)
-        Text("Search Master $versionName", style = MaterialTheme.typography.bodyMedium)
-        Text("Motor: GeckoView", style = MaterialTheme.typography.bodyMedium)
+    Box(modifier.fillMaxSize().background(NeonPalette.Void)) {
+        AuroraBackground(Modifier.fillMaxSize())
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) {
+                NeonIconButton(NeonIcons.Back, "Voltar", onBack)
+                Spacer(Modifier.width(4.dp))
+                GradientText("Configurações", style = MaterialTheme.typography.headlineMedium)
+            }
+            Section("SISTEMA") {
+                Item("Versão", "Search Master $versionName")
+                Item("Motor", "GeckoView")
+            }
+            Section("APARÊNCIA") {
+                Item("Tema", "Neon escuro")
+                Item("Animações", if (LocalReduceMotion.current) "Reduzidas (sistema)" else "Completas")
+                Item("Páginas", "Preferem modo escuro")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            title,
+            style = MonoLabel,
+            color = NeonPalette.Cyan,
+            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
+        )
+        Column(Modifier.fillMaxWidth().glass(CardShape).padding(vertical = 6.dp)) { content() }
+    }
+}
+
+@Composable
+private fun Item(label: String, value: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = NeonPalette.TextHigh,
+            modifier = Modifier.weight(1f)
+        )
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = NeonPalette.TextMid)
     }
 }

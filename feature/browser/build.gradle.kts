@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.common)
     implementation(projects.engine.api)
     implementation(projects.feature.tabs)
     implementation(projects.core.designsystem)

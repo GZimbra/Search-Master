@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anel neon (ciano→violeta→magenta) com lente de busca. Área segura: círculo de 66dp no centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M50,30a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z"
+        android:strokeWidth="5"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="70"
+                android:endY="70"
+                android:startX="30"
+                android:startY="30"
+                android:type="linear">
+                <item android:color="#FF22E4FF" android:offset="0" />
+                <item android:color="#FF8B5CF6" android:offset="0.5" />
+                <item android:color="#FFFF3DCB" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFF3DCB"
+        android:pathData="M64.5,64.5l3.5,-3.5l12,12l-3.5,3.5z" />
+    <path
+        android:fillColor="#FF22E4FF"
+        android:pathData="M50,44a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
+</vector>

@@ -22,5 +22,7 @@ object GeckoRuntimeProvider {
     // Fase 3: HTTPS-Only, ETP strict, TRR, fingerprinting. Validar nomes na javadoc da versão fixada.
     private fun buildSettings(): GeckoRuntimeSettings = GeckoRuntimeSettings.Builder()
         .aboutConfigEnabled(false)
+        // O app é sempre escuro: sites com prefers-color-scheme entram no tema escuro também.
+        .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
         .build()
 }
