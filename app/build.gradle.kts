@@ -50,6 +50,9 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // Distribuição por APK direto: libs nativas comprimidas (libxul sai de ~156 MB para ~60 MB no download).
+        // Na Play Store (AAB) o padrão sem compressão é melhor; rever na v1.0.
+        jniLibs.useLegacyPackaging = true
     }
 }
 
