@@ -21,6 +21,8 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
     private val _state = MutableStateFlow(EngineSessionState())
     override val state: StateFlow<EngineSessionState> = _state.asStateFlow()
 
+    private var firstPaint = CompletableDeferred<Unit>()
+
     // Delegates declarados antes de _geckoSession: inicializadores de propriedade rodam em ordem,
     // e newGeckoSession() lê estes campos. Na ordem inversa eles seriam null.
     private val progress = object : GeckoSession.ProgressDelegate {
@@ -74,8 +76,6 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
 
     private var closed = false
 
-    private var firstPaint = CompletableDeferred<Unit>()
-
     /**
      * View que desenha esta sessão agora (o renderer mantém). Ligar numa view nova rearma o aviso
      * de primeiro quadro. A captura de miniatura precisa dela.
@@ -85,6 +85,24 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
             if (value != null && value !== field && firstPaint.isCompleted) firstPaint = CompletableDeferred()
             field = value
         }
+
+    override fun loadUrl(url: String) {
+        _geckoSession.value.loadUri(url)
+    }
+
+    override fun goBack() = _geckoSession.value.goBack()
+
+    override fun goForward() = _geckoSession.value.goForward()
+
+    override fun reload() = _geckoSession.value.reload()
+
+    override fun stop() = _geckoSession.value.stop()
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        _geckoSession.value.close()
+    }
 
     override suspend fun awaitFirstPaint() = firstPaint.await()
 
