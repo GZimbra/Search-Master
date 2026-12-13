@@ -11,8 +11,10 @@ import io.github.gzimbra.searchmaster.data.LoginRepository
 import io.github.gzimbra.searchmaster.data.SearchMasterDatabase
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.gecko.GeckoBrowserEngine
+import io.github.gzimbra.searchmaster.feature.browser.GoogleSuggestions
 import io.github.gzimbra.searchmaster.feature.settings.SettingsDeps
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 
@@ -39,6 +41,10 @@ class SearchMasterApplication : Application() {
             logins = logins,
             account = GoogleAccountStore(this)
         )
+    }
+
+    val suggestions by lazy {
+        suggestionSource(GoogleSuggestions(language = { Locale.getDefault().toLanguageTag() }), history)
     }
 
     val wallpaperStore: HomeWallpaperStore by lazy { HomeWallpaperStore(this, Dispatchers.IO) }

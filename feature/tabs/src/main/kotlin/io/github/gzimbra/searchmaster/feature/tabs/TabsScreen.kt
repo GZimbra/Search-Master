@@ -18,7 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,22 +59,30 @@ fun TabsScreen(
 ) {
     BackHandler(onBack = onDismiss)
     val state by tabManager.state.collectAsStateWithLifecycle()
+    val thumbnails by tabManager.thumbnails.collectAsStateWithLifecycle()
 
     Box(modifier.fillMaxSize().background(NeonPalette.Void)) {
         AuroraBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
             Header(count = state.tabs.size, onDismiss = onDismiss)
             LazyVerticalGrid(
+                state = rememberLazyGridState(
+                    initialFirstVisibleItemIndex = state.tabs.indexOfFirst {
+                        it.id == state.selectedId
+                    }.coerceAtLeast(0)
+                ),
                 columns = GridCells.Adaptive(minSize = 156.dp),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
-                items(state.tabs, key = { it.id }) { tab ->
+                itemsIndexed(state.tabs, key = { _, tab -> tab.id }) { index, tab ->
                     TabCard(
                         tab = tab,
+                        thumbnail = thumbnails[tab.id],
                         selected = tab.id == state.selectedId,
+                        enterIndex = index,
                         onSelect = { onSelect(tab.id) },
                         onClose = { onClose(tab.id) },
                         modifier = Modifier.animateItem()

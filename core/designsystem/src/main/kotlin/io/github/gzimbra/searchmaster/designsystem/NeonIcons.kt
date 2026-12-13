@@ -86,6 +86,9 @@ object NeonIcons {
         "M21,19V5c0,-1.1 -0.9,-2 -2,-2H5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2z" +
             "M8.5,13.5l2.5,3.01L14.5,12l4.5,6H5l3.5,-4.5z"
     )
+
+    /** Seta diagonal "levar para a barra" das sugestões. */
+    val FillArrow by icon("FillArrow", "M5,15h2V8.41L18.59,20L20,18.59L8.41,7H15V5H5V15z")
     val Add by icon("Add", "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z")
     val Shield by icon(
         "Shield",

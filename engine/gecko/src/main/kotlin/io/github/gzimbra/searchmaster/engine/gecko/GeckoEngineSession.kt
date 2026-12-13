@@ -1,8 +1,10 @@
 package io.github.gzimbra.searchmaster.engine.gecko
 
+import androidx.compose.ui.graphics.ImageBitmap
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.GeckoView
 
 /** Todas as chamadas devem vir da main thread (exigência do GeckoSession). */
 internal class GeckoEngineSession(private val runtime: GeckoRuntime, override val isPrivate: Boolean) : EngineSession {
@@ -56,6 +59,10 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
             _state.update { it.copy(title = title.orEmpty()) }
         }
 
+        override fun onFirstComposite(session: GeckoSession) {
+            firstPaint.complete(Unit)
+        }
+
         override fun onCrash(session: GeckoSession) = recover()
 
         override fun onKill(session: GeckoSession) = recover()
@@ -67,23 +74,22 @@ internal class GeckoEngineSession(private val runtime: GeckoRuntime, override va
 
     private var closed = false
 
-    override fun loadUrl(url: String) {
-        _geckoSession.value.loadUri(url)
-    }
+    private var firstPaint = CompletableDeferred<Unit>()
 
-    override fun goBack() = _geckoSession.value.goBack()
+    /**
+     * View que desenha esta sessão agora (o renderer mantém). Ligar numa view nova rearma o aviso
+     * de primeiro quadro. A captura de miniatura precisa dela.
+     */
+    internal var view: GeckoView? = null
+        set(value) {
+            if (value != null && value !== field && firstPaint.isCompleted) firstPaint = CompletableDeferred()
+            field = value
+        }
 
-    override fun goForward() = _geckoSession.value.goForward()
+    override suspend fun awaitFirstPaint() = firstPaint.await()
 
-    override fun reload() = _geckoSession.value.reload()
-
-    override fun stop() = _geckoSession.value.stop()
-
-    override fun close() {
-        if (closed) return
-        closed = true
-        _geckoSession.value.close()
-    }
+    override suspend fun captureThumbnail(maxWidth: Int): ImageBitmap? =
+        view?.takeIf { !closed && it.session === _geckoSession.value }?.captureThumbnail(maxWidth)
 
     private fun newGeckoSession(): GeckoSession {
         val settings = GeckoSessionSettings.Builder()

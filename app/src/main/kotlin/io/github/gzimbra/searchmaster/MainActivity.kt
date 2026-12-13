@@ -7,6 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -21,8 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.LocalHomeWallpaperStore
@@ -37,10 +44,18 @@ import io.github.gzimbra.searchmaster.feature.library.LibraryScreen
 import io.github.gzimbra.searchmaster.feature.settings.SettingsScreen
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import io.github.gzimbra.searchmaster.feature.tabs.TabsScreen
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Overlay { None, Tabs, Settings, Library }
 
-private const val OVERLAY_SCALE_FROM = 0.92f
+/** Grade "afasta" da página ao abrir e "mergulha" na aba ao escolher: escala > 1 nas duas pontas. */
+private const val TABS_ZOOM = 1.08f
+private const val TABS_ENTER_MS = 260
+private const val TABS_EXIT_MS = 220
+
+/** Tempo máximo segurando a grade até a aba escolhida pintar o primeiro quadro. */
+private const val FIRST_PAINT_TIMEOUT_MS = 450L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +94,12 @@ class MainActivity : ComponentActivity() {
 private fun AppContent(app: SearchMasterApplication, tabManager: TabManager) {
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
     val dismiss = { overlay = Overlay.None }
+    val scope = rememberCoroutineScope()
+    val openTabs: () -> Unit = {
+        // Foto da aba atual antes de a grade cobrir; chega à grade alguns ms depois, com crossfade.
+        scope.launch { tabManager.captureSelected() }
+        overlay = Overlay.Tabs
+    }
     // Aba privada não guarda cookie: login do Google e links da biblioteca abrem em aba normal.
     val openInCurrentTab: (String) -> Unit = { url ->
         val tab = tabManager.state.value.selected
@@ -88,32 +109,12 @@ private fun AppContent(app: SearchMasterApplication, tabManager: TabManager) {
 
     BrowserScreen(
         tabManager = tabManager,
-        onOpenTabs = { overlay = Overlay.Tabs },
+        onOpenTabs = openTabs,
         onOpenSettings = { overlay = Overlay.Settings },
-        onOpenLibrary = { overlay = Overlay.Library }
+        onOpenLibrary = { overlay = Overlay.Library },
+        suggestionSource = app.suggestions
     )
-    AnimatedVisibility(
-        visible = overlay == Overlay.Tabs,
-        enter = fadeIn(tweenMotion(Motion.MEDIUM)) + scaleIn(motion(Motion.smooth()), OVERLAY_SCALE_FROM),
-        exit = fadeOut(tweenMotion(Motion.FAST)) + scaleOut(tweenMotion(Motion.FAST), OVERLAY_SCALE_FROM)
-    ) {
-        TabsScreen(
-            tabManager = tabManager,
-            onSelect = {
-                tabManager.select(it)
-                dismiss()
-            },
-            onClose = {
-                tabManager.close(it)
-                if (tabManager.state.value.tabs.isEmpty()) tabManager.open(UrlDisplay.HOME_URL)
-            },
-            onNewTab = { private ->
-                tabManager.open(UrlDisplay.HOME_URL, private = private)
-                dismiss()
-            },
-            onDismiss = dismiss
-        )
-    }
+    TabsOverlay(visible = overlay == Overlay.Tabs, tabManager = tabManager, onDismiss = dismiss)
     SlideOverlay(visible = overlay == Overlay.Settings) {
         SettingsScreen(
             versionName = BuildConfig.VERSION_NAME,
@@ -129,6 +130,55 @@ private fun AppContent(app: SearchMasterApplication, tabManager: TabManager) {
             history = app.history,
             onOpen = openInCurrentTab,
             onBack = dismiss
+        )
+    }
+}
+
+/** Grade de abas por cima do navegador. */
+@Composable
+private fun TabsOverlay(visible: Boolean, tabManager: TabManager, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var switching by remember { mutableStateOf(false) }
+    // A grade só sai depois que a aba escolhida pintou: sem quadro preto entre a grade e a página.
+    val selectTab: (String) -> Unit = { id ->
+        if (!switching) {
+            switching = true
+            val changed = tabManager.state.value.selectedId != id
+            tabManager.select(id)
+            scope.launch {
+                if (changed) {
+                    // Dois quadros: o renderer liga a sessão nova na view antes de esperar a pintura.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    withTimeoutOrNull(FIRST_PAINT_TIMEOUT_MS) {
+                        tabManager.state.value.selected?.session?.awaitFirstPaint()
+                    }
+                }
+                onDismiss()
+                switching = false
+            }
+        }
+    }
+    AnimatedVisibility(
+        visible = visible,
+        // Mesma curva e duração para alpha e escala: sem o descompasso de mola + tween que tremia.
+        enter = fadeIn(motion(tween(TABS_ENTER_MS, easing = LinearOutSlowInEasing))) +
+            scaleIn(motion(tween(TABS_ENTER_MS, easing = FastOutSlowInEasing)), initialScale = TABS_ZOOM),
+        exit = fadeOut(motion(tween(TABS_EXIT_MS, easing = FastOutLinearInEasing))) +
+            scaleOut(motion(tween(TABS_EXIT_MS, easing = FastOutSlowInEasing)), targetScale = TABS_ZOOM)
+    ) {
+        TabsScreen(
+            tabManager = tabManager,
+            onSelect = selectTab,
+            onClose = {
+                tabManager.close(it)
+                if (tabManager.state.value.tabs.isEmpty()) tabManager.open(UrlDisplay.HOME_URL)
+            },
+            onNewTab = { private ->
+                tabManager.open(UrlDisplay.HOME_URL, private = private)
+                onDismiss()
+            },
+            onDismiss = onDismiss
         )
     }
 }

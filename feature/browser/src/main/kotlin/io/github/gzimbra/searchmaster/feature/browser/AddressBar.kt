@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,21 @@ import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
+
+/** Canal para colocar texto na barra de fora dela (seta "completar" das sugestões). */
+@Stable
+internal class AddressFill {
+    var pending by mutableStateOf<String?>(null)
+
+    /** Texto pendente pronto para a barra, cursor no fim; termo de busca ganha espaço para continuar. */
+    fun take(): TextFieldValue? {
+        val text = pending ?: return null
+        pending = null
+        val value = if (text.startsWith("http")) text else "$text "
+        return TextFieldValue(value, TextRange(value.length))
+    }
+}
+
 private const val BORDER_PERIOD_MS = 2_400
 private const val IDLE_BORDER_ALPHA = 0.35f
 
@@ -71,6 +88,8 @@ internal fun AddressBar(
     onSubmit: (String) -> Unit,
     onReloadOrStop: () -> Unit,
     onEditingChange: (Boolean) -> Unit,
+    onQueryChange: (String) -> Unit,
+    fill: AddressFill,
     modifier: Modifier = Modifier
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -82,7 +101,14 @@ internal fun AddressBar(
         }
     }
 
-    LaunchedEffect(focused) { field = fieldFor(state.url, focused) }
+    LaunchedEffect(focused) {
+        field = fieldFor(state.url, focused)
+        // Ao focar a URL atual vem selecionada: ainda não é uma consulta, sem sugestões.
+        onQueryChange("")
+    }
+    LaunchedEffect(fill.pending) {
+        field = fill.take()?.also { onQueryChange(it.text) } ?: return@LaunchedEffect
+    }
     // Qualquer navegação (Enter, link, voltar) encerra a edição. Não depende do callback de foco,
     // que pode não chegar quando a GeckoView puxa o foco ao começar a carregar.
     LaunchedEffect(state.url) {
@@ -93,29 +119,22 @@ internal fun AddressBar(
         field = TextFieldValue(UrlDisplay.host(state.url))
     }
 
-    val borderPhase by rememberLoopPhase(BORDER_PERIOD_MS, "address-border", enabled = focused || state.isLoading)
-    val borderAlpha by animateFloatAsState(
-        if (focused || state.isLoading) 1f else IDLE_BORDER_ALPHA,
-        tweenMotion(Motion.MEDIUM),
-        label = "border"
-    )
+    val (borderPhase, borderAlpha) = rememberBorder(active = focused || state.isLoading)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .height(52.dp)
-            .glass(CapsuleShape)
-            .neonBorder(CapsuleShape, phase = { borderPhase }, alpha = { borderAlpha })
-            .padding(start = 16.dp, end = 4.dp)
+            .capsule(phase = { borderPhase.value }, alpha = { borderAlpha.value })
     ) {
         SecurityBadge(state = state, editing = focused)
         Spacer(Modifier.width(10.dp))
         if (isPrivate && !focused) PrivateChip()
         AddressField(
             value = field,
-            onValueChange = { field = it },
+            onValueChange = {
+                if (it.text != field.text) onQueryChange(it.text)
+                field = it
+            },
             onSubmit = {
                 dismissInput()
                 setFocused(false)
@@ -128,10 +147,29 @@ internal fun AddressBar(
             focused = focused,
             hasText = field.text.isNotEmpty(),
             isLoading = state.isLoading,
-            onClear = { field = TextFieldValue("") },
+            onClear = {
+                field = TextFieldValue("")
+                onQueryChange("")
+            },
             onReloadOrStop = onReloadOrStop
         )
     }
+}
+
+private fun Modifier.capsule(phase: () -> Float, alpha: () -> Float): Modifier = this
+    .fillMaxWidth()
+    .padding(horizontal = 12.dp, vertical = 8.dp)
+    .height(52.dp)
+    .glass(CapsuleShape)
+    .neonBorder(CapsuleShape, phase = phase, alpha = alpha)
+    .padding(start = 16.dp, end = 4.dp)
+
+/** Borda girando enquanto edita ou carrega; apagada em repouso. Lidos só na fase de desenho. */
+@Composable
+private fun rememberBorder(active: Boolean): Pair<State<Float>, State<Float>> {
+    val phase = rememberLoopPhase(BORDER_PERIOD_MS, "address-border", enabled = active)
+    val alpha = animateFloatAsState(if (active) 1f else IDLE_BORDER_ALPHA, tweenMotion(Motion.MEDIUM), label = "border")
+    return phase to alpha
 }
 
 /** Editando: URL completa toda selecionada. Em repouso: só o host. */

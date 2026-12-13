@@ -48,8 +48,13 @@ sleep 1
 adb shell input keyevent KEYCODE_MOVE_END
 adb shell input keyevent --longpress KEYCODE_DEL
 for _ in $(seq 1 40); do adb shell input keyevent KEYCODE_DEL; done
+# Sugestões de busca enquanto digita (Google + histórico).
+adb shell input text "receita%sde"
+sleep 4
+shot 02a-sugestoes
+for _ in $(seq 1 20); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text "pt.wikipedia.org"
-sleep 1
+sleep 3
 shot 02-digitando-endereco
 adb shell input keyevent KEYCODE_ENTER
 sleep 30

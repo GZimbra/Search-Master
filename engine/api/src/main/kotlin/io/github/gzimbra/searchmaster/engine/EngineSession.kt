@@ -1,5 +1,6 @@
 package io.github.gzimbra.searchmaster.engine
 
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.StateFlow
 
 interface EngineSession : AutoCloseable {
@@ -16,6 +17,18 @@ interface EngineSession : AutoCloseable {
     fun reload()
 
     fun stop()
+
+    /**
+     * Miniatura do conteúdo visível, com no máximo [maxWidth] px de largura. Só funciona com a
+     * sessão desenhada na tela; fora dela devolve null. Chamar da main thread.
+     */
+    suspend fun captureThumbnail(maxWidth: Int): ImageBitmap? = null
+
+    /**
+     * Suspende até o primeiro quadro composto depois que a sessão foi ligada à view. Retorna na
+     * hora se ela já está pintada. Use com timeout: o motor pode não avisar.
+     */
+    suspend fun awaitFirstPaint() = Unit
 }
 
 data class EngineSessionState(

@@ -21,14 +21,27 @@ internal object GeckoViewRenderer : EngineViewRenderer {
             factory = { context -> GeckoView(context) },
             update = { view ->
                 if (view.session !== geckoSession) {
+                    detach(view)
                     view.releaseSession()
                     // Fundo do tema até o primeiro paint: evita o flash branco ao trocar de aba ou abrir página.
                     view.coverUntilFirstPaint(COVER_COLOR)
                     view.setSession(geckoSession)
+                    view.tag = gecko
+                    gecko.view = view
                 }
             },
-            onRelease = { view -> view.releaseSession() },
+            onRelease = { view ->
+                detach(view)
+                view.releaseSession()
+            },
             modifier = modifier
         )
+    }
+
+    /** Desliga a sessão que estava nesta view, se ela ainda apontar para cá. */
+    private fun detach(view: GeckoView) {
+        val previous = view.tag as? GeckoEngineSession ?: return
+        if (previous.view === view) previous.view = null
+        view.tag = null
     }
 }
