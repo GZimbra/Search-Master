@@ -12,6 +12,13 @@
   #define Arch "x64"
 #endif
 
+; "x64compatible" também aceita ARM64 com emulação; ARM64 nativo usa o identificador "arm64".
+#if Arch == "arm64"
+  #define ArchId "arm64"
+#else
+  #define ArchId "x64compatible"
+#endif
+
 #define AppName "Search Master"
 #define AppExe "SearchMaster.exe"
 #define ProgId "SearchMasterHTML"
@@ -33,8 +40,8 @@ UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesAllowed={#Arch}compatible
-ArchitecturesInstallIn64BitMode={#Arch}compatible
+ArchitecturesAllowed={#ArchId}
+ArchitecturesInstallIn64BitMode={#ArchId}
 MinVersion=10.0.17763
 CloseApplications=yes
 
