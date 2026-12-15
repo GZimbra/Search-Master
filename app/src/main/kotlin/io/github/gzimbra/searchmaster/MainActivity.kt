@@ -13,6 +13,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -165,17 +166,10 @@ class MainActivity : ComponentActivity() {
      * abertura; escolher Search Master e "Sempre".
      */
     private fun requestDefaultBrowser() {
-        val roles = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getSystemService(RoleManager::class.java)
-        } else {
-            null
-        }
+        val roleIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) browserRoleIntent() else null
         try {
-            if (roles != null &&
-                roles.isRoleAvailable(RoleManager.ROLE_BROWSER) &&
-                !roles.isRoleHeld(RoleManager.ROLE_BROWSER)
-            ) {
-                roleRequest.launch(roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
+            if (roleIntent != null) {
+                roleRequest.launch(roleIntent)
             } else {
                 startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
             }
@@ -183,6 +177,14 @@ class MainActivity : ComponentActivity() {
             val details = Uri.fromParts("package", packageName, null)
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, details))
         }
+    }
+
+    /** Pedido do papel de navegador; null se o sistema não oferece ou já é nosso. */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun browserRoleIntent(): Intent? {
+        val roles = getSystemService(RoleManager::class.java) ?: return null
+        val available = roles.isRoleAvailable(RoleManager.ROLE_BROWSER) && !roles.isRoleHeld(RoleManager.ROLE_BROWSER)
+        return if (available) roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER) else null
     }
 
     private companion object {
