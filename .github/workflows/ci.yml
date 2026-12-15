@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [android]
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
       # Valida o checksum do gradle-wrapper.jar e liga cache de build/config.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/android' }}
 
       - name: Formatação (ktlint) e detekt
         run: ./gradlew spotlessCheck detekt
@@ -85,10 +85,10 @@ jobs:
 
   prerelease:
     name: Pré-release com APK
-    # Push na main, manual, ou PR do próprio repo com label "apk". Publica o APK em GitHub Releases.
+    # Push na android, manual, ou PR do próprio repo com label "apk". Publica o APK em GitHub Releases.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/android') ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        contains(github.event.pull_request.labels.*.name, 'apk'))
@@ -130,7 +130,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/android' }}
 
       - name: Habilitar KVM
         run: |

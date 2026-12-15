@@ -1,12 +1,42 @@
-# Search Master
+# Search Master — Android
 
-Navegador Android em Kotlin + Jetpack Compose sobre GeckoView, com foco em customização, segurança e bloqueio de anúncios (uBlock Origin embutido).
+Navegador para Android em Kotlin + Jetpack Compose sobre **GeckoView** (motor do Firefox), com visual preto/vermelho/branco, importação de dados do Chrome e bloqueio de anúncios.
 
-Plano técnico: https://claude.ai/artifact/HaBrhyTLLS2y87rey8vbEr
+> Este repositório tem duas branches: **`android`** (esta) e **[`windows`](https://github.com/gzimbra/search-master/tree/windows)** (versão desktop em C# + WPF + WebView2).
 
-## Estado
+## Funcionalidades
 
-Fase 1 (esqueleto + CI) + importação de dados do Chrome. Busca padrão: Google.
+- Barra de endereço com sugestões de busca (Google) e histórico; busca padrão Google.
+- Página inicial com logo, atalhos e imagem de fundo escolhida da galeria do aparelho.
+- Abas em grade com miniatura da página e transição animada; doca inferior com ações rápidas.
+- Biblioteca: favoritos por pasta e histórico.
+- Importação do Chrome: favoritos, histórico e senhas (ver [Dados do Chrome](#dados-do-chrome-e-conta-google)).
+- Senhas cifradas com AES-256-GCM, chave não exportável no Android Keystore; autopreenchimento pelo GeckoView.
+- Conta Google do aparelho pelo seletor de contas do Android (sem permissões extras).
+- Bloqueio de anúncios: uBlock Origin embutido — **em andamento** (módulo `engine:adblock`, Fase 3).
+
+## Instalar
+
+1. Baixe o APK mais recente em [Releases](https://github.com/gzimbra/search-master/releases) (arquivos `searchmaster-build-*-arm64-v8a*.apk`).
+2. No Android, permita "Instalar apps desconhecidos" para o navegador/gerenciador de arquivos usado.
+3. Abra o APK e instale.
+
+Requisitos: Android 8.0+ (API 26), processador **arm64-v8a** (praticamente todo aparelho dos últimos anos).
+
+APK com sufixo `-debugsigned` é assinado com chave de debug: instala normalmente, mas não pode ser publicado na Play Store e não atualiza por cima de um APK assinado com outra chave (desinstale antes).
+
+## Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| Linguagem / UI | Kotlin 2.5, Jetpack Compose, Material 3 |
+| Motor | GeckoView 162 (`org.mozilla.geckoview`) |
+| Dados | Room (SQLite) + Android Keystore (AES-GCM) |
+| Build | Gradle (AGP 9.5), convention plugins em `build-logic`, R8 |
+| Qualidade | Spotless/ktlint, detekt, Konsist (regras de arquitetura) |
+| CI | GitHub Actions: lint, testes JVM, fumaça do GeckoView em emulador API 35, pré-release com APK |
+
+Versões fixadas em `gradle/libs.versions.toml`. SDK: `minSdk 26`, `compileSdk 37.2`, `targetSdk 37`.
 
 ## Módulos
 
@@ -28,6 +58,35 @@ architecture-tests       Konsist: feature/core não importam GeckoView
 ```
 
 Regra: só `engine:gecko` e `engine:adblock` importam `org.mozilla.geckoview`. Quebra de API do Gecko fica contida num módulo. `:architecture-tests` falha o build se a regra for violada.
+
+## Compilar
+
+Requisitos: JDK 17+ (CI usa 21), Android SDK com `platforms;android-37.2`.
+
+```sh
+git clone -b android https://github.com/gzimbra/search-master.git
+cd search-master
+./gradlew spotlessCheck detekt                         # formatação + análise estática
+./gradlew testDebugUnitTest :architecture-tests:test   # testes JVM
+./gradlew :app:assembleRelease                         # APK arm64-v8a com R8 -> app/build/outputs/apk/release/
+./gradlew :engine:gecko:connectedDebugAndroidTest      # fumaça em aparelho/emulador
+```
+
+Push na branch `android` (ou execução manual do workflow `CI`) gera um pré-release com o APK em [Releases](https://github.com/gzimbra/search-master/releases). Em PR, adicione a label `apk` para gerar o APK. A label `screenshots` (workflow `Screenshots`) captura telas reais no emulador.
+
+### Assinatura de release
+
+Sem secrets o APK release é assinado com a chave de debug: instala para teste, mas não serve para publicar (o artefato do CI ganha o sufixo `-debugsigned`). Para assinar de verdade, crie em *Settings → Secrets and variables → Actions*:
+
+| Secret | Conteúdo |
+| --- | --- |
+| `SM_KEYSTORE_BASE64` | `base64 -w0 release.jks` |
+| `SM_KEYSTORE_PASSWORD` | senha do keystore |
+| `SM_KEY_ALIAS` | alias da chave |
+| `SM_KEY_PASSWORD` | senha da chave |
+
+Localmente, exporte `SM_KEYSTORE_FILE` (caminho do `.jks`) e as outras três variáveis.
+
 
 ## Dados do Chrome e conta Google
 
@@ -53,35 +112,10 @@ sem projeto no Google Cloud, o app só recebe o e-mail. O login nos serviços do
 cookies do perfil do Gecko. Sign in with Google (Credential Manager) não foi usado: exige client ID OAuth e SHA-1 da
 chave de assinatura registrados no Google Cloud, e o ID token só tem utilidade com um backend.
 
-## Build
-
-Requisitos: JDK 17+ (CI usa 21), Android SDK com `platforms;android-37.2`.
-
-```sh
-./gradlew spotlessCheck detekt                         # formatação + análise estática
-./gradlew testDebugUnitTest :architecture-tests:test   # testes JVM
-./gradlew :app:assembleRelease                         # APK arm64-v8a com R8
-./gradlew :engine:gecko:connectedDebugAndroidTest      # fumaça em aparelho/emulador
-```
-
-Versões fixadas em `gradle/libs.versions.toml`.
-
-## Assinatura de release
-
-Sem secrets o APK release é assinado com a chave de debug: instala para teste, mas não serve para publicar (o artefato do CI ganha o sufixo `-debugsigned`). Para assinar de verdade, crie em *Settings → Secrets and variables → Actions*:
-
-| Secret | Conteúdo |
-| --- | --- |
-| `SM_KEYSTORE_BASE64` | `base64 -w0 release.jks` |
-| `SM_KEYSTORE_PASSWORD` | senha do keystore |
-| `SM_KEY_ALIAS` | alias da chave |
-| `SM_KEY_PASSWORD` | senha da chave |
-
-Localmente, exporte `SM_KEYSTORE_FILE` (caminho do `.jks`) e as outras três variáveis.
-
-## Atualização do GeckoView
+### Atualização do GeckoView
 
 O Dependabot checa `maven.mozilla.org` diariamente e abre PR isolado (grupo `geckoview`). O CI roda o teste de fumaça do motor em emulador API 35. Firefox lança a cada 2 semanas: PR de GeckoView parado é vulnerabilidade aberta.
+
 
 ## Licença
 
