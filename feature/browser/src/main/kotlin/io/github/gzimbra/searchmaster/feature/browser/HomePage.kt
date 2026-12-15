@@ -1,7 +1,6 @@
 package io.github.gzimbra.searchmaster.feature.browser
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,12 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -169,21 +169,54 @@ private fun QuickTile(link: QuickLink, index: Int, onClick: () -> Unit) {
 /** Anéis concêntricos girando em velocidades opostas em volta de um núcleo luminoso. */
 @Composable
 private fun Reactor(modifier: Modifier = Modifier) {
-    val phase by rememberLoopPhase(REACTOR_PERIOD_MS, "reactor")
-    Canvas(modifier) {
-        val deg = phase * FULL_TURN
-        drawCircle(
-            Brush.radialGradient(listOf(NeonPalette.Red.copy(alpha = 0.55f), Color.Transparent)),
-            radius = size.minDimension * 0.32f
-        )
-        Rings.forEach { ring(it, deg) }
-        drawCircle(NeonPalette.TextHigh, radius = size.minDimension * 0.06f)
-    }
+    val phase = rememberLoopPhase(REACTOR_PERIOD_MS, "reactor", maxFps = REACTOR_FPS)
+    Spacer(
+        modifier.drawWithCache {
+            // Pincéis e traços montados uma vez por tamanho; por quadro só gira.
+            val center = size.center
+            val core = Brush.radialGradient(
+                listOf(NeonPalette.Red.copy(alpha = 0.55f), Color.Transparent),
+                center,
+                size.minDimension * 0.32f
+            )
+            val rings = Rings.map { RingCache(it, size.minDimension * it.radius, it.width.toPx(), center) }
+            val hairline = Stroke(1f)
+            onDrawBehind {
+                val deg = phase.value * FULL_TURN
+                drawCircle(core, radius = size.minDimension * 0.32f)
+                rings.forEach { ring ->
+                    rotate(deg * ring.spec.speed) {
+                        drawArc(
+                            brush = ring.brush,
+                            startAngle = 0f,
+                            sweepAngle = ring.spec.sweep,
+                            useCenter = false,
+                            topLeft = ring.topLeft,
+                            size = ring.box,
+                            style = ring.stroke
+                        )
+                        drawCircle(NeonPalette.GlassStrokeFaint, ring.radius, style = hairline)
+                    }
+                }
+                drawCircle(NeonPalette.TextHigh, radius = size.minDimension * 0.06f)
+            }
+        }
+    )
 }
 
 private const val FULL_TURN = 360f
 
+/** 60 quadros/s bastam para a rotação; em telas de 120 Hz evita o dobro de trabalho. */
+private const val REACTOR_FPS = 60
+
 private class Ring(val radius: Float, val width: Dp, val speed: Float, val sweep: Float, val colors: List<Color>)
+
+private class RingCache(val spec: Ring, val radius: Float, widthPx: Float, center: Offset) {
+    val brush = Brush.sweepGradient(spec.colors + Color.Transparent, center)
+    val topLeft = Offset(center.x - radius, center.y - radius)
+    val box = Size(radius * 2, radius * 2)
+    val stroke = Stroke(widthPx, cap = StrokeCap.Round)
+}
 
 private val Rings = listOf(
     Ring(radius = 0.46f, width = 3.dp, speed = 1f, sweep = 250f, colors = NeonPalette.Accent),
@@ -202,22 +235,3 @@ private val Rings = listOf(
         colors = listOf(NeonPalette.Signal, NeonPalette.Red)
     )
 )
-
-private fun DrawScope.ring(ring: Ring, deg: Float) {
-    val r = size.minDimension * ring.radius
-    val colors = ring.colors
-    val sweep = ring.sweep
-    val width = ring.width.toPx()
-    rotate(deg * ring.speed) {
-        drawArc(
-            brush = Brush.sweepGradient(colors + Color.Transparent, center),
-            startAngle = 0f,
-            sweepAngle = sweep,
-            useCenter = false,
-            topLeft = Offset(center.x - r, center.y - r),
-            size = Size(r * 2, r * 2),
-            style = Stroke(width, cap = StrokeCap.Round)
-        )
-        drawCircle(NeonPalette.GlassStrokeFaint, r, style = Stroke(1f))
-    }
-}

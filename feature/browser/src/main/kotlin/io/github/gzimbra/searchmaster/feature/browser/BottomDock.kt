@@ -128,7 +128,20 @@ private fun DockMenu(actions: DockActions) {
                 open = false
                 actions.onNewPrivateTab()
             }
-            MenuItem("Favoritos e histórico", NeonIcons.Star) {
+            actions.onToggleBookmark?.let { toggle ->
+                MenuItem(
+                    if (actions.bookmarked) "Remover dos favoritos" else "Adicionar aos favoritos",
+                    if (actions.bookmarked) NeonIcons.Star else NeonIcons.StarOutline
+                ) {
+                    open = false
+                    toggle()
+                }
+            }
+            MenuItem("Abrir arquivo (PDF, HTML…)", NeonIcons.Document) {
+                open = false
+                actions.onOpenFile()
+            }
+            MenuItem("Favoritos e histórico", NeonIcons.History) {
                 open = false
                 actions.onLibrary()
             }

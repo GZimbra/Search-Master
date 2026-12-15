@@ -56,6 +56,8 @@ import io.github.gzimbra.searchmaster.designsystem.neonBorder
 import io.github.gzimbra.searchmaster.designsystem.pressScale
 import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
+import io.github.gzimbra.searchmaster.engine.chromeSnapshot
+import io.github.gzimbra.searchmaster.engine.chromeState
 
 private val CardShape = RoundedCornerShape(22.dp)
 private const val CARD_RATIO = 0.78f
@@ -78,7 +80,8 @@ internal fun TabCard(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val state by tab.session.state.collectAsStateWithLifecycle()
+    val chrome = remember(tab.session) { tab.session.chromeState() }
+    val state by chrome.collectAsStateWithLifecycle(tab.session.chromeSnapshot())
     val interaction = remember { MutableInteractionSource() }
     val accent = if (tab.isPrivate) NeonPalette.White else NeonPalette.Red
     val phase by rememberLoopPhase(SELECTED_BORDER_PERIOD_MS, "tab-border", enabled = selected)

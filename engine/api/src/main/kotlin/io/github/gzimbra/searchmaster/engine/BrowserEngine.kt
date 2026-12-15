@@ -10,4 +10,7 @@ interface BrowserEngine {
 
     /** Renderizador Compose da sessão. */
     val viewRenderer: EngineViewRenderer
+
+    /** Quem atende janelas novas, downloads, links externos e seletor de arquivo. */
+    var host: EngineHost?
 }

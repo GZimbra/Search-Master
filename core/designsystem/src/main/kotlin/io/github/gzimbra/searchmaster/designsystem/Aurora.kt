@@ -1,18 +1,23 @@
 package io.github.gzimbra.searchmaster.designsystem
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 private const val AURORA_PERIOD_MS = 18_000
+
+/** Órbita lenta (18 s por volta): 30 quadros/s são indistinguíveis de 120 e custam 1/4 da GPU. */
+private const val AURORA_FPS = 30
 private const val GRID_STEP_DP = 28f
 private const val BLOB_ALPHA = 0.22f
 private val GridLine = Color(0x0DFFFFFF)
@@ -35,39 +40,47 @@ private val Blobs = listOf(
 )
 
 /**
- * Fundo vivo: três manchas de luz em órbita lenta sobre grade técnica. Só gradientes radiais e
- * linhas, sem blur nem bitmap. Parado quando o sistema pede menos movimento.
+ * Fundo vivo: três manchas de luz em órbita lenta sobre grade técnica. Gradientes e a grade (um
+ * único Path) são montados uma vez por tamanho; por quadro só muda a translação das manchas, sem
+ * alocar nada. Parado quando o sistema pede menos movimento.
  */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier) {
-    val phase by rememberLoopPhase(AURORA_PERIOD_MS, "aurora")
-    Canvas(modifier) {
-        drawRect(Brush.verticalGradient(listOf(NeonPalette.Deep, NeonPalette.Void)))
-        val t = phase * 2f * PI.toFloat()
-        Blobs.forEach { b ->
-            val pos = Offset(b.x + b.orbitX * cos(t + b.shift), b.y + b.orbitY * sin(t + b.shift))
-            blob(b.color, pos, b.radius)
+    val phase = rememberLoopPhase(AURORA_PERIOD_MS, "aurora", maxFps = AURORA_FPS)
+    Spacer(
+        modifier.drawWithCache {
+            val base = Brush.verticalGradient(listOf(NeonPalette.Deep, NeonPalette.Void))
+            val radii = Blobs.map { size.minDimension * it.radius }
+            // Gradiente centrado na origem; a posição vem de translate() a cada quadro.
+            val brushes = Blobs.mapIndexed { i, b ->
+                Brush.radialGradient(listOf(b.color.copy(alpha = BLOB_ALPHA), Color.Transparent), Offset.Zero, radii[i])
+            }
+            val grid = Path().apply {
+                val step = GRID_STEP_DP * density
+                var x = 0f
+                while (x < size.width) {
+                    moveTo(x, 0f)
+                    lineTo(x, size.height)
+                    x += step
+                }
+                var y = 0f
+                while (y < size.height) {
+                    moveTo(0f, y)
+                    lineTo(size.width, y)
+                    y += step
+                }
+            }
+            val hairline = Stroke(width = 1f)
+            onDrawBehind {
+                drawRect(base)
+                val t = phase.value * 2f * PI.toFloat()
+                Blobs.forEachIndexed { i, b ->
+                    val cx = size.width * (b.x + b.orbitX * cos(t + b.shift))
+                    val cy = size.height * (b.y + b.orbitY * sin(t + b.shift))
+                    translate(cx, cy) { drawCircle(brushes[i], radii[i], Offset.Zero) }
+                }
+                drawPath(grid, GridLine, style = hairline)
+            }
         }
-        grid()
-    }
-}
-
-private fun DrawScope.blob(color: Color, rel: Offset, radiusRel: Float) {
-    val c = Offset(size.width * rel.x, size.height * rel.y)
-    val r = size.minDimension * radiusRel
-    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = BLOB_ALPHA), Color.Transparent), c, r), r, c)
-}
-
-private fun DrawScope.grid() {
-    val step = GRID_STEP_DP * density
-    var x = 0f
-    while (x < size.width) {
-        drawLine(GridLine, Offset(x, 0f), Offset(x, size.height))
-        x += step
-    }
-    var y = 0f
-    while (y < size.height) {
-        drawLine(GridLine, Offset(0f, y), Offset(size.width, y))
-        y += step
-    }
+    )
 }

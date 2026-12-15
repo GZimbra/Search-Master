@@ -9,5 +9,9 @@ internal class DockActions(
     val onNewTab: () -> Unit,
     val onNewPrivateTab: () -> Unit,
     val onLibrary: () -> Unit,
+    val onOpenFile: () -> Unit,
+    /** null = página atual não pode ser favoritada (página inicial). */
+    val onToggleBookmark: (() -> Unit)?,
+    val bookmarked: Boolean,
     val onSettings: () -> Unit
 )

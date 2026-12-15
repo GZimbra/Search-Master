@@ -29,6 +29,9 @@ class TabManager(private val engine: BrowserEngine) {
     private val _thumbnails = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
     val thumbnails: StateFlow<Map<String, ImageBitmap>> = _thumbnails.asStateFlow()
 
+    /** Aba que abriu cada aba adotada: ao fechar a filha selecionada, a seleção volta para ela. */
+    private val openers = mutableMapOf<String, String>()
+
     /**
      * Fotografa a aba selecionada (a única que está na tela). Sem efeito se ela não estiver
      * desenhada ou tiver sido fechada durante a captura.
@@ -48,6 +51,21 @@ class TabManager(private val engine: BrowserEngine) {
         return tab
     }
 
+    /**
+     * Coloca nas abas uma sessão que o motor já criou (target=_blank, window.open), logo depois
+     * da aba que a abriu. Não carrega nada: o próprio motor navega. Fechar a aba volta para quem abriu.
+     */
+    fun adopt(session: EngineSession, opener: EngineSession? = null, select: Boolean = true): Tab {
+        val tab = Tab(session)
+        _state.update { s ->
+            val at = s.tabs.indexOfFirst { it.id == opener?.id }.let { if (it < 0) s.tabs.size else it + 1 }
+            val tabs = s.tabs.toMutableList().apply { add(at, tab) }
+            s.copy(tabs = tabs, selectedId = if (select || s.selectedId == null) tab.id else s.selectedId)
+        }
+        if (opener != null) openers[tab.id] = opener.id
+        return tab
+    }
+
     fun select(id: String) {
         _state.update { s -> if (s.tabs.any { it.id == id }) s.copy(selectedId = id) else s }
     }
@@ -59,9 +77,12 @@ class TabManager(private val engine: BrowserEngine) {
         current.tabs[index].session.close()
         _thumbnails.update { it - id }
         val remaining = current.tabs.filterNot { it.id == id }
+        val opener = openers.remove(id)?.takeIf { o -> remaining.any { it.id == o } }
+        openers.values.removeAll { it == id }
         val nextSelected = when {
             current.selectedId != id -> current.selectedId
             remaining.isEmpty() -> null
+            opener != null -> opener
             else -> remaining[minOf(index, remaining.lastIndex)].id
         }
         _state.value = TabsState(remaining, nextSelected)

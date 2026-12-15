@@ -14,6 +14,19 @@ interface BookmarkDao {
     @Query("SELECT COUNT(*) FROM bookmarks")
     fun observeCount(): Flow<Int>
 
+    /**
+     * Barra de favoritos: os adicionados no app (raiz) e os da barra do Chrome importada, na
+     * ordem em que entraram.
+     */
+    @Query("SELECT * FROM bookmarks WHERE folder IN (:folders) ORDER BY id LIMIT :limit")
+    fun observeInFolders(folders: List<String>, limit: Int): Flow<List<BookmarkEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE url = :url)")
+    fun observeExists(url: String): Flow<Boolean>
+
+    @Query("DELETE FROM bookmarks WHERE url = :url")
+    suspend fun deleteByUrl(url: String): Int
+
     /** Reimportar o mesmo arquivo não duplica: (pasta, url) é único. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(items: List<BookmarkEntity>): List<Long>

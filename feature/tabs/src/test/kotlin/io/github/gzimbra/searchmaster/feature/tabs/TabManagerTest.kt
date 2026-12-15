@@ -1,6 +1,7 @@
 package io.github.gzimbra.searchmaster.feature.tabs
 
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
+import io.github.gzimbra.searchmaster.engine.EngineHost
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
 import io.github.gzimbra.searchmaster.engine.EngineViewRenderer
@@ -55,6 +56,27 @@ class TabManagerTest {
         assertEquals(normal.id, manager.state.value.selectedId)
     }
 
+    @Test
+    fun adoptInsertsNextToOpenerAndSelectsWithoutLoading() {
+        val a = manager.open("https://a.test")
+        val b = manager.open("https://b.test")
+        val popup = FakeSession("popup", isPrivate = false)
+        manager.adopt(popup, opener = a.session)
+        assertEquals(listOf(a.id, "popup", b.id), manager.state.value.tabs.map { it.id })
+        assertEquals("popup", manager.state.value.selectedId)
+        assertTrue(popup.loaded.isEmpty())
+    }
+
+    @Test
+    fun closingAdoptedTabReturnsToOpener() {
+        val a = manager.open("https://a.test")
+        manager.open("https://b.test")
+        val popup = FakeSession("popup", isPrivate = false)
+        manager.adopt(popup, opener = a.session)
+        manager.close("popup")
+        assertEquals(a.id, manager.state.value.selectedId)
+    }
+
     private class FakeEngine : BrowserEngine {
         val sessions = mutableListOf<FakeSession>()
 
@@ -65,6 +87,8 @@ class TabManagerTest {
             }
 
         override val viewRenderer = EngineViewRenderer { _, _ -> }
+
+        override var host: EngineHost? = null
     }
 
     private class FakeSession(override val id: String, override val isPrivate: Boolean) : EngineSession {

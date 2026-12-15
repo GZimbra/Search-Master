@@ -1,0 +1,132 @@
+package io.github.gzimbra.searchmaster
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import io.github.gzimbra.searchmaster.common.UrlDisplay
+import io.github.gzimbra.searchmaster.engine.DownloadNames
+import io.github.gzimbra.searchmaster.engine.EngineDownload
+import io.github.gzimbra.searchmaster.engine.EngineHost
+import io.github.gzimbra.searchmaster.engine.EngineSession
+import io.github.gzimbra.searchmaster.feature.tabs.TabManager
+import java.net.URISyntaxException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Atende o motor em nome da Activity: janelas novas viram abas, downloads vão para Downloads
+ * (PDF e HTML abrem direto numa aba), links de app abrem o app, `<input type=file>` usa o
+ * seletor do sistema. Criar em onCreate (registra launchers de resultado).
+ */
+class AppEngineHost(
+    private val activity: ComponentActivity,
+    private val tabs: TabManager,
+    private val scope: CoroutineScope,
+    private val saver: DownloadSaver,
+    /** Fecha abas/configurações por cima do navegador quando uma aba nova precisa aparecer. */
+    private val onShowBrowser: () -> Unit
+) : EngineHost {
+    private var pending: CompletableDeferred<List<Uri>>? = null
+
+    private val pickOne = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) {
+        pending?.complete(listOfNotNull(it))
+    }
+    private val pickMany = activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+        pending?.complete(it)
+    }
+
+    override fun onNewWindow(opener: EngineSession, session: EngineSession): Boolean {
+        tabs.adopt(session, opener)
+        onShowBrowser()
+        return true
+    }
+
+    override fun onExternalUri(uri: String): Boolean {
+        val intent = parseExternal(uri) ?: return false
+        return try {
+            activity.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            // intent://…#Intent;S.browser_fallback_url=…;end: sem o app, abre a versão web.
+            val fallback = intent.getStringExtra(FALLBACK_EXTRA)?.takeIf { it.startsWith("https://") }
+            if (fallback != null) {
+                tabs.state.value.selected?.session?.loadUrl(fallback)
+            } else {
+                toast("Nenhum app instalado abre este link")
+            }
+            false
+        }
+    }
+
+    override fun onDownload(opener: EngineSession, download: EngineDownload) {
+        toast("Baixando ${download.fileName}…")
+        scope.launch {
+            val saved = runCatching { withContext(Dispatchers.IO) { saver.save(download) } }.getOrElse { e ->
+                ensureActive()
+                toast("Falha ao baixar ${download.fileName}: ${e.message.orEmpty()}")
+                return@launch
+            }
+            closeIfBlank(opener, download.url)
+            val type = DownloadNames.baseType(download.mimeType)
+            if (DownloadNames.isPdf(type, download.fileName) || type in IN_APP_TYPES) {
+                // pdf.js do Gecko (PDF) ou o próprio motor (HTML/texto) exibem o arquivo salvo.
+                tabs.open(saved.toString(), private = opener.isPrivate)
+                onShowBrowser()
+            } else {
+                toast("${download.fileName} salvo em Downloads")
+            }
+        }
+    }
+
+    override suspend fun pickFiles(mimeTypes: List<String>, multiple: Boolean): List<String>? {
+        pending?.cancel()
+        val deferred = CompletableDeferred<List<Uri>>().also { pending = it }
+        val types = mimeTypes.ifEmpty { listOf("*/*") }.toTypedArray()
+        try {
+            if (multiple) pickMany.launch(types) else pickOne.launch(types)
+        } catch (_: ActivityNotFoundException) {
+            return null
+        }
+        return try {
+            deferred.await().map(Uri::toString)
+        } finally {
+            if (pending === deferred) pending = null
+        }
+    }
+
+    /** Link com target=_blank que só baixa deixa aba vazia para trás. Fecha depois do download, não antes. */
+    private fun closeIfBlank(opener: EngineSession, downloadUrl: String) {
+        val state = opener.state.value
+        val blank = UrlDisplay.isHome(state.url) || state.url == downloadUrl
+        if (blank && !state.canGoBack && tabs.state.value.tabs.size > 1) tabs.close(opener.id)
+    }
+
+    private fun parseExternal(uri: String): Intent? = try {
+        if (uri.startsWith("intent:", ignoreCase = true)) {
+            Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).apply {
+                // Página não escolhe componente interno nem seletor: só apps que aceitam link do navegador.
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                component = null
+                selector = null
+            }
+        } else {
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    } catch (_: URISyntaxException) {
+        null
+    }
+
+    private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+
+    private companion object {
+        const val FALLBACK_EXTRA = "browser_fallback_url"
+        val IN_APP_TYPES = setOf("text/html", "application/xhtml+xml", "text/plain", "image/svg+xml")
+    }
+}

@@ -27,4 +27,17 @@ class UrlDisplayTest {
     fun monogramIsFirstLetterOfHost() {
         assertEquals("W", UrlDisplay.monogram("https://www.wikipedia.org"))
     }
+
+    @Test
+    fun localFileShowsFileName() {
+        assertEquals(
+            "Relatorio final.pdf",
+            UrlDisplay.host(
+                "content://com.android.providers.downloads.documents/document/" +
+                    "raw%3A%2Fstorage%2FDownload%2FRelatorio%20final.pdf"
+            )
+        )
+        assertEquals("index.html", UrlDisplay.host("file:///sdcard/site/index.html"))
+        assertTrue(UrlDisplay.isLocalFile("content://x/y"))
+    }
 }

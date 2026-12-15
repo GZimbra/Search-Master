@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,22 +30,17 @@ import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
+import io.github.gzimbra.searchmaster.engine.chromeSnapshot
+import io.github.gzimbra.searchmaster.engine.chromeState
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Espera entre teclas antes de consultar: digitação rápida gera uma requisição, não uma por letra. */
 private const val SUGGEST_DEBOUNCE_MS = 150L
-
-/** Depois do fim do carregamento, tempo para fontes/imagens assentarem antes da foto da aba. */
-private const val THUMBNAIL_SETTLE_MS = 600L
-private const val THUMBNAIL_BEFORE_SWITCH_MS = 250L
 
 @Composable
 fun BrowserScreen(
@@ -54,21 +48,25 @@ fun BrowserScreen(
     onOpenTabs: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenFile: () -> Unit,
     suggestionSource: SuggestionSource,
+    bookmarksBar: BookmarksBarSource,
     modifier: Modifier = Modifier
 ) {
     val engine = LocalBrowserEngine.current
     val tabs by tabManager.state.collectAsStateWithLifecycle()
     val tab = tabs.selected ?: return
     val session = tab.session
-    val state by session.state.collectAsStateWithLifecycle()
+    // Sem o progresso: barra, doca e página inicial não recompõem a cada passo do carregamento.
+    val chrome = remember(session) { session.chromeState() }
+    val state by chrome.collectAsStateWithLifecycle(session.chromeSnapshot())
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val fill = remember { AddressFill() }
     val scope = rememberCoroutineScope()
     val suggestions by rememberSuggestions(suggestionSource, if (editing) query else "")
 
-    CaptureWhenLoaded(session, tabManager)
+    val marks = rememberBookmarks(bookmarksBar, state, tab.isPrivate)
 
     val sink = remember { FocusRequester() }
     val dismissInput = rememberInputDismisser(sink)
@@ -91,6 +89,7 @@ fun BrowserScreen(
             onQueryChange = { query = it },
             fill = fill
         )
+        BarArea(visible = marks.showBar && !editing, marks = marks, onOpen = navigate)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             engine.viewRenderer.Render(session, Modifier.fillMaxSize())
             // Por aba: trocar de aba não dispara o fade da página inicial de uma aba para a outra.
@@ -98,7 +97,7 @@ fun BrowserScreen(
                 HomeOverlay(visible = UrlDisplay.isHome(state.url), isPrivate = tab.isPrivate, onOpen = navigate)
             }
             // Sobre a página, sem ocupar altura: o conteúdo não pula ao começar/terminar o carregamento.
-            LoadProgress(state.isLoading, state.progress, Modifier.align(Alignment.TopCenter))
+            SessionLoadProgress(session, Modifier.align(Alignment.TopCenter))
             SuggestionsOverlay(
                 visible = editing && query.isNotBlank() && suggestions.isNotEmpty(),
                 query = query,
@@ -112,7 +111,9 @@ fun BrowserScreen(
             visible = !editing,
             state = state,
             tabCount = tabs.tabs.size,
-            actions = dockActions(session, tabManager, scope, navigate, onOpenTabs, onOpenLibrary, onOpenSettings)
+            actions = dockActions(
+                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenFile, onOpenSettings
+            )
         )
     }
 }
@@ -123,17 +124,22 @@ private fun dockActions(
     tabManager: TabManager,
     scope: CoroutineScope,
     navigate: (String) -> Unit,
+    marks: BookmarksUi,
     onOpenTabs: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenFile: () -> Unit,
     onOpenSettings: () -> Unit
 ) = DockActions(
     onBack = session::goBack,
     onForward = session::goForward,
     onHome = { navigate(UrlDisplay.HOME_URL) },
     onTabs = onOpenTabs,
-    onNewTab = { scope.launch { openTab(tabManager, private = false) } },
-    onNewPrivateTab = { scope.launch { openTab(tabManager, private = true) } },
+    onNewTab = { openTab(tabManager, scope, private = false) },
+    onNewPrivateTab = { openTab(tabManager, scope, private = true) },
     onLibrary = onOpenLibrary,
+    onOpenFile = onOpenFile,
+    onToggleBookmark = marks.toggle.takeIf { marks.canBookmark },
+    bookmarked = marks.bookmarked,
     onSettings = onOpenSettings
 )
 
@@ -160,19 +166,11 @@ private fun HomeOverlay(visible: Boolean, isPrivate: Boolean, onOpen: (String) -
     }
 }
 
-/** Foto da aba quando a página termina de carregar; a grade de abas mostra a última. */
+/** Só este trecho observa o progresso; o resto da tela fica parado durante o carregamento. */
 @Composable
-private fun CaptureWhenLoaded(session: EngineSession, tabManager: TabManager) {
-    LaunchedEffect(session) {
-        session.state
-            .map { it.isLoading to it.url }
-            .distinctUntilChanged()
-            .filter { (loading, url) -> !loading && !UrlDisplay.isHome(url) }
-            .collect {
-                delay(THUMBNAIL_SETTLE_MS)
-                tabManager.captureSelected()
-            }
-    }
+private fun SessionLoadProgress(session: EngineSession, modifier: Modifier = Modifier) {
+    val state by session.state.collectAsStateWithLifecycle()
+    LoadProgress(state.isLoading, state.progress, modifier)
 }
 
 @Composable
@@ -194,10 +192,54 @@ private fun SuggestionsOverlay(
     }
 }
 
-/** Fotografa a aba atual antes de sair dela: depois da troca ela não está mais na tela. */
-private suspend fun openTab(tabManager: TabManager, private: Boolean) {
-    withTimeoutOrNull(THUMBNAIL_BEFORE_SWITCH_MS) { tabManager.captureSelected() }
+/**
+ * Abre a aba na hora. A foto da aba atual é pedida antes da troca (o pedido de pixels sai no
+ * mesmo quadro, com a página ainda ligada à view) mas não segura a abertura: antes esperava até
+ * 250 ms, e o toque em "Nova aba" parecia travado.
+ */
+private fun openTab(tabManager: TabManager, scope: CoroutineScope, private: Boolean) {
+    scope.launch(start = CoroutineStart.UNDISPATCHED) { tabManager.captureSelected() }
     tabManager.open(UrlDisplay.HOME_URL, private = private)
+}
+
+/** Barra de favoritos: some enquanto digita, como a doca. */
+@Composable
+private fun BarArea(visible: Boolean, marks: BookmarksUi, onOpen: (String) -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(tweenMotion(Motion.FAST)) + fadeIn(tweenMotion(Motion.FAST)),
+        exit = shrinkVertically(tweenMotion(Motion.FAST)) + fadeOut(tweenMotion(Motion.FAST))
+    ) {
+        BookmarksBar(
+            items = marks.items,
+            currentBookmarked = marks.bookmarked,
+            canBookmark = marks.canBookmark,
+            onToggleCurrent = marks.toggle,
+            onOpen = onOpen
+        )
+    }
+}
+
+/** Estado de favoritos da página atual para a barra e o menu. */
+private class BookmarksUi(
+    val showBar: Boolean,
+    val items: List<BarBookmark>,
+    val bookmarked: Boolean,
+    val canBookmark: Boolean,
+    val toggle: () -> Unit
+)
+
+@Composable
+private fun rememberBookmarks(source: BookmarksBarSource, state: EngineSessionState, isPrivate: Boolean): BookmarksUi {
+    val scope = rememberCoroutineScope()
+    val showBar by source.visible.collectAsStateWithLifecycle()
+    val items by source.items.collectAsStateWithLifecycle(emptyList())
+    val url = state.url
+    val bookmarked by remember(url) { source.isBookmarked(url) }.collectAsStateWithLifecycle(false)
+    // Aba privada não deixa rastro: não favorita (a barra ainda abre os favoritos existentes).
+    val canBookmark = !isPrivate && !UrlDisplay.isHome(url)
+    val title = state.title
+    return BookmarksUi(showBar, items, bookmarked, canBookmark) { scope.launch { source.toggle(url, title) } }
 }
 
 /**

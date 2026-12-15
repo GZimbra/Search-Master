@@ -1,6 +1,7 @@
 package io.github.gzimbra.searchmaster
 
 import android.app.Application
+import io.github.gzimbra.searchmaster.common.BrowserPrefs
 import io.github.gzimbra.searchmaster.common.HomeWallpaperStore
 import io.github.gzimbra.searchmaster.data.BookmarkRepository
 import io.github.gzimbra.searchmaster.data.ChromeImporter
@@ -39,13 +40,18 @@ class SearchMasterApplication : Application() {
             bookmarks = bookmarks,
             history = history,
             logins = logins,
-            account = GoogleAccountStore(this)
+            account = GoogleAccountStore(this),
+            prefs = prefs
         )
     }
 
     val suggestions by lazy {
         suggestionSource(GoogleSuggestions(language = { Locale.getDefault().toLanguageTag() }), history)
     }
+
+    val prefs by lazy { BrowserPrefs(this) }
+
+    val bookmarksBar by lazy { bookmarksBarSource(bookmarks, prefs) }
 
     val wallpaperStore: HomeWallpaperStore by lazy { HomeWallpaperStore(this, Dispatchers.IO) }
 }
