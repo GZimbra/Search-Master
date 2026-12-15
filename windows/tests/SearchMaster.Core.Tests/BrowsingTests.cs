@@ -12,9 +12,45 @@ public class BrowsingTests
     [InlineData("about:blank", "about:blank")]
     [InlineData("   ", "about:blank")]
     [InlineData("javascript:alert(1)", "https://www.google.com/search?q=javascript%3Aalert%281%29")]
-    [InlineData("file:///c:/windows", "https://www.google.com/search?q=file%3A%2F%2F%2Fc%3A%2Fwindows")]
+    [InlineData("file:///c:/windows", "file:///c:/windows")]
+    [InlineData(@"C:\Users\Ana\Documentos\relatório final.pdf", "file:///C:/Users/Ana/Documentos/relat%C3%B3rio%20final.pdf")]
+    [InlineData(@"""D:\site\index.html""", "file:///D:/site/index.html")]
+    [InlineData(@"\\servidor\pasta\a.htm", "file://servidor/pasta/a.htm")]
+    [InlineData("data:text/html,<b>x</b>", "https://www.google.com/search?q=data%3Atext%2Fhtml%2C%3Cb%3Ex%3C%2Fb%3E")]
     [InlineData("como fazer pão", "https://www.google.com/search?q=como%20fazer%20p%C3%A3o")]
     public void Address_input(string raw, string expected) => Assert.Equal(expected, AddressInput.ToUrl(raw, SearchEngine.Google));
+
+    [Fact]
+    public void Local_files()
+    {
+        Assert.Equal(@"C:\x\a b.pdf", LocalFiles.ToLocalPath("file:///C:/x/a%20b.pdf"));
+        Assert.Equal(@"\\srv\share\x.html", LocalFiles.ToLocalPath("file://srv/share/x.html"));
+        Assert.Null(LocalFiles.ToLocalPath("https://a.b/x.pdf"));
+        Assert.Equal("a b.pdf", UrlDisplay.Host("file:///C:/x/a%20b.pdf"));
+        Assert.Equal("A", UrlDisplay.Monogram("file:///C:/x/a%20b.pdf"));
+        Assert.True(UrlDisplay.IsLocal("file:///C:/x.pdf"));
+        Assert.False(LocalFiles.TryToFileUrl("C:", out _));
+        Assert.False(LocalFiles.TryToFileUrl("github.com", out _));
+    }
+
+    [Theory]
+    [InlineData("https://img.G1.globo.com/x.png?a=b", "img.g1.globo.com")]
+    [InlineData("https://user:pw@ads.example.com:8443/p", "ads.example.com")]
+    [InlineData("wss://live.site.io", "live.site.io")]
+    [InlineData("http://[::1]:80/", "")]
+    [InlineData("file:///C:/x.pdf", "")]
+    [InlineData("data:text/plain,x", "")]
+    [InlineData("https://a.com?x=@evil.com", "a.com")]
+    public void Host_of(string url, string expected) => Assert.Equal(expected, HostNames.HostOf(url));
+
+    [Theory]
+    [InlineData("img.g1.globo.com", "globo.com")]
+    [InlineData("www.uol.com.br", "uol.com.br")]
+    [InlineData("news.bbc.co.uk", "bbc.co.uk")]
+    [InlineData("localhost", "localhost")]
+    [InlineData("github.com", "github.com")]
+    [InlineData("com.br", "com.br")]
+    public void Site_of(string host, string expected) => Assert.Equal(expected, HostNames.SiteOf(host));
 
     [Fact]
     public void Url_display()

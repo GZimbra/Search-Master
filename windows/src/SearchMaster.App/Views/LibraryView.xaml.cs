@@ -139,6 +139,7 @@ public partial class LibraryView : UserControl
             case LibrarySection.Logins: db.DeleteLogin(row.Id); break;
             default: db.DeleteBookmark(row.Id); break;
         }
+        if (row.Section == LibrarySection.Bookmarks) _host.RefreshBookmarksBar();
         _ = ReloadAsync();
     }
 
@@ -155,6 +156,7 @@ public partial class LibraryView : UserControl
             case LibrarySection.Logins: db.ClearLogins(); break;
             default: db.ClearBookmarks(); break;
         }
+        _host.RefreshBookmarksBar();
         _ = ReloadAsync();
     }
 

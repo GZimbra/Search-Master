@@ -36,6 +36,11 @@ public sealed class SuggestionVm : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
+public sealed record BookmarkBarItem(long Id, string Title, string Url)
+{
+    public string Monogram => UrlDisplay.Monogram(Url);
+}
+
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
     public AppServices Services { get; }
@@ -117,7 +122,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Loaded += OnLoaded;
         Closing += OnClosing;
-        StateChanged += (_, _) => UpdateMaximizeState();
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized) _stateBeforeMinimize = WindowState;
+            UpdateMaximizeState();
+        };
         SizeChanged += (_, _) => OnPropertyChanged(nameof(TabStripMaxWidth));
         PreviewKeyDown += OnPreviewKeyDown;
         Deactivated += (_, _) => CloseSuggestions();
@@ -128,10 +137,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         UpdateMaximizeState();
         var restore = Services.Settings.RestoreTabs && _selfTestDir is null ? Services.Settings.OpenTabs : [];
-        foreach (var url in restore.Where(UrlRules.IsImportable)) NewTab(url, select: false);
+        // Abas restauradas não carregam no startup: cada uma só cria o WebView2 quando é aberta.
+        // Antes todas carregavam juntas (N processos de renderização disputando CPU na abertura).
+        foreach (var url in restore.Where(IsRestorable)) NewTab(url, select: false, deferLoad: true);
         foreach (var url in _startupUrls) NewTab(AddressInput.ToUrl(url, Services.SearchEngine));
         if (Tabs.Count == 0) NewTab();
-        else if (SelectedTab is null) SelectTab(Tabs[^1]);
+        else if (_startupUrls.Count == 0) SelectTab(Tabs[^1]);
+        ApplyBookmarksBar();
 
         if (_selfTestDir is not null) await new SelfTest(this, _selfTestDir).RunAsync();
         else if (SelectedTab?.IsHome == true) FocusAddress();
@@ -140,7 +152,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         var s = Services.Settings;
-        s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome).Select(t => t.Url).ToList();
+        s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome && IsRestorable(t.Url)).Select(t => t.Url).ToList();
         s.WindowMaximized = WindowState == WindowState.Maximized;
         if (WindowState == WindowState.Normal)
         {
@@ -152,26 +164,104 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         foreach (var t in Tabs) t.Dispose();
     }
 
-    /// <summary>URLs vindas de outra execução (link externo com o Search Master como navegador padrão).</summary>
+    private static bool IsRestorable(string url) =>
+        UrlRules.IsImportable(url) || (LocalFiles.ToLocalPath(url) is { } path && System.IO.File.Exists(path));
+
+    /// <summary>Links e arquivos vindos de outra execução (Search Master como navegador/leitor de PDF padrão).</summary>
     public void OpenFromOtherInstance(IReadOnlyList<string> args)
     {
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
+        BringToFront();
         ShowOverlay(Overlay.None);
         if (args.Count == 0) NewTab();
         foreach (var a in args) NewTab(AddressInput.ToUrl(a, Services.SearchEngine));
     }
 
+    private void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = _stateBeforeMinimize;
+        Show();
+        Activate();
+        // Topmost liga/desliga: contorna a trava de foco do Windows quando o pedido vem de outro processo.
+        Topmost = true;
+        Topmost = false;
+        Focus();
+    }
+
+    private WindowState _stateBeforeMinimize = WindowState.Normal;
+
+    // ================= Arquivos locais =================
+
+    /// <summary>Ctrl+O: PDF, HTML, imagens, texto, vídeo — tudo que o WebView2 exibe.</summary>
+    public void OpenFileDialog()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Abrir arquivo no Search Master",
+            Filter = LocalFiles.OpenDialogFilter,
+            Multiselect = true,
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        OpenLocalFiles(dlg.FileNames);
+    }
+
+    public void OpenLocalFiles(IEnumerable<string> paths)
+    {
+        ShowOverlay(Overlay.None);
+        var first = true;
+        foreach (var p in paths)
+        {
+            if (!LocalFiles.TryToFileUrl(p, out var url)) continue;
+            // O primeiro arquivo reaproveita a aba se ela estiver na página inicial.
+            if (first && SelectedTab is { IsHome: true } home) _ = NavigateTabAsync(home, url);
+            else NewTab(url);
+            first = false;
+        }
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(DataFormats.UnicodeText) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>Arrastar arquivos (ou um link/texto) para a janela abre em abas. Sobre a página, o próprio WebView2 abre o arquivo.</summary>
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            OpenLocalFiles(files);
+            e.Handled = true;
+        }
+        else if (e.Data.GetData(DataFormats.UnicodeText) is string text && text.Trim().Length > 0 && !AddressBox.IsKeyboardFocusWithin)
+        {
+            NewTab(AddressInput.ToUrl(text.Trim(), Services.SearchEngine));
+            e.Handled = true;
+        }
+    }
+
     // ================= Abas =================
 
-    public BrowserTab NewTab(string? url = null, bool isPrivate = false, bool select = true)
+    /// <param name="opener">Aba que abriu esta (link/popup): a nova entra logo depois dela. Sem opener vai para o fim, como no Chrome.</param>
+    /// <param name="deferLoad">Só guarda a URL; carrega quando a aba for selecionada.</param>
+    /// <param name="popup">Aba criada pelo WebView2 (window.open/target=_blank): quem chama liga o WebView.</param>
+    public BrowserTab NewTab(string? url = null, bool isPrivate = false, bool select = true, BrowserTab? opener = null, bool deferLoad = false, bool popup = false)
     {
         var tab = new BrowserTab(isPrivate);
-        var index = SelectedTab is { } cur ? Tabs.IndexOf(cur) + 1 : Tabs.Count;
-        Tabs.Insert(Math.Min(index, Tabs.Count), tab);
+        var hasUrl = url is not null && !UrlDisplay.IsHome(url);
+        if (hasUrl) tab.Url = url!;
+        if (deferLoad && hasUrl) tab.DeferredUrl = url;
+        var index = Tabs.Count;
+        if (opener is not null && Tabs.IndexOf(opener) is >= 0 and var oi)
+        {
+            index = oi + 1;
+            // Várias abas abertas pela mesma aba ficam na ordem em que foram abertas.
+            while (index < Tabs.Count && Tabs[index].OpenerId == opener.Id) index++;
+        }
+        tab.OpenerId = opener?.Id ?? 0;
+        Tabs.Insert(index, tab);
         if (select || SelectedTab is null) SelectTab(tab);
-        if (url is not null && !UrlDisplay.IsHome(url)) _ = NavigateTabAsync(tab, url);
-        else if (select) FocusAddress();
+        if (hasUrl && !popup && tab.DeferredUrl is null && tab.WebView is null) _ = NavigateTabAsync(tab, url!);
+        else if (!hasUrl && !popup && select) FocusAddress();
         return tab;
     }
 
@@ -181,7 +271,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _ = old.CaptureThumbnailAsync();
         SelectedTab = tab;
         foreach (var t in Tabs)
-            if (t.WebView is not null) t.WebView.Visibility = t == tab ? Visibility.Visible : Visibility.Hidden;
+        {
+            if (t.WebView is null) continue;
+            t.WebView.Visibility = t == tab ? Visibility.Visible : Visibility.Hidden;
+            t.SetBackground(t != tab);
+        }
+        if (tab.DeferredUrl is { } deferred)
+        {
+            tab.DeferredUrl = null;
+            _ = NavigateTabAsync(tab, deferred);
+        }
         UpdateContentVisibility();
         ScrollTabIntoView(tab);
     }
@@ -199,7 +298,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             NewTab();
             return;
         }
-        if (SelectedTab == tab) SelectTab(Tabs[Math.Min(index, Tabs.Count - 1)]);
+        if (SelectedTab != tab) return;
+        // Fechou uma aba aberta por link: volta para a aba de origem (como no Chrome).
+        var opener = tab.OpenerId != 0 ? Tabs.FirstOrDefault(t => t.Id == tab.OpenerId) : null;
+        SelectTab(opener ?? Tabs[Math.Min(index, Tabs.Count - 1)]);
     }
 
     public void CloseAllTabs(bool privateOnly)
@@ -211,9 +313,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            var i = Tabs.IndexOf(tab);
-            if (i < 0) return;
-            TabStripScroll.ScrollToHorizontalOffset(Math.Max(0, i * 160 - TabStripScroll.ViewportWidth / 2));
+            if (TabStripItems.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement fe && fe.IsLoaded)
+                fe.BringIntoView();
         });
     }
 
@@ -241,6 +342,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public async Task NavigateTabAsync(BrowserTab tab, string url)
     {
+        tab.DeferredUrl = null;
         tab.Url = url;
         tab.IsLoading = true;
         await EnsureWebViewAsync(tab);
@@ -327,8 +429,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         core.NavigationStarting += (_, e) =>
         {
-            if (!UrlRules.IsImportable(e.Uri) && !e.Uri.StartsWith("about:", StringComparison.Ordinal) && !e.Uri.StartsWith("edge://", StringComparison.Ordinal)
-                && !e.Uri.StartsWith("blob:", StringComparison.Ordinal) && !e.Uri.StartsWith("data:", StringComparison.Ordinal))
+            // file: precisa passar: é assim que PDFs e HTMLs do computador abrem. Páginas da web não
+            // conseguem navegar para file: (o Chromium bloqueia antes deste evento), então só o usuário chega aqui.
+            if (!IsBrowserScheme(e.Uri))
             {
                 // Esquemas externos (mailto:, ms-settings:, apps) só com confirmação.
                 e.Cancel = true;
@@ -336,8 +439,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 return;
             }
             tab.PendingHost = Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) ? u.Host : null;
+            tab.PendingSite = tab.PendingHost is { Length: > 0 } ph ? SiteOf(ph.ToLowerInvariant()) : null;
             tab.IsLoading = true;
-            tab.Blocked = 0;
+            tab.ThumbnailAt = default;
+            tab.ResetBlocked();
             if (tab == SelectedTab) RefreshChrome();
         };
         core.NavigationCompleted += (_, e) =>
@@ -368,10 +473,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var deferral = e.GetDeferral();
             try
             {
-                var child = NewTab(null, tab.IsPrivate, select: e.IsUserInitiated);
-                child.Url = e.Uri;
+                var child = NewTab(e.Uri, tab.IsPrivate, select: e.IsUserInitiated, opener: tab, popup: true);
+                child.IsLoading = true;
                 await EnsureWebViewAsync(child);
-                if (child.Core is not null) e.NewWindow = child.Core;
+                if (child.Core is not null)
+                {
+                    // Bug do WebView2 (WebView2Feedback #4181): sem uma chamada CDP antes de NewWindow, o
+                    // WebResourceRequested da aba nova perde as primeiras requisições e PDFs abertos em
+                    // nova aba (target=_blank) podem ficar em branco.
+                    try
+                    {
+                        await child.Core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
+                    }
+                    catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+                    {
+                    }
+                    e.NewWindow = child.Core;
+                }
                 e.Handled = true;
             }
             finally
@@ -401,31 +519,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         core.WebResourceRequested += (_, e) =>
         {
             if (!Services.Settings.AdBlockEnabled) return;
-            var uri = e.Request.Uri;
-            if (!Uri.TryCreate(uri, UriKind.Absolute, out var u) || u.Host.Length == 0) return;
+            // Roda na thread de UI para cada requisição da página: tem que ser barato (sem Uri, sem LINQ).
+            var host = HostOf(e.Request.Uri);
+            if (host.Length == 0) return;
             // Primeira parte nunca é bloqueada: o usuário digitou/clicou nesse site.
-            if (SameSite(u.Host, tab.PendingHost)) return;
-            if (!Services.AdBlocker.IsBlockedHost(u.IdnHost)) return;
+            if (tab.PendingSite is { } site && SiteOf(host).Equals(site, StringComparison.Ordinal)) return;
+            if (!Services.AdBlocker.IsBlockedHost(host)) return;
             e.Response = Services.Environment.CreateWebResourceResponse(null, 403, "Blocked", "Content-Type: text/plain");
-            tab.Blocked++;
+            tab.AddBlocked();
             Services.AdBlocker.CountBlocked();
-            if (tab == SelectedTab) UpdateBlockedCount();
         };
     }
 
-    private static bool SameSite(string host, string? pageHost)
+    private static readonly HashSet<string> BrowserSchemes = new(StringComparer.OrdinalIgnoreCase)
     {
-        if (string.IsNullOrEmpty(pageHost)) return false;
-        if (host.Equals(pageHost, StringComparison.OrdinalIgnoreCase)) return true;
-        static string Base(string h)
-        {
-            var parts = h.Split('.');
-            // Heurística sem Public Suffix List: 3 rótulos para domínios como .com.br / .co.uk.
-            var take = parts.Length >= 3 && parts[^2].Length <= 3 && parts[^1].Length == 2 ? 3 : 2;
-            return string.Join('.', parts.TakeLast(Math.Min(take, parts.Length)));
-        }
-        return Base(host).Equals(Base(pageHost), StringComparison.OrdinalIgnoreCase);
+        "http", "https", "file", "about", "blob", "data", "edge", "chrome-extension", "view-source",
+    };
+
+    /// <summary>Esquemas que o próprio navegador abre; o resto (mailto:, ms-settings:, apps) pede confirmação.</summary>
+    private static bool IsBrowserScheme(string uri)
+    {
+        var i = uri.IndexOf(':');
+        return i > 0 && BrowserSchemes.Contains(uri[..i]);
     }
+
+    private static string HostOf(string url) => Core.Browsing.HostNames.HostOf(url);
+
+    private static string SiteOf(string host) => Core.Browsing.HostNames.SiteOf(host);
 
     private void ConfirmExternal(string uri)
     {
@@ -457,13 +577,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var tab = SelectedTab;
         if (tab is null) return;
-        if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(tab.IsHome ? "" : tab.Url);
+        if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(tab.IsHome ? "" : tab.IsLocal ? LocalFiles.ToLocalPath(tab.Url) ?? tab.Url : tab.Url);
         PrivateBadge.Visibility = tab.IsPrivate ? Visibility.Visible : Visibility.Collapsed;
         (SecurityIcon.Text, SecurityIcon.Foreground, SecurityIcon.ToolTip) = tab.IsHome || AddressBox.IsKeyboardFocusWithin
             ? ("", (Brush)FindResource("Red"), "Pesquisa")
-            : tab.IsSecure
-                ? ("", (Brush)FindResource("TextHigh"), "Conexão segura")
-                : ("", (Brush)FindResource("Warning"), "Conexão não segura");
+            : tab.IsLocal
+                ? ("", (Brush)FindResource("TextHigh"), "Arquivo do computador")
+                : tab.IsSecure
+                    ? ("", (Brush)FindResource("TextHigh"), "Conexão segura")
+                    : ("", (Brush)FindResource("Warning"), "Conexão não segura");
         ReloadButton.Content = tab.IsLoading ? "" : "";
         ReloadButton.ToolTip = tab.IsLoading ? "Parar (Esc)" : "Recarregar (F5)";
         UpdateStar();
@@ -488,19 +610,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var loading = SelectedTab?.IsLoading == true;
         ReloadButton.Content = loading ? "" : "";
-        var width = ContentArea.ActualWidth;
+        if (loading == _progressShown) return;
+        _progressShown = loading;
         if (loading)
         {
             Progress.BeginAnimation(OpacityProperty, null);
             Progress.Opacity = 1;
-            Progress.BeginAnimation(WidthProperty, new DoubleAnimation(width * 0.1, width * 0.85, TimeSpan.FromSeconds(6)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.08, 0.85, TimeSpan.FromSeconds(6)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
-        else if (Progress.Opacity > 0)
+        else
         {
-            Progress.BeginAnimation(WidthProperty, new DoubleAnimation(width, TimeSpan.FromMilliseconds(180)));
-            Progress.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(400)) { BeginTime = TimeSpan.FromMilliseconds(200) });
+            ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            Progress.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(300)) { BeginTime = TimeSpan.FromMilliseconds(180) });
         }
     }
+
+    private bool _progressShown;
 
     private void UpdateBlockedCount()
     {
@@ -560,7 +685,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public async Task ShowTabsOverviewAsync()
     {
-        if (SelectedTab is { IsHome: false, Core: not null } t && CurrentOverlay == Overlay.None) await t.CaptureThumbnailAsync();
+        // Só fotografa de novo se a miniatura for velha: abrir a grade de abas fica instantâneo.
+        if (SelectedTab is { IsHome: false, Core: not null } t && CurrentOverlay == Overlay.None && DateTime.UtcNow - t.ThumbnailAt > TimeSpan.FromSeconds(8))
+            await t.CaptureThumbnailAsync();
         ShowOverlay(Overlay.Tabs);
     }
 
@@ -589,6 +716,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _stateBeforeFullscreen = WindowState;
             TitleRow.Height = new GridLength(0);
             ToolbarRow.Height = new GridLength(0);
+            BookmarksRow.Height = new GridLength(0);
             WindowState = WindowState.Normal;
             WindowState = WindowState.Maximized;
         }
@@ -596,6 +724,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             TitleRow.Height = new GridLength(42);
             ToolbarRow.Height = new GridLength(56);
+            BookmarksRow.Height = GridLength.Auto;
             WindowState = _stateBeforeFullscreen;
         }
         UpdateMaximizeState();
@@ -804,6 +933,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case Key.J when ctrl: SelectedTab?.Core?.OpenDefaultDownloadDialog(); break;
             case Key.H when ctrl: ShowLibrary(LibrarySection.History); break;
             case Key.O when ctrl && shift: ShowLibrary(LibrarySection.Bookmarks); break;
+            case Key.O when ctrl && !shift: OpenFileDialog(); break;
+            case Key.B when ctrl && shift: ToggleBookmarksBar(); break;
             case Key.A when ctrl && shift: _ = ShowTabsOverviewAsync(); break;
             case Key.F when alt: OpenMenu(); break;
             case Key.F11: ToggleWindowFullscreen(); break;
@@ -845,6 +976,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetFullscreen(!_isFullscreen);
     }
 
+    internal void ToggleBookmarkForTest() => ToggleBookmark();
+
     private void ToggleBookmark()
     {
         var tab = SelectedTab;
@@ -852,6 +985,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var added = Services.Database.ToggleBookmark(tab.Url, tab.Title);
         ShowToast(added ? "Adicionado aos favoritos" : "Removido dos favoritos");
         UpdateStar();
+        RefreshBookmarksBar();
     }
 
     // ================= Handlers de botões =================
@@ -930,8 +1064,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var web = SelectedTab?.Core;
         menu.Items.Add(Item("", "Nova aba", "Ctrl+T", () => { ShowOverlay(Overlay.None); NewTab(); }));
         menu.Items.Add(Item("", "Nova aba privada", "Ctrl+Shift+N", () => { ShowOverlay(Overlay.None); NewTab(isPrivate: true); }));
+        menu.Items.Add(Item("", "Abrir arquivo…", "Ctrl+O", OpenFileDialog));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("", "Favoritos", "Ctrl+Shift+O", () => ShowLibrary(LibrarySection.Bookmarks)));
+        var bar = Item("", "Mostrar barra de favoritos", "Ctrl+Shift+B", ToggleBookmarksBar);
+        bar.IsCheckable = true;
+        bar.IsChecked = Services.Settings.ShowBookmarksBar;
+        menu.Items.Add(bar);
         menu.Items.Add(Item("", "Histórico", "Ctrl+H", () => ShowLibrary(LibrarySection.History)));
         menu.Items.Add(Item("", "Senhas", null, () => ShowLibrary(LibrarySection.Logins)));
         menu.Items.Add(Item("", "Downloads", "Ctrl+J", () => web?.OpenDefaultDownloadDialog(), web is not null));
@@ -993,6 +1132,81 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             """;
         var result = await tab.Core.ExecuteScriptAsync(script);
         ShowToast(result == "true" ? "Senha preenchida" : "Nenhum campo de senha visível nesta página");
+    }
+
+    // ================= Barra de favoritos =================
+
+    public void ToggleBookmarksBar()
+    {
+        Services.Settings.ShowBookmarksBar = !Services.Settings.ShowBookmarksBar;
+        Services.SaveSettings();
+        ApplyBookmarksBar();
+    }
+
+    public void ApplyBookmarksBar()
+    {
+        BookmarksBar.Visibility = Services.Settings.ShowBookmarksBar ? Visibility.Visible : Visibility.Collapsed;
+        RefreshBookmarksBar();
+    }
+
+    /// <summary>Recarrega os itens (depois de adicionar/remover/importar favoritos). Leitura do SQLite fora da UI.</summary>
+    public void RefreshBookmarksBar()
+    {
+        if (!Services.Settings.ShowBookmarksBar) return;
+        _ = Task.Run(() => Services.Database.Bookmarks()).ContinueWith(t =>
+        {
+            if (t.IsFaulted) return;
+            // Adicionados pela estrela primeiro (mais recentes antes); pastas importadas depois.
+            var items = t.Result.OrderBy(b => b.Folder.Length == 0 ? 0 : 1).ThenByDescending(b => b.AddedAt).Take(60)
+                .Select(b => new BookmarkBarItem(b.Id, b.Title.Length > 0 ? b.Title : UrlDisplay.Host(b.Url), b.Url)).ToList();
+            BookmarksItems.ItemsSource = items;
+            BookmarksEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private void BookmarkBar_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not BookmarkBarItem b) return;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) NewTab(b.Url, select: false, opener: SelectedTab);
+        else OpenUrl(b.Url);
+    }
+
+    private void BookmarkBar_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Middle || (sender as FrameworkElement)?.Tag is not BookmarkBarItem b) return;
+        NewTab(b.Url, select: false, opener: SelectedTab);
+        e.Handled = true;
+    }
+
+    private void BookmarkBar_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not Button { Tag: BookmarkBarItem b, ContextMenu: { } menu }) return;
+        menu.Items.Clear();
+        void Add(string text, Action action)
+        {
+            var mi = new MenuItem { Header = text };
+            mi.Click += (_, _) => action();
+            menu.Items.Add(mi);
+        }
+        Add("Abrir", () => OpenUrl(b.Url));
+        Add("Abrir em nova aba", () => NewTab(b.Url, opener: SelectedTab));
+        Add("Abrir em aba privada", () => NewTab(b.Url, isPrivate: true));
+        menu.Items.Add(new Separator());
+        Add("Copiar endereço", () => Clipboard.SetText(b.Url));
+        Add("Remover dos favoritos", () =>
+        {
+            Services.Database.DeleteBookmark(b.Id);
+            RefreshBookmarksBar();
+            UpdateStar();
+        });
+        menu.Items.Add(new Separator());
+        Add("Ocultar barra de favoritos", ToggleBookmarksBar);
+    }
+
+    private void BookmarksBar_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        BookmarksScroll.ScrollToHorizontalOffset(BookmarksScroll.HorizontalOffset - e.Delta);
+        e.Handled = true;
     }
 
     private static T? FindParent<T>(DependencyObject d) where T : DependencyObject

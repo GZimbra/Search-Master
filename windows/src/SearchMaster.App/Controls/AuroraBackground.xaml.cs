@@ -11,27 +11,54 @@ public partial class AuroraBackground : UserControl
     public AuroraBackground()
     {
         InitializeComponent();
-        Loaded += (_, _) => Animate();
+        // Só anima enquanto está na tela: antes as 4 instâncias (início, abas, biblioteca, configurações)
+        // animavam para sempre, mesmo escondidas atrás da página.
+        IsVisibleChanged += (_, _) => UpdateAnimation();
+        SizeChanged += (_, e) =>
+        {
+            var m = new Thickness(-0.25 * e.NewSize.Width, -0.25 * e.NewSize.Height, -0.25 * e.NewSize.Width, -0.25 * e.NewSize.Height);
+            Glow1Rect.Margin = Glow2Rect.Margin = m;
+            if (_running) { _running = false; UpdateAnimation(); }
+            else UpdateAnimation();
+        };
     }
 
-    /// <summary>Movimento lento das manchas. Desligado quando o Windows pede animações reduzidas.</summary>
-    private void Animate()
+    private bool _running;
+
+    /// <summary>Movimento lento das manchas a 30 fps. Desligado quando o Windows pede animações reduzidas.</summary>
+    private void UpdateAnimation()
     {
-        if (!SystemParameters.ClientAreaAnimation) return;
-        var a = new PointAnimation(new Point(0.78, 0.3), new Point(0.62, 0.42), TimeSpan.FromSeconds(14))
+        var run = IsVisible && SystemParameters.ClientAreaAnimation && ActualWidth > 0;
+        if (run == _running) return;
+        _running = run;
+        if (!run)
         {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = new SineEase(),
-        };
-        Glow1.BeginAnimation(System.Windows.Media.RadialGradientBrush.CenterProperty, a);
-        var b = new PointAnimation(new Point(0.2, 0.85), new Point(0.35, 0.7), TimeSpan.FromSeconds(18))
+            foreach (var t in new[] { Glow1Move, Glow2Move })
+            {
+                t.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+                t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+            }
+            return;
+        }
+        Drift(Glow1Move, -0.16 * ActualWidth, 0.12 * ActualHeight, 14);
+        Drift(Glow2Move, 0.15 * ActualWidth, -0.15 * ActualHeight, 18);
+    }
+
+    private static void Drift(System.Windows.Media.TranslateTransform t, double dx, double dy, double seconds)
+    {
+        DoubleAnimation Make(double to)
         {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = new SineEase(),
-        };
-        Glow2.BeginAnimation(System.Windows.Media.RadialGradientBrush.CenterProperty, b);
+            var a = new DoubleAnimation(0, to, TimeSpan.FromSeconds(seconds))
+            {
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+            };
+            Timeline.SetDesiredFrameRate(a, 30);
+            return a;
+        }
+        t.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Make(dx));
+        t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Make(dy));
     }
 
     /// <summary>Imagem de fundo do usuário (null remove). Carregada sem travar o arquivo.</summary>

@@ -72,6 +72,45 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             w.SelectTab(w.Tabs[0]);
             await Wait(800);
             Shot("09-volta-wikipedia");
+
+            // Barra de favoritos: a estrela adiciona e a barra mostra.
+            w.ToggleBookmarkForTest();
+            await Wait(800);
+            Check(w.BookmarksBar.Visibility == Visibility.Visible && w.BookmarksItems.Items.Count > 0, $"barra de favoritos mostra o favorito ({w.BookmarksItems.Items.Count} itens)");
+            Shot("10-barra-favoritos");
+
+            // Arquivos locais: PDF e HTML gerados aqui, abertos como o Explorer abriria (caminho do Windows).
+            var files = Path.Combine(outDir, "arquivos");
+            Directory.CreateDirectory(files);
+            var pdf = Path.Combine(files, "teste search master.pdf");
+            await File.WriteAllBytesAsync(pdf, MinimalPdf("Search Master abriu este PDF"));
+            var html = Path.Combine(files, "pagina.html");
+            await File.WriteAllTextAsync(html, "<!doctype html><meta charset=utf-8><title>Página local</title><body style='background:#111;color:#fff;font:32px Segoe UI'><h1>HTML local aberto</h1>");
+
+            w.OpenLocalFiles([pdf]);
+            await WaitLoaded(20000);
+            await Wait(2500);
+            var pdfTab = w.SelectedTab;
+            Check(pdfTab?.Url.StartsWith("file:///", StringComparison.Ordinal) == true, $"PDF local abriu em file:// ({pdfTab?.Url})");
+            var type = pdfTab?.Core is { } pc ? await pc.ExecuteScriptAsync("document.contentType") : "null";
+            Check(type == "\"application/pdf\"", $"PDF local exibido no visualizador ({type})");
+            Shot("11-pdf-local");
+
+            w.OpenFromOtherInstance([html]);
+            await WaitLoaded(15000);
+            await Wait(1000);
+            Check(w.SelectedTab?.Title == "Página local", $"HTML local por argumento de linha de comando ({w.SelectedTab?.Title})");
+            Shot("12-html-local");
+
+            w.Navigate("https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf");
+            await WaitLoaded(30000);
+            await Wait(3000);
+            var webType = w.SelectedTab?.Core is { } wc ? await wc.ExecuteScriptAsync("document.contentType") : "null";
+            Check(webType == "\"application/pdf\"", $"PDF da web exibido no visualizador ({webType})");
+            Shot("13-pdf-web");
+
+            var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
+            Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }
         catch (Exception e)
         {
@@ -84,6 +123,33 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             await File.WriteAllTextAsync(Path.Combine(outDir, "selftest.log"), _log.ToString());
             Application.Current.Shutdown(_failures == 0 ? 0 : 1);
         }
+    }
+
+    /// <summary>PDF 1.4 de uma página com uma linha de texto, com tabela xref correta.</summary>
+    private static byte[] MinimalPdf(string text)
+    {
+        var objs = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            "",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        };
+        var stream = $"BT /F1 28 Tf 72 700 Td ({text}) Tj ET";
+        objs[3] = $"<< /Length {stream.Length} >>\nstream\n{stream}\nendstream";
+        var sb = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objs.Length; i++)
+        {
+            offsets.Add(Encoding.ASCII.GetByteCount(sb.ToString()));
+            sb.Append($"{i + 1} 0 obj\n{objs[i]}\nendobj\n");
+        }
+        var xref = Encoding.ASCII.GetByteCount(sb.ToString());
+        sb.Append($"xref\n0 {objs.Length + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {objs.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
     private void Check(bool ok, string what)

@@ -34,6 +34,7 @@ public partial class SettingsView : UserControl
         AdBlockToggle.IsChecked = s.AdBlockEnabled;
         DarkPagesToggle.IsChecked = s.PreferDarkPages;
         RestoreToggle.IsChecked = s.RestoreTabs;
+        BookmarksBarToggle.IsChecked = s.ShowBookmarksBar;
         AnimationsText.Text = SystemParameters.ClientAreaAnimation ? "Completas" : "Reduzidas (sistema)";
         VersionText.Text = $"Search Master {AppServices.Version} (Windows)";
         EngineText.Text = $"Microsoft Edge WebView2 {S.RuntimeVersion}";
@@ -119,6 +120,7 @@ public partial class SettingsView : UserControl
             });
             ImportStatus.Text = $"Importado de {source}: {summary}.";
             _host?.ShowToast("Importação concluída");
+            _host?.RefreshBookmarksBar();
         }
         catch (Exception ex) when (ex is ImportException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException or InvalidDataException)
         {
@@ -213,6 +215,31 @@ public partial class SettingsView : UserControl
             if (t.Core is { } core) core.Profile.PreferredColorScheme = scheme;
     }
 
+    private void BookmarksBar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_host is null || (BookmarksBarToggle.IsChecked == true) == S.Settings.ShowBookmarksBar) return;
+        _host.ToggleBookmarksBar();
+    }
+
+    /// <summary>
+    /// O Windows 10/11 não deixa um app se definir como padrão sozinho: abre a página do Search Master em
+    /// Configurações &gt; Aplicativos padrão (Windows 11) ou a lista geral (Windows 10).
+    /// </summary>
+    private void DefaultApps_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var uri in new[] { "ms-settings:defaultapps?registeredAppUser=SearchMaster", "ms-settings:defaultapps" })
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+                return;
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+            }
+        }
+    }
+
     private void Restore_Click(object sender, RoutedEventArgs e)
     {
         S.Settings.RestoreTabs = RestoreToggle.IsChecked == true;
@@ -227,12 +254,21 @@ public partial class SettingsView : UserControl
         if (core is null)
         {
             // Nenhuma aba normal aberta: cria um WebView2 temporário só para acessar o perfil.
+            // Fecha só depois de limpar: fechar antes descartava o WebView2 e a limpeza falhava.
             var tab = _host.NewTab(select: false);
-            await _host.NavigateTabAsync(tab, "about:blank");
-            core = tab.Core;
-            _host.CloseTab(tab);
+            try
+            {
+                await _host.NavigateTabAsync(tab, "about:blank");
+                if (tab.Core is { } temp) await temp.Profile.ClearBrowsingDataAsync(
+                    CoreWebView2BrowsingDataKinds.AllSite | CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage);
+            }
+            finally
+            {
+                _host.CloseTab(tab);
+            }
+            _host.ShowToast("Dados de sites apagados");
+            return;
         }
-        if (core is null) return;
         await core.Profile.ClearBrowsingDataAsync(
             CoreWebView2BrowsingDataKinds.AllSite | CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage);
         _host.ShowToast("Dados de sites apagados");

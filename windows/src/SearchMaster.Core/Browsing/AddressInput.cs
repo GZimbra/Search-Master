@@ -4,7 +4,8 @@ namespace SearchMaster.Core.Browsing;
 
 /// <summary>
 /// Converte o que o usuário digitou em URL carregável: URL explícita, host sem esquema (vira https)
-/// ou termo de busca. Esquemas perigosos (javascript:, file:, data:) nunca saem da barra de endereço.
+/// ou termo de busca. Caminhos locais (C:\pasta\doc.pdf, \\servidor\x.html, file:///...) viram file://.
+/// Esquemas perigosos (javascript:, data:, vbscript:) nunca saem da barra de endereço.
 /// </summary>
 public static partial class AddressInput
 {
@@ -20,6 +21,7 @@ public static partial class AddressInput
     {
         var input = raw.Trim();
         if (input.Length == 0) return UrlDisplay.HomeUrl;
+        if (LocalFiles.TryToFileUrl(input, out var fileUrl)) return fileUrl;
         var m = SchemeRegex().Match(input);
         var scheme = m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
         if (scheme is not null && AllowedSchemes.Contains(scheme) && !input.Contains(' ')) return input;

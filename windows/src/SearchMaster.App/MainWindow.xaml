@@ -6,7 +6,7 @@
         Title="Search Master" Width="1280" Height="820" MinWidth="720" MinHeight="480"
         Background="{StaticResource Void}" Foreground="{StaticResource TextHigh}"
         FontFamily="{StaticResource UiFont}" WindowStartupLocation="CenterScreen"
-        Icon="Assets/SearchMaster.ico">
+        Icon="Assets/SearchMaster.ico" AllowDrop="True" PreviewDragOver="Window_DragOver" Drop="Window_Drop">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
@@ -69,6 +69,22 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
+        <!-- Item da barra de favoritos. -->
+        <DataTemplate x:Key="BookmarkBarItem">
+            <Button Style="{StaticResource BarButton}" Tag="{Binding}" ToolTip="{Binding Url}" Click="BookmarkBar_Click"
+                    PreviewMouseUp="BookmarkBar_MouseUp" ContextMenuOpening="BookmarkBar_ContextMenuOpening">
+                <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="16" Height="16" VerticalAlignment="Center">
+                        <Ellipse Fill="#33FF1E2D" />
+                        <TextBlock Text="{Binding Monogram}" FontSize="9" FontWeight="Bold" Foreground="{StaticResource Red}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Text="{Binding Title}" Margin="7,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
         <DataTemplate x:Key="SuggestionItem">
             <Border x:Name="Row" CornerRadius="10" Padding="12,8" Background="Transparent" Cursor="Hand"
                     MouseLeftButtonUp="Suggestion_Click" Tag="{Binding}">
@@ -97,6 +113,7 @@
         <Grid.RowDefinitions>
             <RowDefinition x:Name="TitleRow" Height="42" />
             <RowDefinition x:Name="ToolbarRow" Height="56" />
+            <RowDefinition x:Name="BookmarksRow" Height="Auto" />
             <RowDefinition Height="2" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -114,7 +131,7 @@
             <ScrollViewer Grid.Column="1" x:Name="TabStripScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                           VerticalAlignment="Center" MaxWidth="{Binding TabStripMaxWidth}" WindowChrome.IsHitTestVisibleInChrome="True"
                           PreviewMouseWheel="TabStrip_MouseWheel">
-                <ItemsControl ItemsSource="{Binding Tabs}" ItemTemplate="{StaticResource TabStripItem}">
+                <ItemsControl x:Name="TabStripItems" ItemsSource="{Binding Tabs}" ItemTemplate="{StaticResource TabStripItem}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -200,13 +217,31 @@
             </StackPanel>
         </Grid>
 
-        <!-- Progresso de carregamento. -->
-        <Grid Grid.Row="2" Background="{StaticResource Deep}">
-            <Border x:Name="Progress" HorizontalAlignment="Left" Width="0" Background="{StaticResource Accent}" Opacity="0" />
+        <!-- Barra de favoritos (Ctrl+Shift+B). -->
+        <Border Grid.Row="2" x:Name="BookmarksBar" Background="{StaticResource Deep}" BorderBrush="{StaticResource GlassStrokeFaint}" BorderThickness="0,1,0,0"
+                Padding="10,3" Visibility="Collapsed">
+            <Grid>
+                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="BookmarksBar_MouseWheel" x:Name="BookmarksScroll">
+                    <ItemsControl x:Name="BookmarksItems" ItemTemplate="{StaticResource BookmarkBarItem}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock x:Name="BookmarksEmpty" Text="Seus favoritos aparecem aqui. Clique na estrela (Ctrl+D) para adicionar o site atual." FontSize="12"
+                           Foreground="{StaticResource TextLow}" VerticalAlignment="Center" Margin="6,5" Visibility="Collapsed" />
+            </Grid>
+        </Border>
+
+        <!-- Progresso de carregamento: anima só a escala (composição na GPU), não a largura (layout a cada quadro). -->
+        <Grid Grid.Row="3" Background="{StaticResource Deep}">
+            <Border x:Name="Progress" HorizontalAlignment="Stretch" Background="{StaticResource Accent}" Opacity="0" RenderTransformOrigin="0,0.5">
+                <Border.RenderTransform><ScaleTransform x:Name="ProgressScale" ScaleX="0" /></Border.RenderTransform>
+            </Border>
         </Grid>
 
         <!-- Conteúdo. -->
-        <Grid Grid.Row="3" x:Name="ContentArea">
+        <Grid Grid.Row="4" x:Name="ContentArea">
             <views:HomeView x:Name="Home" />
             <Grid x:Name="WebHost" Background="{StaticResource Void}" Visibility="Collapsed" />
             <views:TabsView x:Name="TabsOverview" Visibility="Collapsed" />

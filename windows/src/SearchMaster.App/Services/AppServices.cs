@@ -40,8 +40,15 @@ public sealed class AppServices
         Directory.CreateDirectory(dataDir);
         CurrentDataDir = dataDir;
 
-        var store = new SettingsStore(Path.Combine(dataDir, "settings.json"));
-        var settings = store.Load();
+        // Em paralelo: o ambiente do WebView2 (sobe o processo do navegador), a lista de bloqueio
+        // (~80 mil domínios) e o SQLite. Antes era tudo em série na thread de UI.
+        var settingsTask = Task.Run(() =>
+        {
+            var st = new SettingsStore(Path.Combine(dataDir, "settings.json"));
+            return (st, st.Load());
+        });
+        var adBlockTask = Task.Run(() => AdBlocker.Load(dataDir));
+        var dbTask = Task.Run(() => new BrowserDatabase(Path.Combine(dataDir, "searchmaster.db"), new DpapiProtector()));
         var options = new CoreWebView2EnvironmentOptions
         {
             Language = CultureInfo.CurrentUICulture.Name,
@@ -50,14 +57,14 @@ public sealed class AppServices
             AdditionalBrowserArguments = "--disable-features=msSmartScreenProtection",
         };
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDir, "WebView2"), options);
-        var adBlocker = await Task.Run(() => AdBlocker.Load(dataDir));
+        var (store, settings) = await settingsTask;
         return new AppServices
         {
             Environment = env,
-            Database = new BrowserDatabase(Path.Combine(dataDir, "searchmaster.db"), new DpapiProtector()),
+            Database = await dbTask,
             SettingsStore = store,
             Settings = settings,
-            AdBlocker = adBlocker,
+            AdBlocker = await adBlockTask,
             Suggestions = new GoogleSuggestions(() => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
             RuntimeVersion = env.BrowserVersionString,
         };
