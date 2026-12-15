@@ -1,5 +1,6 @@
 package io.github.gzimbra.searchmaster.feature.settings
 
+import io.github.gzimbra.searchmaster.common.BrowserPrefs
 import io.github.gzimbra.searchmaster.data.BookmarkRepository
 import io.github.gzimbra.searchmaster.data.ChromeImporter
 import io.github.gzimbra.searchmaster.data.GoogleAccountStore
@@ -12,5 +13,6 @@ class SettingsDeps(
     val bookmarks: BookmarkRepository,
     val history: HistoryRepository,
     val logins: LoginRepository,
-    val account: GoogleAccountStore
+    val account: GoogleAccountStore,
+    val prefs: BrowserPrefs
 )

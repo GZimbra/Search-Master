@@ -41,6 +41,7 @@ fun SettingsScreen(
     deps: SettingsDeps,
     onOpenUrl: (String) -> Unit,
     onOpenLibrary: () -> Unit,
+    onMakeDefaultBrowser: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,6 +57,7 @@ fun SettingsScreen(
                 Spacer(Modifier.width(4.dp))
                 GradientText("Configurações", style = MaterialTheme.typography.headlineMedium)
             }
+            BrowserSection(deps.prefs, onMakeDefaultBrowser)
             GoogleAccountSection(deps.account, onOpenUrl)
             ImportSection(deps, onOpenLibrary)
             Section("BUSCA") {

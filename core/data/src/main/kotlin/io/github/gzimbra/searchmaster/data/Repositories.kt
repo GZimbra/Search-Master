@@ -10,6 +10,17 @@ class BookmarkRepository(private val dao: BookmarkDao) {
     val all: Flow<List<BookmarkEntity>> = dao.observeAll()
     val count: Flow<Int> = dao.observeCount()
 
+    /** Itens da barra de favoritos. */
+    val bar: Flow<List<BookmarkEntity>> = dao.observeInFolders(BAR_FOLDERS, BAR_LIMIT)
+
+    fun isBookmarked(url: String): Flow<Boolean> = dao.observeExists(url)
+
+    /** Favorita [url] na raiz (aparece na barra) ou remove de todas as pastas se já existir. */
+    suspend fun toggle(url: String, title: String, now: Long = System.currentTimeMillis()) {
+        if (dao.deleteByUrl(url) > 0) return
+        dao.insertAll(listOf(BookmarkEntity(title = title.ifBlank { url }, url = url, folder = "", addedAt = now)))
+    }
+
     suspend fun delete(id: Long) = dao.delete(id)
 
     suspend fun clear() = dao.clear()
@@ -21,6 +32,10 @@ class BookmarkRepository(private val dao: BookmarkDao) {
     companion object {
         /** Separador de unidade (U+001F): não aparece em nome de pasta, ao contrário de "/". */
         const val FOLDER_SEPARATOR = "\u001F"
+
+        /** Raiz (favoritos do app) e o nome da barra do Chrome exportada, em pt e en. */
+        private val BAR_FOLDERS = listOf("", "Barra de favoritos", "Bookmarks bar", "Bookmarks Bar", "Favorites bar")
+        private const val BAR_LIMIT = 60
     }
 }
 

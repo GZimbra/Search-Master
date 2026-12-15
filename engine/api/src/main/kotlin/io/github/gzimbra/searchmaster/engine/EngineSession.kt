@@ -1,7 +1,10 @@
 package io.github.gzimbra.searchmaster.engine
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 interface EngineSession : AutoCloseable {
     val id: String
@@ -43,3 +46,13 @@ data class EngineSessionState(
     /** Processo de conteúdo caiu ou foi morto; a sessão foi recriada. */
     val crashCount: Int = 0
 )
+
+/**
+ * Estado sem o progresso de carregamento. O progresso muda dezenas de vezes por página; quem só
+ * mostra URL, título e botões observa isto e não recompõe a cada passo. Valor inicial: [chromeSnapshot].
+ */
+fun EngineSession.chromeState(): Flow<EngineSessionState> = state.map { it.withoutProgress() }.distinctUntilChanged()
+
+fun EngineSession.chromeSnapshot(): EngineSessionState = state.value.withoutProgress()
+
+private fun EngineSessionState.withoutProgress() = if (progress == 0) this else copy(progress = 0)
