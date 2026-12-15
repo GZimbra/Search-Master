@@ -11,6 +11,7 @@ public static class UrlDisplay
     public static string Host(string? url)
     {
         if (IsHome(url)) return "";
+        if (LocalFiles.IsFileUrl(url)) return LocalFiles.FileName(url!);
         return Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host.Length > 0
             ? (u.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? u.Host[4..] : u.Host)
             : url!;
@@ -23,6 +24,9 @@ public static class UrlDisplay
             if (char.IsLetterOrDigit(c)) return char.ToUpperInvariant(c).ToString();
         return "•";
     }
+
+    /// <summary>Arquivo local: ícone próprio em vez do aviso de "conexão não segura".</summary>
+    public static bool IsLocal(string? url) => LocalFiles.IsFileUrl(url);
 
     public static bool IsSecure(string? url) => url?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true;
 }

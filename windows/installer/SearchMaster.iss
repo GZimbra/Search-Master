@@ -1,6 +1,7 @@
 ; Instalador do Search Master para Windows (Inno Setup 6).
 ; Compilar: iscc /DAppVersion=0.1.0 /DSourceDir=..\publish\win-x64 /DArch=x64 SearchMaster.iss
-; Instala por usuário (sem admin) e registra o app como navegador que pode ser escolhido como padrão.
+; Instala por usuário (sem admin) e registra o app como navegador e leitor de PDF/HTML que pode ser
+; escolhido em Configurações > Aplicativos padrão.
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
@@ -22,6 +23,7 @@
 #define AppName "Search Master"
 #define AppExe "SearchMaster.exe"
 #define ProgId "SearchMasterHTML"
+#define PdfProgId "SearchMasterPDF"
 
 [Setup]
 AppId={{6B3E3C1D-0F7A-4E1B-9A57-5E4D2C0B8A11}
@@ -44,6 +46,8 @@ ArchitecturesAllowed={#ArchId}
 ArchitecturesInstallIn64BitMode={#ArchId}
 MinVersion=10.0.17763
 CloseApplications=yes
+; Avisa o Explorer que associações de arquivo mudaram (ícones e "Abrir com" atualizam na hora).
+ChangesAssociations=yes
 
 [Languages]
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
@@ -60,23 +64,66 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; ProgId para links http/https.
-Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueData: "Search Master HTML"; Flags: uninsdeletekey
+; ProgId de páginas: links http/https e arquivos .html/.htm/.svg. "--single-argument" faz o app tratar tudo depois
+; como um único link/arquivo, nunca como opção (proteção contra URLs com "--flag").
+Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueData: "Documento HTML do Search Master"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueName: "URL Protocol"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento HTML do Search Master"
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
-Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
-; Capacidades: aparece em Configurações > Aplicativos padrão.
+Root: HKA; Subkey: "Software\Classes\{#ProgId}\Application"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{#AppName}"
+Root: HKA; Subkey: "Software\Classes\{#ProgId}\Application"; ValueName: "ApplicationIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
+; ProgId de PDF.
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueType: string; ValueData: "Documento PDF do Search Master"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento PDF do Search Master"
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\Application"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{#AppName}"
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
+; "Abrir com" de cada extensão lista o Search Master (sem roubar o padrão atual).
+Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueName: "{#PdfProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.shtml\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.mht\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.mhtml\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.svg\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueName: "FriendlyAppName"; ValueType: string; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".pdf"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".html"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".htm"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".shtml"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".xhtml"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".xht"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".mht"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".mhtml"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".svg"; ValueType: string; ValueData: ""
+; Capacidades: aparece em Configurações > Aplicativos padrão como navegador e leitor de PDF/HTML.
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster"; ValueType: string; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"""
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{#AppName}"
-Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities"; ValueName: "ApplicationDescription"; ValueType: string; ValueData: "Navegador com bloqueio de anúncios e visual preto e vermelho."
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities"; ValueName: "ApplicationDescription"; ValueType: string; ValueData: "Navegador e leitor de PDF com bloqueio de anúncios e visual preto e vermelho."
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities"; ValueName: "ApplicationIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\StartMenu"; ValueName: "StartMenuInternet"; ValueType: string; ValueData: "SearchMaster"
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\URLAssociations"; ValueName: "http"; ValueType: string; ValueData: "{#ProgId}"
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\URLAssociations"; ValueName: "https"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".pdf"; ValueType: string; ValueData: "{#PdfProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".html"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".htm"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".shtml"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".xhtml"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".xht"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".mht"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".mhtml"; ValueType: string; ValueData: "{#ProgId}"
+Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities\FileAssociations"; ValueName: ".svg"; ValueType: string; ValueData: "{#ProgId}"
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueName: "SearchMaster"; ValueType: string; ValueData: "Software\Clients\StartMenuInternet\SearchMaster\Capabilities"; Flags: uninsdeletevalue
 
 [Run]
+; O Windows 10/11 não deixa o instalador trocar o app padrão: abre a tela certa para o usuário escolher.
+Filename: "ms-settings:defaultapps?registeredAppUser=SearchMaster"; Description: "Definir o Search Master como navegador e leitor de PDF padrão"; Flags: shellexec postinstall skipifsilent nowait
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]

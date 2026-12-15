@@ -18,7 +18,14 @@
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!--
+      Startup: sem compressão no single-file (descompactar ~60 MB a cada abertura custava centenas de ms;
+      o instalador e o zip já comprimem) e com ReadyToRun (código nativo pré-compilado: o WPF não passa
+      pelo JIT na abertura). TieredPGO otimiza o que fica quente depois.
+    -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
     <DebugType>embedded</DebugType>
     <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
     <PublishDocumentationFiles>false</PublishDocumentationFiles>

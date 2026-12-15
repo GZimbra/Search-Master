@@ -11,19 +11,35 @@ public partial class LogoRings : UserControl
     public LogoRings()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
-        {
-            if (!SystemParameters.ClientAreaAnimation) return;
-            Spin(ArcOuter, 24, clockwise: true);
-            Spin(ArcMid, 16, clockwise: false);
-            Spin(ArcInner, 10, clockwise: true);
-        };
+        IsVisibleChanged += (_, _) => UpdateAnimation();
     }
 
-    private static void Spin(Path path, double seconds, bool clockwise)
+    private bool _running;
+
+    /// <summary>Gira só enquanto a página inicial está visível.</summary>
+    private void UpdateAnimation()
+    {
+        var run = IsVisible && SystemParameters.ClientAreaAnimation;
+        if (run == _running) return;
+        _running = run;
+        Spin(ArcOuter, 24, clockwise: true, run);
+        Spin(ArcMid, 16, clockwise: false, run);
+        Spin(ArcInner, 10, clockwise: true, run);
+    }
+
+    private static void Spin(Path path, double seconds, bool clockwise, bool run)
     {
         var rotate = (RotateTransform)path.RenderTransform;
+        if (!run)
+        {
+            // Para onde está (sem pulo ao voltar).
+            var angle = rotate.Angle;
+            rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            rotate.Angle = angle;
+            return;
+        }
+        var from = rotate.Angle % 360;
         rotate.BeginAnimation(RotateTransform.AngleProperty,
-            new DoubleAnimation(0, clockwise ? 360 : -360, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever });
+            new DoubleAnimation(from, from + (clockwise ? 360 : -360), TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 }

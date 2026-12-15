@@ -12,13 +12,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
-        string? selfTestDir = null;
-        var urls = new List<string>();
-        for (var i = 0; i < e.Args.Length; i++)
-        {
-            if (e.Args[i] == "--selftest" && i + 1 < e.Args.Length) selfTestDir = e.Args[++i];
-            else if (!e.Args[i].StartsWith("--", StringComparison.Ordinal)) urls.Add(e.Args[i]);
-        }
+        var (urls, selfTestDir) = ParseArgs(e.Args);
 
         if (selfTestDir is null)
         {
@@ -59,6 +53,42 @@ public partial class App : Application
     }
 
     private SingleInstance? _instance;
+
+    /// <summary>
+    /// O registro do Windows chama <c>SearchMaster.exe --single-argument "%1"</c>: tudo depois da flag é
+    /// um único link/arquivo, nunca uma opção (evita que uma URL maliciosa injete "--selftest" etc.).
+    /// Caminhos relativos viram absolutos aqui, porque a instância principal tem outro diretório atual.
+    /// </summary>
+    internal static (List<string> Urls, string? SelfTestDir) ParseArgs(string[] args)
+    {
+        string? selfTestDir = null;
+        var urls = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            var a = args[i];
+            if (a == "--single-argument")
+            {
+                var rest = string.Join(' ', args.Skip(i + 1)).Trim();
+                if (rest.Length > 0) urls.Add(Normalize(rest));
+                break;
+            }
+            if (a == "--selftest" && i + 1 < args.Length) selfTestDir = args[++i];
+            else if (!a.StartsWith("--", StringComparison.Ordinal) && a.Trim().Length > 0) urls.Add(Normalize(a));
+        }
+        return (urls, selfTestDir);
+
+        static string Normalize(string a)
+        {
+            try
+            {
+                if (!a.Contains("://", StringComparison.Ordinal) && System.IO.Path.Exists(a)) return System.IO.Path.GetFullPath(a);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or System.IO.PathTooLongException)
+            {
+            }
+            return a;
+        }
+    }
 
     protected override void OnExit(ExitEventArgs e)
     {

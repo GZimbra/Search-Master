@@ -128,6 +128,12 @@
                                 <TextBlock Style="{StaticResource Caption}" Text="Sites que suportam tema escuro abrem nele (prefers-color-scheme)." />
                             </StackPanel>
                         </CheckBox>
+                        <CheckBox x:Name="BookmarksBarToggle" Style="{StaticResource Toggle}" Margin="0,14,0,0" Click="BookmarksBar_Click">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Body}" Text="Mostrar barra de favoritos" />
+                                <TextBlock Style="{StaticResource Caption}" Text="Atalhos dos favoritos logo abaixo da barra de endereço (Ctrl+Shift+B)." />
+                            </StackPanel>
+                        </CheckBox>
                         <CheckBox x:Name="RestoreToggle" Style="{StaticResource Toggle}" Margin="0,14,0,0" Click="Restore_Click">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Body}" Text="Reabrir abas ao iniciar" />
@@ -142,6 +148,14 @@
                 <TextBlock Text="SISTEMA" Style="{StaticResource SectionTitle}" />
                 <Border Style="{StaticResource GlassCard}">
                     <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel Margin="0,0,230,0">
+                                <TextBlock Style="{StaticResource Body}" Text="Aplicativo padrão do Windows" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Escolha o Search Master para links (HTTP/HTTPS), PDF e HTML. O Windows só permite essa troca pela tela de Aplicativos padrão." />
+                            </StackPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Content="Definir como padrão…" HorizontalAlignment="Right" VerticalAlignment="Center" Click="DefaultApps_Click" />
+                        </Grid>
                         <Grid Style="{StaticResource Row}">
                             <TextBlock Style="{StaticResource Body}" Text="Versão" />
                             <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" HorizontalAlignment="Right" />

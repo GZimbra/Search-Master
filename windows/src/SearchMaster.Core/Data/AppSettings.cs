@@ -10,6 +10,7 @@ public sealed class AppSettings
     public bool SearchSuggestions { get; set; } = true;
     public bool PreferDarkPages { get; set; } = true;
     public bool RestoreTabs { get; set; } = true;
+    public bool ShowBookmarksBar { get; set; } = true;
     public string? WallpaperPath { get; set; }
     public List<string> OpenTabs { get; set; } = [];
     public double WindowWidth { get; set; } = 1280;

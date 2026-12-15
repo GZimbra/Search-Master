@@ -4,25 +4,38 @@
              IsHitTestVisible="False">
     <!-- Fundo "aurora": preto, manchas vermelhas difusas e grade fina (como AuroraBackground no Android). -->
     <Grid Background="{StaticResource Void}" ClipToBounds="True">
-        <Rectangle>
+        <!--
+            Manchas como texturas em cache (BitmapCache a meia escala: o gradiente é borrado mesmo) que só
+            se deslocam: a GPU compõe a cada quadro em vez de rasterizar o gradiente da janela inteira.
+            Antes a animação mexia no centro do RadialGradientBrush, o que redesenhava tudo a 60 fps.
+            Os retângulos são 50% maiores que a área (margem negativa no code-behind) para a borda nunca
+            aparecer durante o deslocamento; centros e raios já estão convertidos para essa escala.
+        -->
+        <Rectangle x:Name="Glow1Rect" RenderTransformOrigin="0.5,0.5">
+            <Rectangle.CacheMode><BitmapCache RenderAtScale="0.5" /></Rectangle.CacheMode>
+            <Rectangle.RenderTransform><TranslateTransform x:Name="Glow1Move" /></Rectangle.RenderTransform>
             <Rectangle.Fill>
-                <RadialGradientBrush x:Name="Glow1" Center="0.78,0.3" GradientOrigin="0.78,0.3" RadiusX="0.7" RadiusY="0.6">
+                <RadialGradientBrush Center="0.6867,0.3667" GradientOrigin="0.6867,0.3667" RadiusX="0.4667" RadiusY="0.4">
                     <GradientStop Color="#66C8102E" Offset="0" />
                     <GradientStop Color="#22C8102E" Offset="0.5" />
                     <GradientStop Color="#00000000" Offset="1" />
                 </RadialGradientBrush>
             </Rectangle.Fill>
         </Rectangle>
-        <Rectangle>
+        <Rectangle x:Name="Glow2Rect" RenderTransformOrigin="0.5,0.5">
+            <Rectangle.CacheMode><BitmapCache RenderAtScale="0.5" /></Rectangle.CacheMode>
+            <Rectangle.RenderTransform><TranslateTransform x:Name="Glow2Move" /></Rectangle.RenderTransform>
             <Rectangle.Fill>
-                <RadialGradientBrush x:Name="Glow2" Center="0.2,0.85" GradientOrigin="0.2,0.85" RadiusX="0.6" RadiusY="0.5">
+                <RadialGradientBrush Center="0.3,0.7333" GradientOrigin="0.3,0.7333" RadiusX="0.4" RadiusY="0.3333">
                     <GradientStop Color="#55FF5C4D" Offset="0" />
                     <GradientStop Color="#18FF1E2D" Offset="0.55" />
                     <GradientStop Color="#00000000" Offset="1" />
                 </RadialGradientBrush>
             </Rectangle.Fill>
         </Rectangle>
-        <Rectangle Fill="{StaticResource GridBrush}" />
+        <Rectangle Fill="{StaticResource GridBrush}">
+            <Rectangle.CacheMode><BitmapCache /></Rectangle.CacheMode>
+        </Rectangle>
         <Image x:Name="Wallpaper" Stretch="UniformToFill" Visibility="Collapsed" />
         <Rectangle x:Name="WallpaperScrim" Visibility="Collapsed">
             <Rectangle.Fill>
