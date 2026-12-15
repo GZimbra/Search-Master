@@ -7,6 +7,8 @@ namespace SearchMaster.Core.Importing;
 public sealed record BrowserProfile(string Browser, string Name, string Directory)
 {
     public string Label => $"{Browser} — {Name}";
+
+    public override string ToString() => Label;
 }
 
 /// <summary>

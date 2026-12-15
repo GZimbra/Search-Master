@@ -346,6 +346,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             tab.CanGoBack = core.CanGoBack;
             tab.CanGoForward = core.CanGoForward;
             if (tab == SelectedTab) RefreshChrome();
+            // Miniatura enquanto a aba está visível: depois de escondida, CapturePreview sai em branco.
+            if (e.IsSuccess) _ = Dispatcher.InvokeAsync(async () =>
+            {
+                await Task.Delay(1200);
+                if (tab == SelectedTab && CurrentOverlay == Overlay.None && !tab.IsLoading) await tab.CaptureThumbnailAsync();
+            });
             if (e.IsSuccess && !tab.IsPrivate)
             {
                 var (url, title) = (core.Source, core.DocumentTitle);

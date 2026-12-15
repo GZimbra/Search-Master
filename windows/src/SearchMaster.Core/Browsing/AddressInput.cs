@@ -39,5 +39,7 @@ public sealed record SearchEngine(string Id, string Name, string Template, strin
 
     public static SearchEngine ById(string? id) => All.FirstOrDefault(e => e.Id == id) ?? Google;
 
+    public override string ToString() => Name;
+
     public string SearchUrl(string terms) => Template.Replace("{searchTerms}", Uri.EscapeDataString(terms), StringComparison.Ordinal);
 }
