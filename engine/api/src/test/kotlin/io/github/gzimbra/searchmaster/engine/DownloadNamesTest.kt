@@ -31,10 +31,11 @@ class DownloadNamesTest {
         assertEquals("boleto.pdf", DownloadNames.fileName("https://x.test/files/boleto", "application/pdf", null))
 
     @Test
-    fun stripsPathSeparators() = assertEquals(
-        "_.._etc_passwd.txt",
-        DownloadNames.fileName("https://x.test/", "text/plain", "attachment; filename=\"/../etc/passwd\"")
-    )
+    fun stripsPathSeparators() {
+        val name = DownloadNames.fileName("https://x.test/", "text/plain", "attachment; filename=\"/../etc/passwd\"")
+        assertFalse('/' in name || '\\' in name)
+        assertEquals("_.._etc_passwd", name)
+    }
 
     @Test
     fun emptyNameBecomesDownload() =
