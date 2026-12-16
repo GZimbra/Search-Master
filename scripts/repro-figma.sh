@@ -38,7 +38,7 @@ adb shell am start -W -a android.intent.action.VIEW -d "https://www.figma.com/lo
 sleep 40
 if xy=$(center_of "Wait"); then adb shell input tap $xy; sleep 3; fi
 dump 01-figma-login
-if xy=$(center_of "Continue with Google" "Continuar com o Google" "Google") || xy=$(echo "540 1250"); then
+if xy=$(center_of "Continue with Google" "Continuar com o Google" "Google") || xy=$(echo "540 915"); then
   echo "tocando em $xy"; adb shell input tap $xy
 else
   echo "botão do Google não achado"
