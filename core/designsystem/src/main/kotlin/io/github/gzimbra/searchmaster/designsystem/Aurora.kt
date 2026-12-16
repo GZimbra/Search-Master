@@ -3,6 +3,7 @@ package io.github.gzimbra.searchmaster.designsystem
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -24,7 +25,8 @@ private val GridLine = Color(0x0DFFFFFF)
 
 /** Posições relativas (0..1) ao tamanho da tela; órbita em torno de (x, y). */
 private class Blob(
-    val color: Color,
+    /** Lida na hora de montar o cache: troca de tema refaz o pincel. */
+    val color: () -> Color,
     val x: Float,
     val y: Float,
     val orbitX: Float,
@@ -34,53 +36,61 @@ private class Blob(
 )
 
 private val Blobs = listOf(
-    Blob(NeonPalette.Red, x = 0.2f, y = 0.18f, orbitX = 0.08f, orbitY = 0.05f, radius = 0.65f, shift = 0f),
-    Blob(NeonPalette.Crimson, x = 0.85f, y = 0.45f, orbitX = 0.06f, orbitY = 0.07f, radius = 0.7f, shift = 2.1f),
-    Blob(NeonPalette.Ember, x = 0.35f, y = 0.95f, orbitX = 0.07f, orbitY = 0.04f, radius = 0.6f, shift = 4.2f)
+    Blob({ NeonPalette.Red }, x = 0.2f, y = 0.18f, orbitX = 0.08f, orbitY = 0.05f, radius = 0.65f, shift = 0f),
+    Blob({ NeonPalette.Crimson }, x = 0.85f, y = 0.45f, orbitX = 0.06f, orbitY = 0.07f, radius = 0.7f, shift = 2.1f),
+    Blob({ NeonPalette.Ember }, x = 0.35f, y = 0.95f, orbitX = 0.07f, orbitY = 0.04f, radius = 0.6f, shift = 4.2f)
 )
 
 /**
- * Fundo vivo: três manchas de luz em órbita lenta sobre grade técnica. Gradientes e a grade (um
- * único Path) são montados uma vez por tamanho; por quadro só muda a translação das manchas, sem
- * alocar nada. Parado quando o sistema pede menos movimento.
+ * Fundo vivo: três manchas de luz em órbita lenta sobre grade técnica, nas cores e no estilo
+ * ([BackdropStyle]) do tema. Gradientes e a grade (um único Path) são montados uma vez por tamanho
+ * e tema; por quadro só muda a translação das manchas, sem alocar nada. Parado quando o sistema
+ * ou o estilo de animação pedem menos movimento.
  */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier) {
-    val phase = rememberLoopPhase(AURORA_PERIOD_MS, "aurora", maxFps = AURORA_FPS)
+    val backdrop = NeonPalette.spec.backdrop
+    val blobs = backdrop == BackdropStyle.Aurora || backdrop == BackdropStyle.Glow
+    val grid = backdrop == BackdropStyle.Aurora || backdrop == BackdropStyle.Grid
+    val phase = rememberLoopPhase(AURORA_PERIOD_MS, "aurora", enabled = blobs, maxFps = AURORA_FPS)
     Spacer(
         modifier.drawWithCache {
             val base = Brush.verticalGradient(listOf(NeonPalette.Deep, NeonPalette.Void))
             val radii = Blobs.map { size.minDimension * it.radius }
+            val alpha = (BLOB_ALPHA * NeonPalette.Glow).coerceIn(0f, 1f)
             // Gradiente centrado na origem; a posição vem de translate() a cada quadro.
             val brushes = Blobs.mapIndexed { i, b ->
-                Brush.radialGradient(listOf(b.color.copy(alpha = BLOB_ALPHA), Color.Transparent), Offset.Zero, radii[i])
+                Brush.radialGradient(listOf(b.color().copy(alpha = alpha), Color.Transparent), Offset.Zero, radii[i])
             }
-            val grid = Path().apply {
-                val step = GRID_STEP_DP * density
-                var x = 0f
-                while (x < size.width) {
-                    moveTo(x, 0f)
-                    lineTo(x, size.height)
-                    x += step
-                }
-                var y = 0f
-                while (y < size.height) {
-                    moveTo(0f, y)
-                    lineTo(size.width, y)
-                    y += step
-                }
-            }
+            val lines = if (grid) gridPath(GRID_STEP_DP * density) else null
             val hairline = Stroke(width = 1f)
             onDrawBehind {
                 drawRect(base)
-                val t = phase.value * 2f * PI.toFloat()
-                Blobs.forEachIndexed { i, b ->
-                    val cx = size.width * (b.x + b.orbitX * cos(t + b.shift))
-                    val cy = size.height * (b.y + b.orbitY * sin(t + b.shift))
-                    translate(cx, cy) { drawCircle(brushes[i], radii[i], Offset.Zero) }
+                if (blobs && alpha > 0f) {
+                    val t = phase.value * 2f * PI.toFloat()
+                    Blobs.forEachIndexed { i, b ->
+                        val cx = size.width * (b.x + b.orbitX * cos(t + b.shift))
+                        val cy = size.height * (b.y + b.orbitY * sin(t + b.shift))
+                        translate(cx, cy) { drawCircle(brushes[i], radii[i], Offset.Zero) }
+                    }
                 }
-                drawPath(grid, GridLine, style = hairline)
+                if (lines != null) drawPath(lines, GridLine, style = hairline)
             }
         }
     )
+}
+
+private fun CacheDrawScope.gridPath(step: Float) = Path().apply {
+    var x = 0f
+    while (x < size.width) {
+        moveTo(x, 0f)
+        lineTo(x, size.height)
+        x += step
+    }
+    var y = 0f
+    while (y < size.height) {
+        moveTo(0f, y)
+        lineTo(size.width, y)
+        y += step
+    }
 }

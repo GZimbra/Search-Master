@@ -41,13 +41,15 @@ fun Modifier.neonBorder(
     val outline = shape.createOutline(size, layoutDirection, this)
     val stroke = Stroke(width.toPx())
     val radius = size.maxDimension / 2f
+    // Lida aqui (cache): trocar o tema refaz o cache; por quadro nada é alocado além do pincel.
+    val loop = NeonPalette.AccentLoop
     onDrawWithContent {
         drawContent()
         val a = alpha()
         if (a > 0f) {
             val angle = phase() * 2.0 * PI
             val d = Offset(cos(angle).toFloat() * radius, sin(angle).toFloat() * radius)
-            val brush = Brush.linearGradient(NeonPalette.AccentLoop, start = center - d, end = center + d)
+            val brush = Brush.linearGradient(loop, start = center - d, end = center + d)
             drawOutline(outline, brush, alpha = a, style = stroke)
         }
     }

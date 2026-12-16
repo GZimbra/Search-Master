@@ -54,7 +54,10 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.glass
 import io.github.gzimbra.searchmaster.designsystem.neonBorder
 import io.github.gzimbra.searchmaster.designsystem.pressScale
+import io.github.gzimbra.searchmaster.designsystem.reduceMotion
+import io.github.gzimbra.searchmaster.designsystem.rememberBorderPhase
 import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
+import io.github.gzimbra.searchmaster.designsystem.scaledDuration
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.chromeSnapshot
 import io.github.gzimbra.searchmaster.engine.chromeState
@@ -84,7 +87,7 @@ internal fun TabCard(
     val state by chrome.collectAsStateWithLifecycle(tab.session.chromeSnapshot())
     val interaction = remember { MutableInteractionSource() }
     val accent = if (tab.isPrivate) NeonPalette.White else NeonPalette.Red
-    val phase by rememberLoopPhase(SELECTED_BORDER_PERIOD_MS, "tab-border", enabled = selected)
+    val phase by rememberBorderPhase(SELECTED_BORDER_PERIOD_MS, "tab-border", enabled = selected)
     val borderAlpha by animateFloatAsState(if (selected) 1f else 0f, tweenMotion(Motion.MEDIUM), label = "sel")
     val home = UrlDisplay.isHome(state.url)
     val enter = rememberEnterProgress(enterIndex)
@@ -170,15 +173,15 @@ private fun Modifier.enterTransform(progress: () -> Float): Modifier = graphicsL
  */
 @Composable
 private fun rememberEnterProgress(index: Int): Animatable<Float, *> {
-    val reduce = LocalReduceMotion.current
+    val reduce = reduceMotion()
     val progress = remember { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (progress.value < 1f) {
             progress.animateTo(
                 1f,
                 tween(
-                    ENTER_DURATION_MS,
-                    delayMillis = index.coerceIn(0, ENTER_MAX_STAGGERED) * ENTER_STAGGER_MS,
+                    scaledDuration(ENTER_DURATION_MS),
+                    delayMillis = scaledDuration(index.coerceIn(0, ENTER_MAX_STAGGERED) * ENTER_STAGGER_MS),
                     easing = FastOutSlowInEasing
                 )
             )
@@ -192,7 +195,7 @@ private fun rememberEnterProgress(index: Int): Animatable<Float, *> {
 private fun Preview(thumbnail: ImageBitmap?, monogram: String, accent: Color, modifier: Modifier = Modifier) {
     Crossfade(
         targetState = thumbnail,
-        animationSpec = tween(Motion.MEDIUM),
+        animationSpec = tweenMotion(Motion.MEDIUM),
         label = "thumb",
         modifier = modifier
             .fillMaxWidth()

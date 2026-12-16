@@ -1,24 +1,44 @@
 package io.github.gzimbra.searchmaster.designsystem
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
-/** Paleta preto, vermelho e branco. Texto de corpo com contraste ≥ 4.5:1 sobre [Void] e [Panel]. */
+/**
+ * Paleta do app, derivada do [ThemeSpec] escolhido pelo usuário. [spec] é estado de snapshot:
+ * quem lê uma cor em composição ou em drawWithCache é refeito sozinho quando o tema muda.
+ * Texto e vidro são fixos (claros sobre fundo escuro), por legibilidade.
+ */
 object NeonPalette {
-    val Void = Color(0xFF000000)
-    val Deep = Color(0xFF0A0A0A)
-    val Panel = Color(0xFF141414)
-    val PanelHigh = Color(0xFF1F1F1F)
+    /** Tema atual. Só [ThemeStore] troca. */
+    var spec: ThemeSpec by mutableStateOf(ThemeSpec())
+        internal set
 
-    /** Vermelho de marca. */
-    val Red = Color(0xFFFF1E2D)
-    val Crimson = Color(0xFFC8102E)
-    val Ember = Color(0xFFFF5C4D)
+    val Void: Color get() = Color(spec.background)
+    val Deep: Color get() = lerp(Void, Color.White, 0.04f)
+    val Panel: Color get() = lerp(Void, Color.White, 0.08f)
+    val PanelHigh: Color get() = lerp(Void, Color.White, 0.12f)
+
+    /** Cor de destaque (o "vermelho" do tema padrão). */
+    val Red: Color get() = Color(spec.accent)
+
+    /** Cor secundária. */
+    val Crimson: Color get() = Color(spec.secondary)
+
+    /** Meio-termo entre destaque e brilho, para gradientes. */
+    val Ember: Color get() = lerp(Red, Highlight, 0.3f)
+
+    /** Terceira cor dos gradientes (branco no tema padrão). */
+    val Highlight: Color get() = Color(spec.highlight)
+
     val White = Color(0xFFFFFFFF)
 
-    /** Conexão segura: branco (sem verde, para manter a paleta de três cores). */
-    val Signal = White
+    /** Conexão segura. */
+    val Signal: Color get() = Highlight
 
-    /** Conexão não segura: vermelho claro. */
+    /** Conexão não segura. */
     val Warning = Color(0xFFFF8A80)
 
     val TextHigh = Color(0xFFF5F5F5)
@@ -30,9 +50,12 @@ object NeonPalette {
     val GlassStroke = Color(0x40FFFFFF)
     val GlassStrokeFaint = Color(0x0FFFFFFF)
 
-    /** Gradiente de marca: vermelho → brasa → branco. */
-    val Accent = listOf(Red, Ember, White)
+    /** Gradiente de marca: destaque → meio-termo → brilho. */
+    val Accent: List<Color> get() = listOf(Red, Ember, Highlight)
 
     /** Mesmo gradiente fechado em loop, para bordas giratórias sem emenda. */
-    val AccentLoop = listOf(Red, Crimson, White, Crimson, Red)
+    val AccentLoop: List<Color> get() = listOf(Red, Crimson, Highlight, Crimson, Red)
+
+    /** Intensidade do brilho escolhida (aurora, halos). */
+    val Glow: Float get() = spec.glow
 }

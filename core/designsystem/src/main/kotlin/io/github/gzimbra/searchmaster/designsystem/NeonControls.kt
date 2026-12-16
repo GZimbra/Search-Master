@@ -29,7 +29,7 @@ private const val DISABLED_ALPHA = 0.3f
 @Composable
 fun Modifier.pressScale(interaction: MutableInteractionSource, pressedScale: Float = PRESSED_SCALE): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, motion(Motion.bouncy()), label = "press")
+    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, springMotion(playful = true), label = "press")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale

@@ -10,6 +10,7 @@ import io.github.gzimbra.searchmaster.data.HistoryRepository
 import io.github.gzimbra.searchmaster.data.LoginCipher
 import io.github.gzimbra.searchmaster.data.LoginRepository
 import io.github.gzimbra.searchmaster.data.SearchMasterDatabase
+import io.github.gzimbra.searchmaster.designsystem.ThemeStore
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.gecko.GeckoBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.GoogleSuggestions
@@ -41,7 +42,8 @@ class SearchMasterApplication : Application() {
             history = history,
             logins = logins,
             account = GoogleAccountStore(this),
-            prefs = prefs
+            prefs = prefs,
+            theme = theme
         )
     }
 
@@ -50,6 +52,9 @@ class SearchMasterApplication : Application() {
     }
 
     val prefs by lazy { BrowserPrefs(this) }
+
+    /** Tema do usuário; carregado antes da primeira tela (MainActivity). */
+    val theme by lazy { ThemeStore(this) }
 
     val bookmarksBar by lazy { bookmarksBarSource(bookmarks, prefs) }
 

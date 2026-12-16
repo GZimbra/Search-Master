@@ -5,12 +5,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-private val NeonColors = darkColorScheme(
+private fun neonColors() = darkColorScheme(
     primary = NeonPalette.Red,
     onPrimary = NeonPalette.Void,
     secondary = NeonPalette.Crimson,
@@ -46,12 +47,14 @@ private val NeonTypography = base.copy(
 val MonoLabel = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp)
 
 /**
- * Tema único escuro neon. Sem cor dinâmica: a identidade visual é parte do produto.
+ * Tema escuro neon com as cores do [ThemeSpec] do usuário (sem cor dinâmica do sistema).
  * [reduceMotion] padrão = configuração do sistema (Escala de animação = 0 / Remover animações).
  */
 @Composable
 fun SearchMasterTheme(reduceMotion: Boolean = rememberSystemReduceMotion(), content: @Composable () -> Unit) {
+    val spec = NeonPalette.spec
+    val colors = remember(spec.accent, spec.secondary, spec.highlight, spec.background) { neonColors() }
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-        MaterialTheme(colorScheme = NeonColors, typography = NeonTypography, content = content)
+        MaterialTheme(colorScheme = colors, typography = NeonTypography, content = content)
     }
 }

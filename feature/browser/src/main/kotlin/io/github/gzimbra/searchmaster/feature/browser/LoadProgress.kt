@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.dp
 import io.github.gzimbra.searchmaster.designsystem.LocalReduceMotion
 import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
+import io.github.gzimbra.searchmaster.designsystem.reduceMotion
 import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
+import io.github.gzimbra.searchmaster.designsystem.scaledDuration
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 
 private const val PERCENT = 100f
@@ -34,7 +36,7 @@ private const val GLOW_ALPHA = 0.35f
 @Composable
 internal fun LoadProgress(isLoading: Boolean, progress: Int, modifier: Modifier = Modifier) {
     val fraction = remember { Animatable(0f) }
-    val reduce = LocalReduceMotion.current
+    val reduce = reduceMotion()
     LaunchedEffect(progress, isLoading) {
         val target = if (isLoading) progress / PERCENT else 1f
         if (target < fraction.value ||
@@ -42,7 +44,7 @@ internal fun LoadProgress(isLoading: Boolean, progress: Int, modifier: Modifier 
         ) {
             fraction.snapTo(target)
         } else {
-            fraction.animateTo(target, tween(Motion.MEDIUM))
+            fraction.animateTo(target, tween(scaledDuration(Motion.MEDIUM)))
         }
     }
     val alpha by animateFloatAsState(if (isLoading) 1f else 0f, tweenMotion(Motion.SLOW), label = "progress-alpha")
@@ -60,7 +62,9 @@ internal fun LoadProgress(isLoading: Boolean, progress: Int, modifier: Modifier 
             tileMode = TileMode.Repeated
         )
         val line = 2.dp.toPx()
-        val halo = Brush.verticalGradient(listOf(NeonPalette.Red.copy(alpha = GLOW_ALPHA), Color.Transparent))
+        val halo = Brush.verticalGradient(
+            listOf(NeonPalette.Red.copy(alpha = (GLOW_ALPHA * NeonPalette.Glow).coerceAtMost(1f)), Color.Transparent)
+        )
         drawRect(halo, size = Size(w, size.height), alpha = alpha)
         drawRect(brush, size = Size(w, line), alpha = alpha)
     }

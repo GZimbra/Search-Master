@@ -55,20 +55,25 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.glass
 import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.pressScale
+import io.github.gzimbra.searchmaster.designsystem.reduceMotion
 import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
+import io.github.gzimbra.searchmaster.designsystem.springMotion
 import kotlinx.coroutines.delay
 
-private data class QuickLink(val label: String, val url: String, val accent: Color)
+/** [highlight] = usa a terceira cor do tema em vez da cor de destaque, para alternar. */
+private data class QuickLink(val label: String, val url: String, val highlight: Boolean) {
+    val accent: Color get() = if (highlight) NeonPalette.Highlight else NeonPalette.Red
+}
 
 private val QuickLinks = listOf(
-    QuickLink("Wikipedia", "https://pt.wikipedia.org", NeonPalette.White),
-    QuickLink("GitHub", "https://github.com", NeonPalette.Red),
-    QuickLink("YouTube", "https://m.youtube.com", NeonPalette.White),
-    QuickLink("Google", "https://www.google.com", NeonPalette.Red),
-    QuickLink("G1", "https://g1.globo.com", NeonPalette.Red),
-    QuickLink("Mapas", "https://www.openstreetmap.org", NeonPalette.White),
-    QuickLink("Hacker News", "https://news.ycombinator.com", NeonPalette.Red),
-    QuickLink("Reddit", "https://www.reddit.com", NeonPalette.White)
+    QuickLink("Wikipedia", "https://pt.wikipedia.org", highlight = true),
+    QuickLink("GitHub", "https://github.com", highlight = false),
+    QuickLink("YouTube", "https://m.youtube.com", highlight = true),
+    QuickLink("Google", "https://www.google.com", highlight = false),
+    QuickLink("G1", "https://g1.globo.com", highlight = false),
+    QuickLink("Mapas", "https://www.openstreetmap.org", highlight = true),
+    QuickLink("Hacker News", "https://news.ycombinator.com", highlight = false),
+    QuickLink("Reddit", "https://www.reddit.com", highlight = true)
 )
 private const val COLUMNS = 4
 private const val STAGGER_MS = 45L
@@ -124,13 +129,13 @@ private fun QuickGrid(onOpen: (String) -> Unit) {
 
 @Composable
 private fun QuickTile(link: QuickLink, index: Int, onClick: () -> Unit) {
-    val reduce = LocalReduceMotion.current
+    val reduce = reduceMotion()
     var shown by remember { mutableStateOf(reduce) }
     LaunchedEffect(Unit) {
         delay(STAGGER_MS * index)
         shown = true
     }
-    val progress by animateFloatAsState(if (shown) 1f else 0f, motion(Motion.bouncy()), label = "tile-in")
+    val progress by animateFloatAsState(if (shown) 1f else 0f, springMotion(playful = true), label = "tile-in")
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(18.dp)
 
@@ -175,7 +180,10 @@ private fun Reactor(modifier: Modifier = Modifier) {
             // Pincéis e traços montados uma vez por tamanho; por quadro só gira.
             val center = size.center
             val core = Brush.radialGradient(
-                listOf(NeonPalette.Red.copy(alpha = 0.55f), Color.Transparent),
+                listOf(
+                    NeonPalette.Red.copy(alpha = (CORE_ALPHA * NeonPalette.Glow).coerceAtMost(1f)),
+                    Color.Transparent
+                ),
                 center,
                 size.minDimension * 0.32f
             )
@@ -209,29 +217,32 @@ private const val FULL_TURN = 360f
 /** 60 quadros/s bastam para a rotação; em telas de 120 Hz evita o dobro de trabalho. */
 private const val REACTOR_FPS = 60
 
-private class Ring(val radius: Float, val width: Dp, val speed: Float, val sweep: Float, val colors: List<Color>)
+private const val CORE_ALPHA = 0.55f
+
+/** [colors] é lida ao montar o cache do desenho: acompanha a troca de tema. */
+private class Ring(val radius: Float, val width: Dp, val speed: Float, val sweep: Float, val colors: () -> List<Color>)
 
 private class RingCache(val spec: Ring, val radius: Float, widthPx: Float, center: Offset) {
-    val brush = Brush.sweepGradient(spec.colors + Color.Transparent, center)
+    val brush = Brush.sweepGradient(spec.colors() + Color.Transparent, center)
     val topLeft = Offset(center.x - radius, center.y - radius)
     val box = Size(radius * 2, radius * 2)
     val stroke = Stroke(widthPx, cap = StrokeCap.Round)
 }
 
 private val Rings = listOf(
-    Ring(radius = 0.46f, width = 3.dp, speed = 1f, sweep = 250f, colors = NeonPalette.Accent),
+    Ring(radius = 0.46f, width = 3.dp, speed = 1f, sweep = 250f, colors = { NeonPalette.Accent }),
     Ring(
         radius = 0.36f,
         width = 2.dp,
         speed = -1.6f,
         sweep = 140f,
-        colors = listOf(NeonPalette.Ember, NeonPalette.Crimson)
+        colors = { listOf(NeonPalette.Ember, NeonPalette.Crimson) }
     ),
     Ring(
         radius = 0.26f,
         width = 1.5.dp,
         speed = 2.4f,
         sweep = 90f,
-        colors = listOf(NeonPalette.Signal, NeonPalette.Red)
+        colors = { listOf(NeonPalette.Signal, NeonPalette.Red) }
     )
 )

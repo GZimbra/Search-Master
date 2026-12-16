@@ -57,6 +57,7 @@ fun SettingsScreen(
                 Spacer(Modifier.width(4.dp))
                 GradientText("Configurações", style = MaterialTheme.typography.headlineMedium)
             }
+            ThemeSection(deps.theme)
             BrowserSection(deps.prefs, onMakeDefaultBrowser)
             GoogleAccountSection(deps.account, onOpenUrl)
             ImportSection(deps, onOpenLibrary)
@@ -69,8 +70,10 @@ fun SettingsScreen(
                 Item("Motor", "GeckoView")
             }
             Section("APARÊNCIA") {
-                Item("Tema", "Preto e vermelho")
-                Item("Animações", if (LocalReduceMotion.current) "Reduzidas (sistema)" else "Completas")
+                Item(
+                    "Animações",
+                    if (LocalReduceMotion.current) "Reduzidas (sistema)" else NeonPalette.spec.motion.label
+                )
                 Item("Páginas", "Preferem modo escuro")
             }
         }

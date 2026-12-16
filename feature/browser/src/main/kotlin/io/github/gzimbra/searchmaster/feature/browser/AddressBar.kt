@@ -53,7 +53,9 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.glass
 import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.neonBorder
+import io.github.gzimbra.searchmaster.designsystem.rememberBorderPhase
 import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
+import io.github.gzimbra.searchmaster.designsystem.springMotion
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
 
@@ -167,7 +169,7 @@ private fun Modifier.capsule(phase: () -> Float, alpha: () -> Float): Modifier =
 /** Borda girando enquanto edita ou carrega; apagada em repouso. Lidos só na fase de desenho. */
 @Composable
 private fun rememberBorder(active: Boolean): Pair<State<Float>, State<Float>> {
-    val phase = rememberLoopPhase(BORDER_PERIOD_MS, "address-border", enabled = active)
+    val phase = rememberBorderPhase(BORDER_PERIOD_MS, "address-border", enabled = active)
     val alpha = animateFloatAsState(if (active) 1f else IDLE_BORDER_ALPHA, tweenMotion(Motion.MEDIUM), label = "border")
     return phase to alpha
 }
@@ -253,7 +255,7 @@ private fun TrailingAction(
         else -> Triple(NeonIcons.Reload, "Recarregar", onReloadOrStop)
     }
     val fade = tweenMotion<Float>(Motion.FAST)
-    val pop = motion<Float>(Motion.bouncy())
+    val pop = springMotion<Float>(playful = true)
     AnimatedContent(
         targetState = action,
         transitionSpec = { (fadeIn(fade) + scaleIn(pop)) togetherWith (fadeOut(fade) + scaleOut(fade)) },

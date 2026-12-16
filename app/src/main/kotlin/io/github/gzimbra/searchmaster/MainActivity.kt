@@ -47,6 +47,7 @@ import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.SearchMasterTheme
 import io.github.gzimbra.searchmaster.designsystem.motion
+import io.github.gzimbra.searchmaster.designsystem.springMotion
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.BrowserScreen
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
 
+        app.theme // carrega o tema salvo antes de compor
         val engine = app.engine
         val tabManager = app.tabManager
         host = AppEngineHost(this, tabManager, lifecycleScope, DownloadSaver(applicationContext)) {
@@ -282,10 +284,10 @@ private fun TabsOverlay(visible: Boolean, tabManager: TabManager, onDismiss: () 
     AnimatedVisibility(
         visible = visible,
         // Mesma curva e duração para alpha e escala: sem o descompasso de mola + tween que tremia.
-        enter = fadeIn(motion(tween(TABS_ENTER_MS, easing = LinearOutSlowInEasing))) +
-            scaleIn(motion(tween(TABS_ENTER_MS, easing = FastOutSlowInEasing)), initialScale = TABS_ZOOM),
-        exit = fadeOut(motion(tween(TABS_EXIT_MS, easing = FastOutLinearInEasing))) +
-            scaleOut(motion(tween(TABS_EXIT_MS, easing = FastOutSlowInEasing)), targetScale = TABS_ZOOM)
+        enter = fadeIn(tweenMotion(TABS_ENTER_MS, LinearOutSlowInEasing)) +
+            scaleIn(tweenMotion(TABS_ENTER_MS, FastOutSlowInEasing), initialScale = TABS_ZOOM),
+        exit = fadeOut(tweenMotion(TABS_EXIT_MS, FastOutLinearInEasing)) +
+            scaleOut(tweenMotion(TABS_EXIT_MS, FastOutSlowInEasing), targetScale = TABS_ZOOM)
     ) {
         TabsScreen(
             tabManager = tabManager,
@@ -308,7 +310,7 @@ private fun TabsOverlay(visible: Boolean, tabManager: TabManager, onDismiss: () 
 private fun SlideOverlay(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible,
-        enter = slideInHorizontally(motion(Motion.smooth())) { it } + fadeIn(tweenMotion()),
+        enter = slideInHorizontally(springMotion()) { it } + fadeIn(tweenMotion()),
         exit = slideOutHorizontally(tweenMotion()) { it } + fadeOut(tweenMotion(Motion.FAST))
     ) { content() }
 }

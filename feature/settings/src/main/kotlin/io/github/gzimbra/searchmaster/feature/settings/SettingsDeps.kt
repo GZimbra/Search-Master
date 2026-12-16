@@ -6,6 +6,7 @@ import io.github.gzimbra.searchmaster.data.ChromeImporter
 import io.github.gzimbra.searchmaster.data.GoogleAccountStore
 import io.github.gzimbra.searchmaster.data.HistoryRepository
 import io.github.gzimbra.searchmaster.data.LoginRepository
+import io.github.gzimbra.searchmaster.designsystem.ThemeStore
 
 /** O que a tela de configurações precisa do app. Montado em SearchMasterApplication. */
 class SettingsDeps(
@@ -14,5 +15,6 @@ class SettingsDeps(
     val history: HistoryRepository,
     val logins: LoginRepository,
     val account: GoogleAccountStore,
-    val prefs: BrowserPrefs
+    val prefs: BrowserPrefs,
+    val theme: ThemeStore
 )
