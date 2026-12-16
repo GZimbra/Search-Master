@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Search Master: navegador Android com GeckoView">
+  <rect width="1200" height="300" rx="16" fill="#0A0A0A"/>
+  <rect x="64" y="84" width="8" height="132" rx="4" fill="#E10600"/>
+  <text x="104" y="156" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="72" font-weight="700" fill="#FFFFFF">Search Master</text>
+  <text x="106" y="204" font-family="Consolas,Menlo,monospace" font-size="22" fill="#B8B8B8">Android · GeckoView · Jetpack Compose</text>
+  <rect x="836" y="60" width="284" height="184" rx="14" fill="#1C1C1C"/>
+  <rect x="836" y="60" width="284" height="36" rx="14" fill="#2E2E2E"/>
+  <rect x="852" y="70" width="70" height="16" rx="6" fill="#E10600"/>
+  <rect x="930" y="70" width="50" height="16" rx="6" fill="#4A4A4A"/>
+  <rect x="868" y="128" width="220" height="36" rx="18" fill="#FFFFFF"/>
+  <circle cx="1062" cy="144" r="8" fill="none" stroke="#E10600" stroke-width="4"/>
+  <path d="M1068 150L1075 157" fill="none" stroke="#E10600" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="884" y="188" width="34" height="34" rx="8" fill="#E10600"/>
+  <rect x="936" y="188" width="34" height="34" rx="8" fill="#4A4A4A"/>
+  <rect x="988" y="188" width="34" height="34" rx="8" fill="#4A4A4A"/>
+  <rect x="1040" y="188" width="34" height="34" rx="8" fill="#E10600"/>
+</svg>
