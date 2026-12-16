@@ -22,7 +22,12 @@ for n in root.iter("node"):
 sys.exit(1)
 ' "$@"
 }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; adb exec-out screencap -p > "$OUT/$1.png"; echo "== $1 (pid: $(adb shell pidof $PKG))"; }
+dump() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null
+  adb exec-out screencap -p > "$OUT/$1.png"; echo "== $1 (pid: $(adb shell pidof $PKG))"
+  grep -o 'text="[^"]*" [^>]*bounds="[^"]*"' "$OUT/$1.xml" | grep -v 'text=""' | sed -E 's/ resource-id.*bounds=/ @ /' | head -40
+  convert "$OUT/$1.png" -resize 360x -quality 50 /tmp/s.jpg && echo "IMG $1 $(base64 -w0 /tmp/s.jpg)"
+}
 
 adb shell settings put global window_animation_scale 0
 adb install -r "$APK"
@@ -32,7 +37,7 @@ sleep 15
 adb shell am start -W -a android.intent.action.VIEW -d "https://www.figma.com/login" -n "$PKG/$ACTIVITY"
 sleep 40
 dump 01-figma-login
-if xy=$(center_of "Continue with Google" "Continuar com o Google" "Google"); then
+if xy=$(center_of "Continue with Google" "Continuar com o Google" "Google") || xy=$(echo "540 1250"); then
   echo "tocando em $xy"; adb shell input tap $xy
 else
   echo "botão do Google não achado"
