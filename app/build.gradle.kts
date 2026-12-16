@@ -15,7 +15,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.gzimbra.searchmaster"
-        versionCode = 1
+        // Cresce a cada execução do CI: o Android só instala por cima com versionCode >= ao instalado.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
     }
 
