@@ -251,12 +251,16 @@ public sealed class BrowserDatabase
     {
         var n = CleanFolderName(name) ?? throw new ArgumentException("Digite um nome para a pasta.", nameof(name));
         using var c = Open();
+        using var tx = c.BeginTransaction();
+        if (FolderNameTaken(c, tx, n, exceptId: 0)) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(name));
         using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "INSERT OR IGNORE INTO bookmark_folders(name, created_at) VALUES($n, $a) RETURNING id";
         cmd.Parameters.AddWithValue("$n", n);
         cmd.Parameters.AddWithValue("$a", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var id = cmd.ExecuteScalar();
         if (id is null) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(name));
+        tx.Commit();
         return new BookmarkFolder(Convert.ToInt64(id, System.Globalization.CultureInfo.InvariantCulture), n);
     }
 
@@ -268,14 +272,7 @@ public sealed class BrowserDatabase
         using var tx = c.BeginTransaction();
         var old = FolderName(c, tx, id) ?? throw new KeyNotFoundException();
         if (old == n) return;
-        using (var dup = c.CreateCommand())
-        {
-            dup.Transaction = tx;
-            dup.CommandText = "SELECT 1 FROM bookmark_folders WHERE name = $n AND id <> $id";
-            dup.Parameters.AddWithValue("$n", n);
-            dup.Parameters.AddWithValue("$id", id);
-            if (dup.ExecuteScalar() is not null) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(newName));
-        }
+        if (FolderNameTaken(c, tx, n, id)) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(newName));
         using (var up = c.CreateCommand())
         {
             up.Transaction = tx;
@@ -339,6 +336,19 @@ public sealed class BrowserDatabase
         return new BookmarkBar(
             folders.Select(f => (f, (IReadOnlyList<Bookmark>)byName[f.Name].OrderBy(b => b.AddedAt).ToList())).ToList(),
             loose.OrderBy(b => b.Folder.Length == 0 ? 0 : 1).ThenByDescending(b => b.AddedAt).Take(looseLimit).ToList());
+    }
+
+    /// <summary>NOCASE do SQLite só ignora maiúsculas em ASCII ("Á" ≠ "á"); a comparação fica no .NET.</summary>
+    private static bool FolderNameTaken(SqliteConnection c, SqliteTransaction tx, string name, long exceptId)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT name FROM bookmark_folders WHERE id <> $id";
+        cmd.Parameters.AddWithValue("$id", exceptId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            if (string.Equals(r.GetString(0), name, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     private static string? FolderName(SqliteConnection c, SqliteTransaction tx, long id)
