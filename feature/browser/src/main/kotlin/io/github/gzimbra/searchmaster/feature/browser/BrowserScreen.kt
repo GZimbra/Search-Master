@@ -229,11 +229,13 @@ private fun BarArea(visible: Boolean, marks: BookmarksUi, onOpen: (String) -> Un
         exit = shrinkVertically(tweenMotion(Motion.FAST)) + fadeOut(tweenMotion(Motion.FAST))
     ) {
         BookmarksBar(
+            folders = marks.folders,
             items = marks.items,
             currentBookmarked = marks.bookmarked,
             canBookmark = marks.canBookmark,
             onToggleCurrent = marks.toggle,
-            onOpen = onOpen
+            onOpen = onOpen,
+            actions = marks.actions
         )
     }
 }
@@ -242,8 +244,10 @@ private fun BarArea(visible: Boolean, marks: BookmarksUi, onOpen: (String) -> Un
 private class BookmarksUi(
     val showBar: Boolean,
     val items: List<BarBookmark>,
+    val folders: List<BarFolder>,
     val bookmarked: Boolean,
     val canBookmark: Boolean,
+    val actions: BookmarkFolderActions,
     val toggle: () -> Unit
 )
 
@@ -252,12 +256,16 @@ private fun rememberBookmarks(source: BookmarksBarSource, state: EngineSessionSt
     val scope = rememberCoroutineScope()
     val showBar by source.visible.collectAsStateWithLifecycle()
     val items by source.items.collectAsStateWithLifecycle(emptyList())
+    val folders by source.folders.collectAsStateWithLifecycle(emptyList())
+    val actions = remember(source, scope) { BookmarkFolderActions(source, scope) }
     val url = state.url
     val bookmarked by remember(url) { source.isBookmarked(url) }.collectAsStateWithLifecycle(false)
     // Aba privada não deixa rastro: não favorita (a barra ainda abre os favoritos existentes).
     val canBookmark = !isPrivate && !UrlDisplay.isHome(url)
     val title = state.title
-    return BookmarksUi(showBar, items, bookmarked, canBookmark) { scope.launch { source.toggle(url, title) } }
+    return BookmarksUi(showBar, items, folders, bookmarked, canBookmark, actions) {
+        scope.launch { source.toggle(url, title) }
+    }
 }
 
 /**

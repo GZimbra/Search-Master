@@ -27,7 +27,9 @@ import kotlinx.coroutines.MainScope
  */
 class SearchMasterApplication : Application() {
     private val database by lazy { SearchMasterDatabase.create(this) }
-    val bookmarks by lazy { BookmarkRepository(database.bookmarks()) }
+    val bookmarks by lazy {
+        BookmarkRepository(database.bookmarks(), database.bookmarkFolders(), database.bookmarkFolderOps())
+    }
     val history by lazy { HistoryRepository(database.history()) }
     private val logins by lazy { LoginRepository(database.logins(), LoginCipher()) }
 
