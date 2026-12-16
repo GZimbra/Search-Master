@@ -531,6 +531,63 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             tab.AddBlocked();
             Services.AdBlocker.CountBlocked();
         };
+        _ = WatchServiceWorkersAsync(tab, core);
+    }
+
+    /// <summary>
+    /// Bug do WebView2 (WebView2Feedback #5764): com o filtro de WebResourceRequested acima, service workers
+    /// com static routing (Gmail: /mail/sw.js) travam em "starting" e a página carrega pela metade (sem ícones,
+    /// "Não conectado", loading eterno). Remover o filtro não resolve; parar o worker preso via CDP resolve.
+    /// </summary>
+    private static async Task WatchServiceWorkersAsync(BrowserTab tab, CoreWebView2 core)
+    {
+        var dog = new ServiceWorkerWatchdog();
+        var checking = false;
+        try
+        {
+            var receiver = core.GetDevToolsProtocolEventReceiver("ServiceWorker.workerVersionUpdated");
+            receiver.DevToolsProtocolEventReceived += (_, e) =>
+            {
+                dog.OnVersionsUpdated(e.ParameterObjectAsJson, DateTimeOffset.UtcNow);
+                if (dog.StartingCount == 0 || checking) return;
+                checking = true;
+                _ = CheckLaterAsync();
+            };
+            await core.CallDevToolsProtocolMethodAsync("ServiceWorker.enable", "{}");
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            AppServices.Log($"Vigia de service worker indisponível: {e.Message}");
+        }
+
+        // Eventos e continuações rodam na thread de UI: sem concorrência no watchdog.
+        async Task CheckLaterAsync()
+        {
+            try
+            {
+                while (dog.StartingCount > 0)
+                {
+                    await Task.Delay(dog.Threshold + TimeSpan.FromMilliseconds(250));
+                    if (!ReferenceEquals(tab.Core, core)) return; // aba fechada ou WebView descartado
+                    foreach (var id in dog.TakeStuck(DateTimeOffset.UtcNow))
+                    {
+                        AppServices.Log($"Service worker {id} preso em starting (WebView2 #5764): parando para destravar a página.");
+                        try
+                        {
+                            await core.CallDevToolsProtocolMethodAsync("ServiceWorker.stopWorker", JsonSerializer.Serialize(new { versionId = id }));
+                        }
+                        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException or ArgumentException)
+                        {
+                            AppServices.Log($"stopWorker falhou: {e.Message}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                checking = false;
+            }
+        }
     }
 
     private static readonly HashSet<string> BrowserSchemes = new(StringComparer.OrdinalIgnoreCase)
