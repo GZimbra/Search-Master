@@ -50,6 +50,8 @@ jobs:
         run: |
           $out = Join-Path $PWD 'selftest'
           $p = Start-Process -FilePath 'publish/win-x64/SearchMaster.exe' -ArgumentList '--selftest', "`"$out`"" -PassThru
+          # Sem tocar no Handle antes de sair, o PowerShell perde o ExitCode e um crash passa como sucesso (0).
+          $null = $p.Handle
           if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Error 'Self-test passou de 5 min'; exit 1 }
           Get-Content "$out/selftest.log" -ErrorAction SilentlyContinue
           Get-ChildItem $env:TEMP -Filter 'SearchMaster-selftest-*' -Directory | ForEach-Object { Get-Content "$($_.FullName)/searchmaster.log" -ErrorAction SilentlyContinue }

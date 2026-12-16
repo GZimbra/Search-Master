@@ -473,33 +473,44 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         core.NewWindowRequested += async (_, e) =>
         {
             var deferral = e.GetDeferral();
+            BrowserTab? child = null;
+            // Nunca deixa o WebView2 abrir janela própria fora das abas; sem NewWindow o window.open devolve null.
+            e.Handled = true;
             try
             {
-                var child = NewTab(e.Uri, tab.IsPrivate, select: e.IsUserInitiated, opener: tab, popup: true);
+                child = NewTab(e.Uri, tab.IsPrivate, select: e.IsUserInitiated, opener: tab, popup: true);
                 child.IsLoading = true;
                 await EnsureWebViewAsync(child);
-                if (child.Core is not null)
+                // Popup de login fechado (ou aba de origem fechada) enquanto o WebView2 subia: não entrega
+                // um CoreWebView2 já descartado ao Chromium.
+                if (child.Core is null || !Tabs.Contains(child) || !Tabs.Contains(tab)) return;
+                // Bug do WebView2 (WebView2Feedback #4181): sem uma chamada CDP antes de NewWindow, o
+                // WebResourceRequested da aba nova perde as primeiras requisições e PDFs abertos em
+                // nova aba (target=_blank) podem ficar em branco.
+                try
                 {
-                    // Bug do WebView2 (WebView2Feedback #4181): sem uma chamada CDP antes de NewWindow, o
-                    // WebResourceRequested da aba nova perde as primeiras requisições e PDFs abertos em
-                    // nova aba (target=_blank) podem ficar em branco.
-                    try
-                    {
-                        await child.Core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
-                    }
-                    catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
-                    {
-                    }
-                    e.NewWindow = child.Core;
+                    await child.Core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
                 }
-                e.Handled = true;
+                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+                {
+                }
+                if (child.Core is null || !Tabs.Contains(child)) return;
+                e.NewWindow = child.Core;
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException or ObjectDisposedException)
+            {
+                // Sem aba nova o Chromium cancela o window.open; o site (Figma, Google) segue de pé.
+                AppServices.Log($"Popup não pôde virar aba ({e.Uri}): {ex}");
+                if (child is not null && Tabs.Contains(child)) CloseTab(child);
             }
             finally
             {
                 deferral.Complete();
             }
         };
-        core.WindowCloseRequested += (_, _) => CloseTab(tab);
+        // window.close() de popup de login (Google, Microsoft, Apple) chega aqui de dentro do próprio
+        // WebView2. Descartar o controle dentro do callback dele derruba o processo: fecha no próximo ciclo.
+        core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(() => CloseTab(tab));
         core.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(core.ContainsFullScreenElement);
         core.ProcessFailed += (_, e) =>
         {
