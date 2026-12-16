@@ -1,0 +1,45 @@
+package io.github.gzimbra.searchmaster.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/** [folder] = caminho de pastas unido por [BookmarkRepository.FOLDER_SEPARATOR]; vazio = raiz. */
+@Entity(tableName = "bookmarks", indices = [Index(value = ["folder", "url"], unique = true)])
+data class BookmarkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val url: String,
+    val folder: String,
+    @ColumnInfo(name = "added_at") val addedAt: Long
+)
+
+@Entity(
+    tableName = "history",
+    indices = [Index(value = ["url", "visited_at"], unique = true), Index("visited_at")]
+)
+data class VisitEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val url: String,
+    val title: String,
+    @ColumnInfo(name = "visited_at") val visitedAt: Long
+)
+
+/**
+ * Senha cifrada com AES-256-GCM; a chave vive no Android Keystore e nunca sai do hardware
+ * (TEE/StrongBox). [host] separado de [origin] para a busca por domínio usar índice.
+ */
+@Entity(tableName = "logins", indices = [Index(value = ["origin", "username"], unique = true), Index("host")])
+class LoginEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val origin: String,
+    val host: String,
+    val username: String,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val iv: ByteArray,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val ciphertext: ByteArray,
+    @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
+/** Projeção sem a senha, para listar na UI. */
+data class LoginSummary(val id: Long, val origin: String, val username: String)

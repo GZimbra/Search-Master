@@ -1,0 +1,36 @@
+version: 2
+
+registries:
+  mozilla:
+    type: maven-repository
+    url: https://maven.mozilla.org/maven2/
+
+updates:
+  # Checagem diária porque o GeckoView sai a cada 2 semanas: atraso = CVEs abertas no navegador.
+  # O GeckoView tem grupo próprio, então vira um PR isolado e o CI roda a fumaça em emulador.
+  - package-ecosystem: gradle
+    directory: /
+    registries: [mozilla]
+    schedule:
+      interval: daily
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    groups:
+      geckoview:
+        patterns: ["org.mozilla.geckoview:*"]
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin-toolchain:
+        patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*", "com.google.devtools.ksp*"]
+      build-tooling:
+        patterns: ["com.android.tools.build*", "dev.detekt*", "com.diffplug.spotless*", "com.pinterest*"]
+    labels: [dependencies]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

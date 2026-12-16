@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neon_void">#FF000000</color>
+    <!-- Fundo escuro desde o primeiro frame: sem flash cinza/branco antes do Compose desenhar. -->
+    <style name="Theme.SearchMaster" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/neon_void</item>
+        <item name="android:colorBackground">@color/neon_void</item>
+    </style>
+</resources>
