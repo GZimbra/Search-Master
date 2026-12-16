@@ -42,7 +42,14 @@ public partial class TabsView : UserControl
             for (var i = 0; i < Cards.Items.Count; i++)
             {
                 if (Cards.ItemContainerGenerator.ContainerFromIndex(i) is not ContentPresenter cp || VisualTreeHelper.GetChildrenCount(cp) == 0) continue;
-                if (VisualTreeHelper.GetChild(cp, 0) is not Border card || card.RenderTransform is not ScaleTransform scale) continue;
+                if (VisualTreeHelper.GetChild(cp, 0) is not Border card) continue;
+                // A ScaleTransform declarada no DataTemplate é compartilhada e congelada: animar ela lançava
+                // "object is sealed or frozen". Cada card ganha a sua.
+                if (card.RenderTransform is not ScaleTransform { IsFrozen: false } scale)
+                {
+                    scale = new ScaleTransform();
+                    card.RenderTransform = scale;
+                }
                 var delay = TimeSpan.FromMilliseconds(Math.Min(i, 12) * 25 * k);
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(220 * k)) { BeginTime = delay, EasingFunction = ease });
