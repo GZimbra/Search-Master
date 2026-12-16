@@ -13,6 +13,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandled;
 
         var (urls, selfTestDir) = ParseArgs(e.Args);
+        SelfTestMode = selfTestDir is not null;
 
         if (selfTestDir is null)
         {
@@ -106,10 +107,16 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    /// <summary>Exceções que chegaram ao handler global (o self-test falha se houver alguma).</summary>
+    internal static int UnhandledCount;
+
+    private static bool SelfTestMode;
+
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        Interlocked.Increment(ref UnhandledCount);
         AppServices.Log("Exceção não tratada: " + e.Exception);
-        MessageBox.Show(e.Exception.Message, "Search Master — erro", MessageBoxButton.OK, MessageBoxImage.Error);
+        if (!SelfTestMode) MessageBox.Show(e.Exception.Message, "Search Master — erro", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }

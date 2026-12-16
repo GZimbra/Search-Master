@@ -142,6 +142,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             ThemeManager.Apply(new Core.Theming.ThemeSettings());
 
             var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
+            Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }
         catch (Exception e)
