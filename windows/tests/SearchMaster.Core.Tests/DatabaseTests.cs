@@ -51,6 +51,49 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Bar_folders_create_move_rename_delete()
+    {
+        var db = new BrowserDatabase(_path, new XorProtector());
+        db.ToggleBookmark("https://a.com", "A");
+        db.ToggleBookmark("https://b.com", "B");
+        var work = db.CreateBookmarkFolder("  Trabalho   diário ");
+        Assert.Equal("Trabalho diário", work.Name);
+        Assert.Throws<ArgumentException>(() => db.CreateBookmarkFolder("trabalho DIÁRIO"));
+        Assert.Throws<ArgumentException>(() => db.CreateBookmarkFolder("   "));
+        var empty = db.CreateBookmarkFolder("Vazia");
+
+        var a = db.Bookmarks().Single(b => b.Url == "https://a.com");
+        db.MoveBookmark(a.Id, work.Id);
+        var bar = db.BookmarkBarContents();
+        Assert.Equal(["Trabalho diário", "Vazia"], bar.Folders.Select(f => f.Folder.Name));
+        Assert.Equal("https://a.com", bar.Folders[0].Items.Single().Url);
+        Assert.Empty(bar.Folders[1].Items);
+        Assert.Equal("https://b.com", bar.Loose.Single().Url);
+
+        db.RenameBookmarkFolder(work.Id, "Job");
+        Assert.Throws<ArgumentException>(() => db.RenameBookmarkFolder(work.Id, "vazia"));
+        db.RenameBookmarkFolder(work.Id, "JOB");
+        Assert.Equal("JOB", db.Bookmarks().Single(b => b.Url == "https://a.com").Folder);
+
+        // Mesma URL já no destino: a cópia de origem some, sem violar o índice único.
+        db.Import(ImportBatch.Of(bookmarks: [new ImportedBookmark("B2", "https://b.com", ["JOB"], null)]));
+        var loose = db.Bookmarks().Single(b => b.Url == "https://b.com" && b.Folder == "");
+        db.MoveBookmark(loose.Id, work.Id);
+        Assert.Single(db.Bookmarks(), b => b.Url == "https://b.com");
+        Assert.Equal(2, db.BookmarkBarContents().Folders[0].Items.Count);
+
+        db.DeleteBookmarkFolder(work.Id, keepBookmarks: true);
+        bar = db.BookmarkBarContents();
+        Assert.Equal(["Vazia"], bar.Folders.Select(f => f.Folder.Name));
+        Assert.Equal(2, bar.Loose.Count);
+
+        db.MoveBookmark(bar.Loose[0].Id, empty.Id);
+        db.DeleteBookmarkFolder(empty.Id, keepBookmarks: false);
+        Assert.Single(db.Bookmarks());
+        Assert.Empty(db.BookmarkFolders());
+    }
+
+    [Fact]
     public void Settings_roundtrip()
     {
         var store = new SettingsStore(_path + ".json");

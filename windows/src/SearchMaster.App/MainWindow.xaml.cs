@@ -36,9 +36,15 @@ public sealed class SuggestionVm : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-public sealed record BookmarkBarItem(long Id, string Title, string Url)
+public sealed record BookmarkBarItem(long Id, string Title, string Url, long? FolderId)
 {
     public string Monogram => UrlDisplay.Monogram(Url);
+}
+
+/// <summary>Pasta na barra de favoritos: abre um menu com os favoritos dela.</summary>
+public sealed record BookmarkBarFolder(long Id, string Name, IReadOnlyList<BookmarkBarItem> Items)
+{
+    public string Tooltip => Items.Count == 1 ? $"{Name} (1 favorito)" : $"{Name} ({Items.Count} favoritos)";
 }
 
 public partial class MainWindow : Window, INotifyPropertyChanged
@@ -1170,60 +1176,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         BookmarksBar.Visibility = Services.Settings.ShowBookmarksBar ? Visibility.Visible : Visibility.Collapsed;
         RefreshBookmarksBar();
-    }
-
-    /// <summary>Recarrega os itens (depois de adicionar/remover/importar favoritos). Leitura do SQLite fora da UI.</summary>
-    public void RefreshBookmarksBar()
-    {
-        if (!Services.Settings.ShowBookmarksBar) return;
-        _ = Task.Run(() => Services.Database.Bookmarks()).ContinueWith(t =>
-        {
-            if (t.IsFaulted) return;
-            // Adicionados pela estrela primeiro (mais recentes antes); pastas importadas depois.
-            var items = t.Result.OrderBy(b => b.Folder.Length == 0 ? 0 : 1).ThenByDescending(b => b.AddedAt).Take(60)
-                .Select(b => new BookmarkBarItem(b.Id, b.Title.Length > 0 ? b.Title : UrlDisplay.Host(b.Url), b.Url)).ToList();
-            BookmarksItems.ItemsSource = items;
-            BookmarksEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        }, TaskScheduler.FromCurrentSynchronizationContext());
-    }
-
-    private void BookmarkBar_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is not BookmarkBarItem b) return;
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) NewTab(b.Url, select: false, opener: SelectedTab);
-        else OpenUrl(b.Url);
-    }
-
-    private void BookmarkBar_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton != MouseButton.Middle || (sender as FrameworkElement)?.Tag is not BookmarkBarItem b) return;
-        NewTab(b.Url, select: false, opener: SelectedTab);
-        e.Handled = true;
-    }
-
-    private void BookmarkBar_ContextMenuOpening(object sender, ContextMenuEventArgs e)
-    {
-        if (sender is not Button { Tag: BookmarkBarItem b, ContextMenu: { } menu }) return;
-        menu.Items.Clear();
-        void Add(string text, Action action)
-        {
-            var mi = new MenuItem { Header = text };
-            mi.Click += (_, _) => action();
-            menu.Items.Add(mi);
-        }
-        Add("Abrir", () => OpenUrl(b.Url));
-        Add("Abrir em nova aba", () => NewTab(b.Url, opener: SelectedTab));
-        Add("Abrir em aba privada", () => NewTab(b.Url, isPrivate: true));
-        menu.Items.Add(new Separator());
-        Add("Copiar endereço", () => Clipboard.SetText(b.Url));
-        Add("Remover dos favoritos", () =>
-        {
-            Services.Database.DeleteBookmark(b.Id);
-            RefreshBookmarksBar();
-            UpdateStar();
-        });
-        menu.Items.Add(new Separator());
-        Add("Ocultar barra de favoritos", ToggleBookmarksBar);
     }
 
     private void BookmarksBar_MouseWheel(object sender, MouseWheelEventArgs e)

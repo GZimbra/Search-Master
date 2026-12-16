@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:SearchMaster.App.Views"
         xmlns:controls="clr-namespace:SearchMaster.App.Controls"
+        xmlns:app="clr-namespace:SearchMaster.App"
         Title="Search Master" Width="1280" Height="820" MinWidth="720" MinHeight="480"
         Background="{DynamicResource Void}" Foreground="{DynamicResource TextHigh}"
         FontFamily="{StaticResource UiFont}" WindowStartupLocation="CenterScreen"
@@ -70,7 +71,7 @@
         </DataTemplate>
 
         <!-- Item da barra de favoritos. -->
-        <DataTemplate x:Key="BookmarkBarItem">
+        <DataTemplate DataType="{x:Type app:BookmarkBarItem}">
             <Button Style="{StaticResource BarButton}" Tag="{Binding}" ToolTip="{Binding Url}" Click="BookmarkBar_Click"
                     PreviewMouseUp="BookmarkBar_MouseUp" ContextMenuOpening="BookmarkBar_ContextMenuOpening">
                 <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
@@ -81,6 +82,19 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                     <TextBlock Text="{Binding Title}" Margin="7,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <!-- Pasta da barra de favoritos: clique abre a lista, clique direito gerencia. -->
+        <DataTemplate DataType="{x:Type app:BookmarkBarFolder}">
+            <Button Style="{StaticResource BarButton}" Tag="{Binding}" ToolTip="{Binding Tooltip}" Click="BookmarkFolder_Click"
+                    ContextMenuOpening="BookmarkFolder_ContextMenuOpening">
+                <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource Red}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" Margin="7,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" Margin="6,1,0,0" Foreground="{DynamicResource TextLow}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -214,16 +228,17 @@
 
         <!-- Barra de favoritos (Ctrl+Shift+B). -->
         <Border Grid.Row="2" x:Name="BookmarksBar" Background="{DynamicResource Deep}" BorderBrush="{DynamicResource GlassStrokeFaint}" BorderThickness="0,1,0,0"
-                Padding="10,3" Visibility="Collapsed">
-            <Grid>
+                Padding="10,3" Visibility="Collapsed" ContextMenuOpening="BookmarksBar_ContextMenuOpening">
+            <Border.ContextMenu><ContextMenu /></Border.ContextMenu>
+            <Grid Background="Transparent">
                 <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="BookmarksBar_MouseWheel" x:Name="BookmarksScroll">
-                    <ItemsControl x:Name="BookmarksItems" ItemTemplate="{StaticResource BookmarkBarItem}" Focusable="False">
+                    <ItemsControl x:Name="BookmarksItems" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </ScrollViewer>
-                <TextBlock x:Name="BookmarksEmpty" Text="Seus favoritos aparecem aqui. Clique na estrela (Ctrl+D) para adicionar o site atual." FontSize="12"
+                <TextBlock x:Name="BookmarksEmpty" Text="Seus favoritos aparecem aqui. Clique na estrela (Ctrl+D) para adicionar o site atual ou com o botão direito para criar uma pasta." FontSize="12"
                            Foreground="{DynamicResource TextLow}" VerticalAlignment="Center" Margin="6,5" Visibility="Collapsed" />
             </Grid>
         </Border>
