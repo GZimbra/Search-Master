@@ -170,10 +170,6 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Shot("18-atalhos");
             w.Home.ResetLinks();
 
-<<<<<<< HEAD
-            // Login com popup (Google no Figma): window.open, o popup fecha a si mesmo, o opener fecha o popup.
-            await PopupLoginAsync();
-=======
             // Pastas na barra de favoritos: criar, mover favorito, abrir a lista.
             w.ShowOverlay(Overlay.None);
             if (!w.Services.Settings.ShowBookmarksBar) w.ToggleBookmarksBar();
@@ -197,7 +193,9 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             }
             db.RenameBookmarkFolder(folder.Id, "Projetos");
             Check(db.BookmarkFolders().Any(f => f.Name == "Projetos") && db.Bookmarks().Count(b => b.Folder == "Projetos") == 2, "renomear pasta leva os favoritos");
->>>>>>> origin/windows
+
+            // Login com popup (Google no Figma): window.open, o popup fecha a si mesmo, o opener fecha o popup.
+            await PopupLoginAsync();
 
             Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
@@ -247,7 +245,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         w.Navigate("https://www.figma.com/login");
         await WaitLoaded(30000);
         await Wait(5000);
-        Shot("19-figma-login");
+        Shot("20-figma-login");
         var figma = w.SelectedTab!;
         var before = w.Tabs.Count;
         var clicked = figma.Core is { } fc
@@ -255,7 +253,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             : "sem WebView";
         Note($"figma: clicou em {clicked}");
         await Wait(8000);
-        Shot("20-figma-popup-google");
+        Shot("21-figma-popup-google");
         var popup = w.Tabs.FirstOrDefault(t => t.OpenerId == figma.Id && t.Core is not null);
         Note($"figma: {w.Tabs.Count} abas, popup = {popup?.Url ?? "nenhum"}");
         if (popup?.Core is { } pc)
@@ -270,7 +268,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         await figma.Core!.ExecuteScriptAsync("window.__p = window.open('https://accounts.google.com/', 'login', 'width=480,height=640'); 1");
         await Wait(6000);
         Check(w.Tabs.Count == before + 1, $"window.open com tamanho abriu aba ({w.Tabs.Count})");
-        Shot("21-popup-sintetico");
+        Shot("22-popup-sintetico");
         try { await figma.Core!.ExecuteScriptAsync("window.__p && window.__p.close(); 1"); } catch (Exception e) { Note("opener.close: " + e.Message); }
         await Wait(3000);
         Check(w.Tabs.Count == before, $"opener fechou o popup ({w.Tabs.Count})");
