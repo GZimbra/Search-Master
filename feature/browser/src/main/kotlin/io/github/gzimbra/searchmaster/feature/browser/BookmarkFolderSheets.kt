@@ -1,7 +1,6 @@
 package io.github.gzimbra.searchmaster.feature.browser
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +58,6 @@ internal sealed interface BarSheet {
     data class Bookmark(val mark: BarBookmark) : BarSheet
     data class NewFolder(val moveBookmarkId: Long?) : BarSheet
     data class Rename(val folder: BarFolder) : BarSheet
-    data class Delete(val folder: BarFolder) : BarSheet
 }
 
 /** Operações de pasta rodando no escopo da tela; o resultado (erro ou null) volta na main. */
@@ -73,8 +71,9 @@ internal class BookmarkFolderActions(private val source: BookmarksBarSource, pri
         scope.launch { onResult(source.renameFolder(id, name)) }
     }
 
-    fun delete(id: Long, keepBookmarks: Boolean) {
-        scope.launch { source.deleteFolder(id, keepBookmarks) }
+    /** Os favoritos da pasta voltam soltos para a barra; nada é apagado. */
+    fun delete(id: Long) {
+        scope.launch { source.deleteFolder(id, keepBookmarks = true) }
     }
 
     fun move(bookmarkId: Long, folderId: Long?) {
@@ -104,7 +103,7 @@ internal fun BarSheets(
             if (folder == null) {
                 LaunchedEffect(Unit) { close() }
             } else {
-                FolderSheet(folder, onOpen = { url ->
+                FolderSheet(folder, onDelete = { actions.delete(folder.id) }, onOpen = { url ->
                     close()
                     onOpen(url)
                 }, show = show)
@@ -125,11 +124,6 @@ internal fun BarSheets(
                 }
             }
         }
-
-        is BarSheet.Delete -> DeleteFolderDialog(sheet.folder, onDismiss = close) { keep ->
-            actions.delete(sheet.folder.id, keep)
-            close()
-        }
     }
 }
 
@@ -147,7 +141,7 @@ private fun BarBottomSheet(onDismiss: () -> Unit, content: @Composable () -> Uni
 }
 
 @Composable
-private fun FolderSheet(folder: BarFolder, onOpen: (String) -> Unit, show: (BarSheet?) -> Unit) {
+private fun FolderSheet(folder: BarFolder, onDelete: () -> Unit, onOpen: (String) -> Unit, show: (BarSheet?) -> Unit) {
     BarBottomSheet(onDismiss = { show(null) }) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp)) {
             Icon(NeonIcons.Folder, null, tint = NeonPalette.Red, modifier = Modifier.size(22.dp))
@@ -161,7 +155,10 @@ private fun FolderSheet(folder: BarFolder, onOpen: (String) -> Unit, show: (BarS
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = { show(BarSheet.Rename(folder)) }) { Text("Renomear", color = NeonPalette.TextHigh) }
-            TextButton(onClick = { show(BarSheet.Delete(folder)) }) { Text("Excluir", color = NeonPalette.Red) }
+            TextButton(onClick = {
+                onDelete()
+                show(null)
+            }) { Text("Excluir", color = NeonPalette.Red) }
         }
         if (folder.items.isEmpty()) {
             Text(
@@ -344,39 +341,6 @@ private fun FolderNameDialog(
                 ),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus)
             )
-        }
-    )
-}
-
-@Composable
-private fun DeleteFolderDialog(folder: BarFolder, onDismiss: () -> Unit, onDelete: (keepBookmarks: Boolean) -> Unit) {
-    val count = folder.items.size
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = NeonPalette.Panel,
-        title = { Text("Excluir \"${folder.name}\"?", color = NeonPalette.TextHigh) },
-        text = {
-            Text(
-                when (count) {
-                    0 -> "A pasta está vazia."
-                    1 -> "Ela tem 1 favorito. Ele pode voltar para a barra ou ser apagado junto."
-                    else -> "Ela tem $count favoritos. Eles podem voltar para a barra ou ser apagados junto."
-                },
-                color = NeonPalette.TextMid
-            )
-        },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (count > 0) {
-                    TextButton(onClick = { onDelete(true) }) {
-                        Text("Excluir e manter favoritos", color = NeonPalette.TextHigh)
-                    }
-                }
-                TextButton(onClick = { onDelete(false) }) {
-                    Text(if (count > 0) "Excluir pasta e favoritos" else "Excluir", color = NeonPalette.Red)
-                }
-                TextButton(onClick = onDismiss) { Text("Cancelar", color = NeonPalette.TextMid) }
-            }
         }
     )
 }
