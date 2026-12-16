@@ -11,6 +11,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
+        // Exceções fora da thread de UI derrubam o processo sem passar pelo Dispatcher: ao menos ficam no log.
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => AppServices.Log("Exceção fatal: " + a.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, a) =>
+        {
+            AppServices.Log("Task não observada: " + a.Exception);
+            a.SetObserved();
+        };
 
         var (urls, selfTestDir) = ParseArgs(e.Args);
         SelfTestMode = selfTestDir is not null;

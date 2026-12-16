@@ -128,6 +128,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Loaded += OnLoaded;
         Closing += OnClosing;
+        SourceInitialized += (_, _) => System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(WatchSysClose);
         StateChanged += (_, _) =>
         {
             if (WindowState != WindowState.Minimized) _stateBeforeMinimize = WindowState;
@@ -159,6 +160,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        // window.close() num popup de login (Google no Figma) faz o WebView2 mandar WM_CLOSE para a
+        // janela principal antes de WindowCloseRequested: sem isto o navegador inteiro fechava.
+        // Só o usuário (botão X, Alt+F4, barra de tarefas) fecha a janela enquanto houver popup aberto.
+        var userClose = _userClose;
+        _userClose = false;
+        if (!userClose && Tabs.Any(t => t.OpenerId != 0 && t.Core is not null))
+        {
+            AppServices.Log("Fechamento da janela vindo de popup ignorado");
+            e.Cancel = true;
+            return;
+        }
         var s = Services.Settings;
         s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome && IsRestorable(t.Url)).Select(t => t.Url).ToList();
         s.WindowMaximized = WindowState == WindowState.Maximized;
@@ -479,33 +491,44 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         core.NewWindowRequested += async (_, e) =>
         {
             var deferral = e.GetDeferral();
+            BrowserTab? child = null;
+            // Nunca deixa o WebView2 abrir janela própria fora das abas; sem NewWindow o window.open devolve null.
+            e.Handled = true;
             try
             {
-                var child = NewTab(e.Uri, tab.IsPrivate, select: e.IsUserInitiated, opener: tab, popup: true);
+                child = NewTab(e.Uri, tab.IsPrivate, select: e.IsUserInitiated, opener: tab, popup: true);
                 child.IsLoading = true;
                 await EnsureWebViewAsync(child);
-                if (child.Core is not null)
+                // Popup de login fechado (ou aba de origem fechada) enquanto o WebView2 subia: não entrega
+                // um CoreWebView2 já descartado ao Chromium.
+                if (child.Core is null || !Tabs.Contains(child) || !Tabs.Contains(tab)) return;
+                // Bug do WebView2 (WebView2Feedback #4181): sem uma chamada CDP antes de NewWindow, o
+                // WebResourceRequested da aba nova perde as primeiras requisições e PDFs abertos em
+                // nova aba (target=_blank) podem ficar em branco.
+                try
                 {
-                    // Bug do WebView2 (WebView2Feedback #4181): sem uma chamada CDP antes de NewWindow, o
-                    // WebResourceRequested da aba nova perde as primeiras requisições e PDFs abertos em
-                    // nova aba (target=_blank) podem ficar em branco.
-                    try
-                    {
-                        await child.Core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
-                    }
-                    catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
-                    {
-                    }
-                    e.NewWindow = child.Core;
+                    await child.Core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
                 }
-                e.Handled = true;
+                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+                {
+                }
+                if (child.Core is null || !Tabs.Contains(child)) return;
+                e.NewWindow = child.Core;
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException or ObjectDisposedException)
+            {
+                // Sem aba nova o Chromium cancela o window.open; o site (Figma, Google) segue de pé.
+                AppServices.Log($"Popup não pôde virar aba ({e.Uri}): {ex}");
+                if (child is not null && Tabs.Contains(child)) CloseTab(child);
             }
             finally
             {
                 deferral.Complete();
             }
         };
-        core.WindowCloseRequested += (_, _) => CloseTab(tab);
+        // window.close() de popup de login (Google, Microsoft, Apple) chega aqui de dentro do próprio
+        // WebView2. Descartar o controle dentro do callback dele derruba o processo: fecha no próximo ciclo.
+        core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(() => CloseTab(tab));
         core.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(core.ContainsFullScreenElement);
         core.ProcessFailed += (_, e) =>
         {
@@ -1061,7 +1084,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Maximize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        _userClose = true;
+        Close();
+    }
+
+    /// <summary>Fechamento pedido pelo usuário (X, Alt+F4, barra de tarefas); ver OnClosing.</summary>
+    private bool _userClose;
+
+    private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
+
+    private IntPtr WatchSysClose(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScClose) _userClose = true;
+        return IntPtr.Zero;
+    }
     private void NewTab_Click(object sender, RoutedEventArgs e) { ShowOverlay(Overlay.None); NewTab(); }
     private void Back_Click(object sender, RoutedEventArgs e) => SelectedTab?.Core?.GoBack();
     private void Forward_Click(object sender, RoutedEventArgs e) => SelectedTab?.Core?.GoForward();
