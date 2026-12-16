@@ -14,6 +14,7 @@ import io.github.gzimbra.searchmaster.designsystem.ThemeStore
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.gecko.GeckoBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.GoogleSuggestions
+import io.github.gzimbra.searchmaster.feature.browser.QuickLinksStore
 import io.github.gzimbra.searchmaster.feature.settings.SettingsDeps
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import java.util.Locale
@@ -55,6 +56,8 @@ class SearchMasterApplication : Application() {
 
     /** Tema do usuário; carregado antes da primeira tela (MainActivity). */
     val theme by lazy { ThemeStore(this) }
+
+    val quickLinks by lazy { QuickLinksStore(this) }
 
     val bookmarksBar by lazy { bookmarksBarSource(bookmarks, prefs) }
 

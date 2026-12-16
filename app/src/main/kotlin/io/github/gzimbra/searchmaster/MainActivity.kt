@@ -233,7 +233,8 @@ private fun AppContent(
         onOpenLibrary = { overlay = Overlay.Library },
         onOpenFile = actions.onOpenFile,
         suggestionSource = app.suggestions,
-        bookmarksBar = app.bookmarksBar
+        bookmarksBar = app.bookmarksBar,
+        quickLinks = app.quickLinks
     )
     TabsOverlay(visible = overlay == Overlay.Tabs, tabManager = tabManager, onDismiss = dismiss)
     SlideOverlay(visible = overlay == Overlay.Settings) {

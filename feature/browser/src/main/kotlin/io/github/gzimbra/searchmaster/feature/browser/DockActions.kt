@@ -13,5 +13,7 @@ internal class DockActions(
     /** null = página atual não pode ser favoritada (página inicial). */
     val onToggleBookmark: (() -> Unit)?,
     val bookmarked: Boolean,
+    /** null = página inicial ou já está nos atalhos. */
+    val onAddToHome: (() -> Unit)?,
     val onSettings: () -> Unit
 )

@@ -137,6 +137,12 @@ private fun DockMenu(actions: DockActions) {
                     toggle()
                 }
             }
+            actions.onAddToHome?.let { add ->
+                MenuItem("Adicionar à página inicial", NeonIcons.Home) {
+                    open = false
+                    add()
+                }
+            }
             MenuItem("Abrir arquivo (PDF, HTML…)", NeonIcons.Document) {
                 open = false
                 actions.onOpenFile()

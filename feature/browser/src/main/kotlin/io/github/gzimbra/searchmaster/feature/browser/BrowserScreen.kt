@@ -51,6 +51,7 @@ fun BrowserScreen(
     onOpenFile: () -> Unit,
     suggestionSource: SuggestionSource,
     bookmarksBar: BookmarksBarSource,
+    quickLinks: QuickLinksStore,
     modifier: Modifier = Modifier
 ) {
     val engine = LocalBrowserEngine.current
@@ -94,7 +95,7 @@ fun BrowserScreen(
             engine.viewRenderer.Render(session, Modifier.fillMaxSize())
             // Por aba: trocar de aba não dispara o fade da página inicial de uma aba para a outra.
             key(tab.id) {
-                HomeOverlay(visible = UrlDisplay.isHome(state.url), isPrivate = tab.isPrivate, onOpen = navigate)
+                HomeOverlay(UrlDisplay.isHome(state.url), tab.isPrivate, quickLinks, onOpen = navigate)
             }
             // Sobre a página, sem ocupar altura: o conteúdo não pula ao começar/terminar o carregamento.
             SessionLoadProgress(session, Modifier.align(Alignment.TopCenter))
@@ -112,11 +113,26 @@ fun BrowserScreen(
             state = state,
             tabCount = tabs.tabs.size,
             actions = dockActions(
-                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenFile, onOpenSettings
+                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenFile, onOpenSettings,
+                onAddToHome = addToHome(quickLinks, state, tab.isPrivate)
             )
         )
     }
 }
+
+/** "Adicionar à página inicial": só para página web que ainda não é atalho. */
+@Composable
+private fun addToHome(store: QuickLinksStore, state: EngineSessionState, isPrivate: Boolean): (() -> Unit)? {
+    val links by store.links.collectAsStateWithLifecycle()
+    val url = state.url
+    val web = url.startsWith("https://") || url.startsWith("http://")
+    val blocked = links.size >= QuickLinksStore.MAX_LINKS || links.any { it.url == url }
+    if (isPrivate || !web || blocked) return null
+    val title = state.title
+    return { store.add(title.ifBlank { UrlDisplay.host(url) }.take(MAX_QUICK_LABEL), url) }
+}
+
+private const val MAX_QUICK_LABEL = 24
 
 @Suppress("LongParameterList")
 private fun dockActions(
@@ -128,7 +144,8 @@ private fun dockActions(
     onOpenTabs: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenFile: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onAddToHome: (() -> Unit)?
 ) = DockActions(
     onBack = session::goBack,
     onForward = session::goForward,
@@ -140,6 +157,7 @@ private fun dockActions(
     onOpenFile = onOpenFile,
     onToggleBookmark = marks.toggle.takeIf { marks.canBookmark },
     bookmarked = marks.bookmarked,
+    onAddToHome = onAddToHome,
     onSettings = onOpenSettings
 )
 
@@ -156,13 +174,13 @@ private fun DockArea(visible: Boolean, state: EngineSessionState, tabCount: Int,
 }
 
 @Composable
-private fun HomeOverlay(visible: Boolean, isPrivate: Boolean, onOpen: (String) -> Unit) {
+private fun HomeOverlay(visible: Boolean, isPrivate: Boolean, quickLinks: QuickLinksStore, onOpen: (String) -> Unit) {
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tweenMotion(Motion.SLOW)),
         exit = fadeOut(tweenMotion(Motion.MEDIUM))
     ) {
-        HomePage(onOpen = onOpen, isPrivate = isPrivate)
+        HomePage(onOpen = onOpen, isPrivate = isPrivate, quickLinks = quickLinks)
     }
 }
 
