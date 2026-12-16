@@ -4,6 +4,12 @@ using SearchMaster.Core.Importing;
 namespace SearchMaster.Core.Data;
 
 public sealed record Bookmark(long Id, string Title, string Url, string Folder, DateTimeOffset AddedAt);
+
+/// <summary>Pasta criada pelo usuário na barra de favoritos. Os favoritos dela têm <c>folder = Name</c>.</summary>
+public sealed record BookmarkFolder(long Id, string Name);
+
+/// <summary>Conteúdo da barra: pastas (com seus favoritos) primeiro, depois os favoritos soltos.</summary>
+public sealed record BookmarkBar(IReadOnlyList<(BookmarkFolder Folder, IReadOnlyList<Bookmark> Items)> Folders, IReadOnlyList<Bookmark> Loose);
 public sealed record HistoryEntry(long Id, string Title, string Url, DateTimeOffset LastVisit, int VisitCount);
 public sealed record SavedLogin(long Id, string Origin, string Username, string? Note);
 
@@ -27,7 +33,8 @@ public sealed record ImportSummary(int Bookmarks, int Visits, int Logins, int Sk
 /// </summary>
 public sealed class BrowserDatabase
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
+    public const int MaxFolderNameLength = 60;
     private readonly string _connectionString;
     private readonly ISecretProtector _protector;
 
@@ -53,7 +60,7 @@ public sealed class BrowserDatabase
         v.CommandText = "PRAGMA user_version;";
         var version = Convert.ToInt32(v.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
         if (version >= SchemaVersion) return;
-        Exec(c, """
+        if (version < 1) Exec(c, """
             CREATE TABLE IF NOT EXISTS bookmarks(
               id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL, folder TEXT NOT NULL DEFAULT '', added_at INTEGER NOT NULL);
             CREATE UNIQUE INDEX IF NOT EXISTS ix_bookmarks_url_folder ON bookmarks(url, folder);
@@ -64,6 +71,12 @@ public sealed class BrowserDatabase
               id INTEGER PRIMARY KEY, origin TEXT NOT NULL, username TEXT NOT NULL, password BLOB NOT NULL, note TEXT);
             CREATE UNIQUE INDEX IF NOT EXISTS ix_logins_origin_user ON logins(origin, username);
             PRAGMA user_version = 1;
+            """);
+        // v2: pastas da barra. Tabela própria para existir pasta vazia.
+        Exec(c, """
+            CREATE TABLE IF NOT EXISTS bookmark_folders(
+              id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at INTEGER NOT NULL);
+            PRAGMA user_version = 2;
             """);
     }
 
@@ -209,7 +222,154 @@ public sealed class BrowserDatabase
 
     public void DeleteBookmark(long id) => Delete("bookmarks", id);
 
-    public void ClearBookmarks() => ExecOnce("DELETE FROM bookmarks");
+    /// <summary>Apaga favoritos e pastas da barra.</summary>
+    public void ClearBookmarks() => ExecOnce("DELETE FROM bookmarks; DELETE FROM bookmark_folders;");
+
+    // ---------- Pastas da barra ----------
+
+    /// <summary>Normaliza o nome digitado. Null = inválido (vazio).</summary>
+    public static string? CleanFolderName(string? name)
+    {
+        var n = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (n.Length == 0) return null;
+        return n.Length > MaxFolderNameLength ? n[..MaxFolderNameLength].TrimEnd() : n;
+    }
+
+    public IReadOnlyList<BookmarkFolder> BookmarkFolders()
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT id, name FROM bookmark_folders ORDER BY created_at, id";
+        var list = new List<BookmarkFolder>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new BookmarkFolder(r.GetInt64(0), r.GetString(1)));
+        return list;
+    }
+
+    /// <summary>Cria a pasta. Lança <see cref="ArgumentException"/> se o nome for vazio ou já existir.</summary>
+    public BookmarkFolder CreateBookmarkFolder(string name)
+    {
+        var n = CleanFolderName(name) ?? throw new ArgumentException("Digite um nome para a pasta.", nameof(name));
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        if (FolderNameTaken(c, tx, n, exceptId: 0)) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(name));
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT OR IGNORE INTO bookmark_folders(name, created_at) VALUES($n, $a) RETURNING id";
+        cmd.Parameters.AddWithValue("$n", n);
+        cmd.Parameters.AddWithValue("$a", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        var id = cmd.ExecuteScalar();
+        if (id is null) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(name));
+        tx.Commit();
+        return new BookmarkFolder(Convert.ToInt64(id, System.Globalization.CultureInfo.InvariantCulture), n);
+    }
+
+    /// <summary>Renomeia e leva os favoritos junto. Lança <see cref="ArgumentException"/> se o nome for inválido ou já usado.</summary>
+    public void RenameBookmarkFolder(long id, string newName)
+    {
+        var n = CleanFolderName(newName) ?? throw new ArgumentException("Digite um nome para a pasta.", nameof(newName));
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        var old = FolderName(c, tx, id) ?? throw new KeyNotFoundException();
+        if (old == n) return;
+        if (FolderNameTaken(c, tx, n, id)) throw new ArgumentException($"Já existe uma pasta \"{n}\".", nameof(newName));
+        using (var up = c.CreateCommand())
+        {
+            up.Transaction = tx;
+            up.CommandText = "UPDATE bookmark_folders SET name = $n WHERE id = $id";
+            up.Parameters.AddWithValue("$n", n);
+            up.Parameters.AddWithValue("$id", id);
+            up.ExecuteNonQuery();
+        }
+        MoveFolderContents(c, tx, old, n);
+        tx.Commit();
+    }
+
+    /// <summary>Exclui a pasta. <paramref name="keepBookmarks"/>: favoritos voltam soltos para a barra; senão são apagados.</summary>
+    public void DeleteBookmarkFolder(long id, bool keepBookmarks)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        var name = FolderName(c, tx, id);
+        if (name is null) return;
+        if (keepBookmarks) MoveFolderContents(c, tx, name, "");
+        using (var del = c.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM bookmarks WHERE folder = $f; DELETE FROM bookmark_folders WHERE id = $id;";
+            del.Parameters.AddWithValue("$f", name);
+            del.Parameters.AddWithValue("$id", id);
+            del.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Move o favorito para a pasta (<paramref name="folderId"/> null = solto na barra). Se a URL já estiver lá, só some a cópia de origem.</summary>
+    public void MoveBookmark(long bookmarkId, long? folderId)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        var target = folderId is { } fid ? FolderName(c, tx, fid) ?? throw new KeyNotFoundException() : "";
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "UPDATE OR IGNORE bookmarks SET folder = $f WHERE id = $id; DELETE FROM bookmarks WHERE id = $id AND folder <> $f;";
+        cmd.Parameters.AddWithValue("$f", target);
+        cmd.Parameters.AddWithValue("$id", bookmarkId);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    /// <summary>
+    /// Monta a barra: pastas do usuário com seus favoritos e, depois, os favoritos fora dessas
+    /// pastas (adicionados pela estrela primeiro, mais recentes antes; importados depois).
+    /// </summary>
+    public BookmarkBar BookmarkBarContents(int looseLimit = 60)
+    {
+        var folders = BookmarkFolders();
+        var byName = folders.ToDictionary(f => f.Name, f => new List<Bookmark>(), StringComparer.Ordinal);
+        var loose = new List<Bookmark>();
+        foreach (var b in Bookmarks())
+        {
+            if (byName.TryGetValue(b.Folder, out var list)) list.Add(b);
+            else loose.Add(b);
+        }
+        return new BookmarkBar(
+            folders.Select(f => (f, (IReadOnlyList<Bookmark>)byName[f.Name].OrderBy(b => b.AddedAt).ToList())).ToList(),
+            loose.OrderBy(b => b.Folder.Length == 0 ? 0 : 1).ThenByDescending(b => b.AddedAt).Take(looseLimit).ToList());
+    }
+
+    /// <summary>NOCASE do SQLite só ignora maiúsculas em ASCII ("Á" ≠ "á"); a comparação fica no .NET.</summary>
+    private static bool FolderNameTaken(SqliteConnection c, SqliteTransaction tx, string name, long exceptId)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT name FROM bookmark_folders WHERE id <> $id";
+        cmd.Parameters.AddWithValue("$id", exceptId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            if (string.Equals(r.GetString(0), name, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static string? FolderName(SqliteConnection c, SqliteTransaction tx, long id)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT name FROM bookmark_folders WHERE id = $id";
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteScalar() as string;
+    }
+
+    /// <summary>Muda <c>folder</c> de <paramref name="from"/> para <paramref name="to"/>; duplicatas (mesma URL no destino) são descartadas.</summary>
+    private static void MoveFolderContents(SqliteConnection c, SqliteTransaction tx, string from, string to)
+    {
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "UPDATE OR IGNORE bookmarks SET folder = $to WHERE folder = $from; DELETE FROM bookmarks WHERE folder = $from AND $from <> $to;";
+        cmd.Parameters.AddWithValue("$from", from);
+        cmd.Parameters.AddWithValue("$to", to);
+        cmd.ExecuteNonQuery();
+    }
 
     // ---------- Senhas ----------
 

@@ -170,8 +170,34 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Shot("18-atalhos");
             w.Home.ResetLinks();
 
+<<<<<<< HEAD
             // Login com popup (Google no Figma): window.open, o popup fecha a si mesmo, o opener fecha o popup.
             await PopupLoginAsync();
+=======
+            // Pastas na barra de favoritos: criar, mover favorito, abrir a lista.
+            w.ShowOverlay(Overlay.None);
+            if (!w.Services.Settings.ShowBookmarksBar) w.ToggleBookmarksBar();
+            var db = w.Services.Database;
+            var folder = db.CreateBookmarkFolder("Trabalho");
+            db.CreateBookmarkFolder("Leitura");
+            db.ToggleBookmark("https://github.com/", "GitHub");
+            db.ToggleBookmark("https://learn.microsoft.com/", "Microsoft Learn");
+            foreach (var b in db.Bookmarks().Where(b => b.Url is "https://github.com/" or "https://learn.microsoft.com/"))
+                db.MoveBookmark(b.Id, folder.Id);
+            w.RefreshBookmarksBar();
+            await Wait(800);
+            var barFolder = w.BarFolderForTest("Trabalho");
+            Check(barFolder?.Items.Count == 2, $"pasta \"Trabalho\" na barra com 2 favoritos ({barFolder?.Items.Count})");
+            Check(w.BarFolderForTest("Leitura") is { Items.Count: 0 }, "pasta vazia aparece na barra");
+            if (barFolder is not null && w.BarFolderButtonForTest(barFolder) is { } anchor)
+            {
+                w.OpenFolderMenu(barFolder, anchor);
+                await Wait(600);
+                Shot("19-pasta-favoritos");
+            }
+            db.RenameBookmarkFolder(folder.Id, "Projetos");
+            Check(db.BookmarkFolders().Any(f => f.Name == "Projetos") && db.Bookmarks().Count(b => b.Folder == "Projetos") == 2, "renomear pasta leva os favoritos");
+>>>>>>> origin/windows
 
             Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
