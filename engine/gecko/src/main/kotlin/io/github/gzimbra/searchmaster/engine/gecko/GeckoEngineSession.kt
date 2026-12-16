@@ -106,17 +106,13 @@ internal class GeckoEngineSession(
         }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-            val host = host() ?: return null
-            if (closed) return null
+            val host = host()?.takeUnless { closed } ?: return null
             val child = GeckoEngineSession(runtime, isPrivate, context, this@GeckoEngineSession.host, false, uri)
             val accepted = runCatching { host.onNewWindow(this@GeckoEngineSession, child) }.getOrDefault(false)
-            if (!accepted) {
-                child.close()
-                return null
-            }
+            if (!accepted) child.close()
             // Popup de login (Google, Apple) fechado antes de o Gecko abrir a sessão: entrega null, não
             // uma sessão já fechada.
-            return GeckoResult.fromValue(child.geckoSession.value.takeUnless { child.closed })
+            return if (accepted && !child.closed) GeckoResult.fromValue(child.geckoSession.value) else null
         }
     }
 

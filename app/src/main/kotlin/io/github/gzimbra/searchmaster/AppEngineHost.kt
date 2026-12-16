@@ -66,9 +66,11 @@ class AppEngineHost(
                 toast("Nenhum app instalado abre este link")
             }
             false
-        } catch (e: RuntimeException) {
-            // SecurityException (activity não exportada), IllegalArgumentException etc.: a página
-            // não pode derrubar o navegador com um link malformado.
+        } catch (e: SecurityException) {
+            // Activity não exportada ou protegida por permissão: a página não derruba o navegador.
+            toast("Não foi possível abrir este link: ${e.javaClass.simpleName}")
+            false
+        } catch (e: IllegalArgumentException) {
             toast("Não foi possível abrir este link: ${e.javaClass.simpleName}")
             false
         }
