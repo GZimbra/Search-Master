@@ -1,0 +1,261 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using SearchMaster.App.Views;
+
+namespace SearchMaster.App.Services;
+
+/// <summary>
+/// Roteiro automático para o CI (<c>SearchMaster.exe --selftest &lt;pasta&gt;</c>): percorre as telas,
+/// tira screenshots da janela (inclusive popups e o conteúdo do WebView2) e grava selftest.log.
+/// Código de saída 0 = tudo ok; 1 = alguma verificação falhou.
+/// </summary>
+internal sealed class SelfTest(MainWindow w, string outDir)
+{
+    private readonly StringBuilder _log = new();
+    private int _failures;
+
+    public async Task RunAsync()
+    {
+        Directory.CreateDirectory(outDir);
+        try
+        {
+            w.Topmost = true;
+            w.Activate();
+            Check(w.Services.AdBlocker.Count > 0, $"lista de bloqueio carregada ({w.Services.AdBlocker.Count} domínios, {w.Services.AdBlocker.Source})");
+            await Wait(2500);
+            Shot("01-pagina-inicial");
+
+            w.FocusAddress();
+            await Wait(300);
+            w.AddressBox.Text = "wikipedia";
+            await Wait(3000);
+            Check(w.SuggestionPopup.IsOpen, "sugestões abertas ao digitar");
+            Shot("02-digitando-endereco");
+            w.CloseSuggestions();
+
+            w.Navigate("pt.wikipedia.org");
+            await WaitLoaded(20000);
+            await Wait(1500);
+            Check(w.SelectedTab?.Url.Contains("wikipedia.org", StringComparison.Ordinal) == true, $"navegou para a Wikipedia ({w.SelectedTab?.Url})");
+            Shot("03-wikipedia");
+
+            w.NewTab("https://g1.globo.com");
+            await WaitLoaded(30000);
+            await Wait(4000);
+            var blocked = w.SelectedTab?.Blocked ?? 0;
+            Check(blocked > 0, $"bloqueio de anúncios atuou no g1.globo.com ({blocked} requisições bloqueadas)");
+            Shot("04-site-com-bloqueio");
+
+            w.NewTab(isPrivate: true);
+            await Wait(800);
+            Shot("05-aba-privada");
+
+            await w.ShowTabsOverviewAsync();
+            await Wait(1200);
+            Check(w.Tabs.Count == 3, $"3 abas abertas ({w.Tabs.Count})");
+            Shot("06-abas");
+
+            w.ShowLibrary(LibrarySection.History);
+            await Wait(1200);
+            var history = w.Services.Database.History();
+            Check(history.Count >= 2, $"histórico gravado ({history.Count} entradas)");
+            Shot("07-historico");
+
+            w.ShowOverlay(Overlay.Settings);
+            await Wait(1500);
+            Shot("08-configuracoes");
+
+            w.ShowOverlay(Overlay.None);
+            w.SelectTab(w.Tabs[0]);
+            await Wait(800);
+            Shot("09-volta-wikipedia");
+
+            // Barra de favoritos: a estrela adiciona e a barra mostra.
+            w.ToggleBookmarkForTest();
+            await Wait(800);
+            Check(w.BookmarksBar.Visibility == Visibility.Visible && w.BookmarksItems.Items.Count > 0, $"barra de favoritos mostra o favorito ({w.BookmarksItems.Items.Count} itens)");
+            Shot("10-barra-favoritos");
+
+            // Arquivos locais: PDF e HTML gerados aqui, abertos como o Explorer abriria (caminho do Windows).
+            var files = Path.Combine(outDir, "arquivos");
+            Directory.CreateDirectory(files);
+            var pdf = Path.Combine(files, "teste search master.pdf");
+            await File.WriteAllBytesAsync(pdf, MinimalPdf("Search Master abriu este PDF"));
+            var html = Path.Combine(files, "pagina.html");
+            await File.WriteAllTextAsync(html, "<!doctype html><meta charset=utf-8><title>Página local</title><body style='background:#111;color:#fff;font:32px Segoe UI'><h1>HTML local aberto</h1>");
+
+            w.OpenLocalFiles([pdf]);
+            await WaitLoaded(20000);
+            await Wait(2500);
+            var pdfTab = w.SelectedTab;
+            Check(pdfTab?.Url.StartsWith("file:///", StringComparison.Ordinal) == true, $"PDF local abriu em file:// ({pdfTab?.Url})");
+            var type = pdfTab?.Core is { } pc ? await pc.ExecuteScriptAsync("document.contentType") : "null";
+            Check(type == "\"application/pdf\"", $"PDF local exibido no visualizador ({type})");
+            Shot("11-pdf-local");
+
+            w.OpenFromOtherInstance([html]);
+            await WaitLoaded(15000);
+            await Wait(1000);
+            Check(w.SelectedTab?.Title == "Página local", $"HTML local por argumento de linha de comando ({w.SelectedTab?.Title})");
+            Shot("12-html-local");
+
+            w.Navigate("https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf");
+            await WaitLoaded(30000);
+            await Wait(3000);
+            var webType = w.SelectedTab?.Core is { } wc ? await wc.ExecuteScriptAsync("document.contentType") : "null";
+            Check(webType == "\"application/pdf\"", $"PDF da web exibido no visualizador ({webType})");
+            Shot("13-pdf-web");
+
+            // Temas: cores e animações combinadas livremente, aplicadas ao vivo.
+            var neon = new Core.Theming.ThemeSettings { BackgroundAnimation = Core.Theming.BackgroundAnimation.Stars, LogoAnimation = Core.Theming.LogoAnimation.Spin };
+            neon.ApplyPreset(Core.Theming.ThemePresets.ById("neon")!);
+            ThemeManager.Apply(neon);
+            w.Services.Settings.Theme = neon;
+            w.ShowOverlay(Overlay.Settings);
+            await Wait(1500);
+            var red = ((System.Windows.Media.SolidColorBrush)Application.Current.Resources["Red"]).Color;
+            Check(red == System.Windows.Media.Color.FromRgb(0x00, 0xE5, 0xFF), $"tema Neon aplicado ao vivo (cor principal {red})");
+            Shot("14-tema-neon-configuracoes");
+            w.ShowOverlay(Overlay.None);
+            w.NewTab();
+            await Wait(1500);
+            Shot("15-tema-neon-inicio");
+
+            var light = new Core.Theming.ThemeSettings { BackgroundAnimation = Core.Theming.BackgroundAnimation.LiveGrid, LogoAnimation = Core.Theming.LogoAnimation.Pulse, Transition = Core.Theming.TransitionStyle.Zoom };
+            light.ApplyPreset(Core.Theming.ThemePresets.ById("claro")!);
+            ThemeManager.Apply(light);
+            await Wait(1500);
+            var text = ((System.Windows.Media.SolidColorBrush)Application.Current.Resources["TextHigh"]).Color;
+            Check(text.R < 0x40, $"tema claro inverte o texto ({text})");
+            Shot("16-tema-claro-inicio");
+
+            // Mistura: principal de um tema, secundária de outro, fundo e animações sorteados.
+            var mix = Core.Theming.ThemeSettings.Random(new Random(7));
+            ThemeManager.Apply(mix);
+            await w.ShowTabsOverviewAsync();
+            await Wait(1500);
+            Shot("17-tema-misturado-abas");
+            w.ShowOverlay(Overlay.None);
+            ThemeManager.Apply(new Core.Theming.ThemeSettings());
+
+            var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
+            // Logo da página inicial: o ângulo precisa avançar sem travar (amostras a cada 50 ms por 2,5 s).
+            w.NewTab();
+            await Wait(800);
+            var rot = (System.Windows.Media.RotateTransform)w.Home.Logo.ArcOuter.RenderTransform;
+            double last = rot.Angle, total = 0;
+            var stalls = 0;
+            var stalledFor = 0;
+            for (var i = 0; i < 50; i++)
+            {
+                await Wait(50);
+                var a = rot.Angle;
+                var delta = (a - last + 360) % 360;
+                total += delta;
+                stalledFor = delta < 0.01 ? stalledFor + 50 : 0;
+                if (stalledFor >= 300) stalls++;
+                last = a;
+            }
+            Check(total > 10 && stalls == 0, $"logo gira sem travar ({total:F1}° em 2,5 s, {stalls} travadas)");
+
+            // Atalhos da página inicial: adicionar, mover, persistir.
+            var before = w.Home.Links.Count;
+            Check(w.Home.AddLink("", "example.com"), "atalho adicionado pela página inicial");
+            Check(w.Home.Links.Count == before + 1 && w.Home.Links[^1].Url == "https://example.com", $"atalho normalizado ({w.Home.Links[^1].Url})");
+            Check(w.Services.Settings.QuickLinks?.Count == before + 1, "atalhos salvos nas configurações");
+            await Wait(600);
+            Shot("18-atalhos");
+            w.Home.ResetLinks();
+
+            Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
+            Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
+        }
+        catch (Exception e)
+        {
+            _failures++;
+            _log.AppendLine("EXCEÇÃO: " + e);
+        }
+        finally
+        {
+            _log.AppendLine(_failures == 0 ? "RESULTADO: OK" : $"RESULTADO: {_failures} falha(s)");
+            await File.WriteAllTextAsync(Path.Combine(outDir, "selftest.log"), _log.ToString());
+            Application.Current.Shutdown(_failures == 0 ? 0 : 1);
+        }
+    }
+
+    /// <summary>PDF 1.4 de uma página com uma linha de texto, com tabela xref correta.</summary>
+    private static byte[] MinimalPdf(string text)
+    {
+        var objs = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            "",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        };
+        var stream = $"BT /F1 28 Tf 72 700 Td ({text}) Tj ET";
+        objs[3] = $"<< /Length {stream.Length} >>\nstream\n{stream}\nendstream";
+        var sb = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objs.Length; i++)
+        {
+            offsets.Add(Encoding.ASCII.GetByteCount(sb.ToString()));
+            sb.Append($"{i + 1} 0 obj\n{objs[i]}\nendobj\n");
+        }
+        var xref = Encoding.ASCII.GetByteCount(sb.ToString());
+        sb.Append($"xref\n0 {objs.Length + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {objs.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private void Check(bool ok, string what)
+    {
+        if (!ok) _failures++;
+        _log.AppendLine((ok ? "OK    " : "FALHA ") + what);
+    }
+
+    private static Task Wait(int ms) => Task.Delay(ms);
+
+    private async Task WaitLoaded(int timeoutMs)
+    {
+        var start = Environment.TickCount64;
+        await Task.Delay(500);
+        while (w.SelectedTab?.IsLoading == true && Environment.TickCount64 - start < timeoutMs) await Task.Delay(200);
+    }
+
+    /// <summary>Copia a área da janela na tela: pega popups e a superfície do WebView2, que RenderTargetBitmap não vê.</summary>
+    private void Shot(string name)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(w).Handle;
+            NativeMethods.SetForegroundWindow(hwnd);
+            NativeMethods.GetWindowRect(hwnd, out var r);
+            int width = r.Right - r.Left, height = r.Bottom - r.Top;
+            var screen = NativeMethods.GetDC(0);
+            var mem = NativeMethods.CreateCompatibleDC(screen);
+            var bmp = NativeMethods.CreateCompatibleBitmap(screen, width, height);
+            var old = NativeMethods.SelectObject(mem, bmp);
+            NativeMethods.BitBlt(mem, 0, 0, width, height, screen, r.Left, r.Top, NativeMethods.SrcCopy | NativeMethods.CaptureBlt);
+            NativeMethods.SelectObject(mem, old);
+            var source = Imaging.CreateBitmapSourceFromHBitmap(bmp, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            NativeMethods.DeleteObject(bmp);
+            NativeMethods.DeleteDC(mem);
+            NativeMethods.ReleaseDC(0, screen);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(source));
+            using var fs = File.Create(Path.Combine(outDir, name + ".png"));
+            enc.Save(fs);
+            _log.AppendLine($"SHOT  {name}.png ({width}x{height})");
+        }
+        catch (Exception e)
+        {
+            _log.AppendLine($"SHOT  {name} falhou: {e.Message}");
+        }
+    }
+}

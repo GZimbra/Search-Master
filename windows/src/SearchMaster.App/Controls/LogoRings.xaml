@@ -1,0 +1,54 @@
+<UserControl x:Class="SearchMaster.App.Controls.LogoRings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="220" Height="220" IsHitTestVisible="False">
+    <!-- Logo: núcleo na cor principal com ponto central e arcos. Cores e animação vêm do tema. -->
+    <Viewbox>
+        <Grid Width="220" Height="220">
+            <Ellipse x:Name="OuterRing" Width="200" Height="200" Stroke="#14FFFFFF" StrokeThickness="1" />
+            <Grid x:Name="Core" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform x:Name="CoreScale" /></Grid.RenderTransform>
+                <Ellipse Width="140" Height="140">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="CoreA" Color="#FFB0101F" Offset="0" />
+                            <GradientStop x:Name="CoreB" Color="#FF6A0A14" Offset="0.75" />
+                            <GradientStop x:Name="CoreC" Color="#00400008" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Effect>
+                        <DropShadowEffect x:Name="CoreGlow" Color="#FFFF1E2D" BlurRadius="60" ShadowDepth="0" Opacity="0.7" />
+                    </Ellipse.Effect>
+                    <!-- Brilho em cache: os arcos girando por cima não forçam o blur a ser recalculado a cada quadro. -->
+                    <Ellipse.CacheMode><BitmapCache /></Ellipse.CacheMode>
+                </Ellipse>
+            </Grid>
+            <Ellipse x:Name="InnerRing" Width="100" Height="100" Stroke="#22FFFFFF" StrokeThickness="1" />
+            <Path x:Name="ArcOuter" Data="M 110,10 A 100,100 0 1 1 10,110" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                <Path.CacheMode><BitmapCache RenderAtScale="2" /></Path.CacheMode>
+                <Path.Stroke>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop x:Name="ArcA" Color="#FFFFFFFF" Offset="0" />
+                        <GradientStop x:Name="ArcB" Color="#FFFF5C4D" Offset="0.5" />
+                        <GradientStop x:Name="ArcC" Color="#FFFF1E2D" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Stroke>
+                <Path.RenderTransform><RotateTransform /></Path.RenderTransform>
+            </Path>
+            <Path x:Name="ArcMid" Data="M 190,110 A 80,80 0 0 1 60,172" Stroke="#FFFF1E2D" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                <Path.CacheMode><BitmapCache RenderAtScale="2" /></Path.CacheMode>
+                <Path.RenderTransform><RotateTransform /></Path.RenderTransform>
+            </Path>
+            <Path x:Name="ArcInner" Data="M 170,110 A 60,60 0 0 1 110,170" Stroke="#E6FFFFFF" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                <Path.CacheMode><BitmapCache RenderAtScale="2" /></Path.CacheMode>
+                <Path.RenderTransform><RotateTransform /></Path.RenderTransform>
+            </Path>
+            <Ellipse x:Name="Dot" Width="26" Height="26" Fill="White">
+                <Ellipse.Effect>
+                    <DropShadowEffect x:Name="DotGlow" Color="White" BlurRadius="24" ShadowDepth="0" Opacity="0.8" />
+                </Ellipse.Effect>
+                <Ellipse.CacheMode><BitmapCache /></Ellipse.CacheMode>
+            </Ellipse>
+        </Grid>
+    </Viewbox>
+</UserControl>

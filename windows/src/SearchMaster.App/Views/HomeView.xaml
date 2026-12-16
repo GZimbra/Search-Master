@@ -1,0 +1,91 @@
+<UserControl x:Class="SearchMaster.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:SearchMaster.App.Controls">
+    <Grid>
+        <controls:AuroraBackground x:Name="Aurora" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40,24,40">
+                <controls:LogoRings x:Name="Logo" Width="190" Height="190" HorizontalAlignment="Center" />
+                <ItemsControl x:Name="TitleLetters" HorizontalAlignment="Center" Margin="0,26,0,0" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Border x:Name="PrivateNote" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,18,0,0" Padding="16,8" CornerRadius="16"
+                        Background="{DynamicResource PrivateSoft}" BorderBrush="{DynamicResource Crimson}" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource TextHigh}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Style="{StaticResource Body}" Text="ABA PRIVADA — histórico, cookies e senhas não são salvos." />
+                    </StackPanel>
+                </Border>
+                <ItemsControl x:Name="Tiles" Margin="0,40,0,0" HorizontalAlignment="Center" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <!-- Clique abre; botão do meio abre em nova aba; botão direito edita; arrastar reordena. -->
+                            <Button x:Name="TileButton" Style="{StaticResource RowButton}" Click="Tile_Click" Tag="{Binding}" Margin="10" ToolTip="{Binding Tip}" Width="120"
+                                    AllowDrop="True" PreviewMouseLeftButtonDown="Tile_MouseDown" PreviewMouseMove="Tile_MouseMove" PreviewMouseUp="Tile_MouseUp"
+                                    DragOver="Tile_DragOver" Drop="Tile_Drop" ContextMenuOpening="Tile_ContextMenuOpening">
+                                <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Border x:Name="Tile" Width="72" Height="72" CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource GlassStroke}" HorizontalAlignment="Center">
+                                        <Border.Background><DynamicResource ResourceKey="TileFill" /></Border.Background>
+                                        <TextBlock x:Name="Letter" Text="{Binding Letter}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextHigh}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource DisplayFont}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" Foreground="{DynamicResource TextMid}" HorizontalAlignment="Center"
+                                               Margin="0,10,0,0" FontSize="13.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="110" />
+                                </StackPanel>
+                            </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsAccent}" Value="True">
+                                    <Setter TargetName="Letter" Property="Foreground" Value="{DynamicResource Red}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsAdd}" Value="True">
+                                    <Setter TargetName="Letter" Property="FontFamily" Value="{StaticResource IconFont}" />
+                                    <Setter TargetName="Letter" Property="FontSize" Value="22" />
+                                    <Setter TargetName="Letter" Property="Foreground" Value="{DynamicResource TextMid}" />
+                                    <Setter TargetName="Tile" Property="Background" Value="Transparent" />
+                                    <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource GlassStroke}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                                    <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Red}" />
+                                    <Setter TargetName="Tile" Property="BorderThickness" Value="2" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Editor de atalho (adicionar/editar). Fica por cima da página inicial. -->
+        <Grid x:Name="Editor" Visibility="Collapsed" Background="#80000000">
+            <Border Style="{StaticResource GlassCard}" Background="{DynamicResource PanelHigh}" Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+                <StackPanel>
+                    <TextBlock x:Name="EditorTitle" Text="Novo atalho" Style="{StaticResource PageTitle}" FontSize="24" />
+                    <TextBlock Text="Nome" Style="{StaticResource Caption}" Margin="0,18,0,6" />
+                    <Border CornerRadius="12" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource GlassStroke}" BorderThickness="1" Padding="12,8">
+                        <TextBox x:Name="EditorName" Style="{StaticResource SearchBox}" MaxLength="40" PreviewKeyDown="Editor_KeyDown" />
+                    </Border>
+                    <TextBlock Text="Endereço" Style="{StaticResource Caption}" Margin="0,14,0,6" />
+                    <Border CornerRadius="12" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource GlassStroke}" BorderThickness="1" Padding="12,8">
+                        <TextBox x:Name="EditorUrl" Style="{StaticResource SearchBox}" PreviewKeyDown="Editor_KeyDown" />
+                    </Border>
+                    <TextBlock x:Name="EditorError" Style="{StaticResource Caption}" Foreground="{DynamicResource Warning}" Margin="0,8,0,0" Visibility="Collapsed"
+                               Text="Digite um endereço, como exemplo.com" />
+                    <Grid Margin="0,20,0,0">
+                        <Button x:Name="EditorDelete" Style="{StaticResource DangerButton}" Content="Remover" HorizontalAlignment="Left" Click="EditorDelete_Click" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GlassButton}" Content="Cancelar" Click="EditorCancel_Click" Margin="0,0,10,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Salvar" Click="EditorSave_Click" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
