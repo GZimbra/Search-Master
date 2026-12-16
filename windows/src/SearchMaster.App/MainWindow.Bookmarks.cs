@@ -190,13 +190,6 @@ public partial class MainWindow
             Services.Database.DeleteBookmarkFolder(f.Id, keepBookmarks: true);
             AfterBookmarksChanged();
         }));
-        menu.Items.Add(MenuEntry(GlyphDelete, f.Items.Count == 0 ? "Excluir pasta e favoritos" : $"Excluir pasta e {f.Items.Count} favorito(s)…", () =>
-        {
-            if (f.Items.Count > 0 && MessageBox.Show(this, $"Excluir a pasta \"{f.Name}\" e os {f.Items.Count} favoritos dela? Não dá para desfazer.", "Search Master",
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            Services.Database.DeleteBookmarkFolder(f.Id, keepBookmarks: false);
-            AfterBookmarksChanged();
-        }));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuEntry(GlyphNewFolder, "Nova pasta…", () => PromptNewFolder(null)));
     }
