@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [windows]
+    branches: [windows, 'claude/figma-google-windows-1797441657']
     paths: ['windows/**', '.github/workflows/windows.yml']
   pull_request:
     paths: ['windows/**', '.github/workflows/windows.yml']
@@ -86,7 +86,7 @@ jobs:
 
   prerelease:
     name: Pré-release Windows
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/windows')
     needs: build
     runs-on: ubuntu-latest
     permissions:

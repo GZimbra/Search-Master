@@ -170,6 +170,9 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Shot("18-atalhos");
             w.Home.ResetLinks();
 
+            // Login com popup (Google no Figma): window.open, o popup fecha a si mesmo, o opener fecha o popup.
+            await PopupLoginAsync();
+
             Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }
@@ -213,10 +216,57 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
+    private async Task PopupLoginAsync()
+    {
+        w.Navigate("https://www.figma.com/login");
+        await WaitLoaded(30000);
+        await Wait(5000);
+        Shot("19-figma-login");
+        var figma = w.SelectedTab!;
+        var before = w.Tabs.Count;
+        var clicked = figma.Core is { } fc
+            ? await fc.ExecuteScriptAsync("(() => { const b = [...document.querySelectorAll('button,a,[role=button]')].find(e => /google/i.test(e.textContent)); if (!b) return 'sem botão'; b.click(); return b.textContent.trim(); })()")
+            : "sem WebView";
+        Note($"figma: clicou em {clicked}");
+        await Wait(8000);
+        Shot("20-figma-popup-google");
+        var popup = w.Tabs.FirstOrDefault(t => t.OpenerId == figma.Id && t.Core is not null);
+        Note($"figma: {w.Tabs.Count} abas, popup = {popup?.Url ?? "nenhum"}");
+        if (popup?.Core is { } pc)
+        {
+            try { await pc.ExecuteScriptAsync("window.close()"); } catch (Exception e) { Note("window.close no popup: " + e.Message); }
+            await Wait(3000);
+            Check(!w.Tabs.Contains(popup), "popup do Google fechou com window.close()");
+        }
+
+        w.SelectTab(figma);
+        await figma.Core!.ExecuteScriptAsync("window.__p = window.open('https://accounts.google.com/', 'login', 'width=480,height=640'); 1");
+        await Wait(6000);
+        Check(w.Tabs.Count == before + 1, $"window.open com tamanho abriu aba ({w.Tabs.Count})");
+        Shot("21-popup-sintetico");
+        try { await figma.Core!.ExecuteScriptAsync("window.__p && window.__p.close(); 1"); } catch (Exception e) { Note("opener.close: " + e.Message); }
+        await Wait(3000);
+        Check(w.Tabs.Count == before, $"opener fechou o popup ({w.Tabs.Count})");
+        Check(w.SelectedTab == figma, "seleção voltou para a aba que abriu o popup");
+    }
+
+    private void Note(string text)
+    {
+        _log.AppendLine("INFO  " + text);
+        Flush();
+    }
+
     private void Check(bool ok, string what)
     {
         if (!ok) _failures++;
         _log.AppendLine((ok ? "OK    " : "FALHA ") + what);
+        Flush();
+    }
+
+    /// <summary>Grava a cada linha: se o processo cair, o log mostra até onde foi.</summary>
+    private void Flush()
+    {
+        try { File.WriteAllText(Path.Combine(outDir, "selftest.log"), _log.ToString()); } catch (IOException) { }
     }
 
     private static Task Wait(int ms) => Task.Delay(ms);
