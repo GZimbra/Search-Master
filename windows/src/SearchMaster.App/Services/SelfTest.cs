@@ -234,6 +234,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         Note($"figma: {w.Tabs.Count} abas, popup = {popup?.Url ?? "nenhum"}");
         if (popup?.Core is { } pc)
         {
+            Note("chamando window.close() no popup");
             try { await pc.ExecuteScriptAsync("window.close()"); } catch (Exception e) { Note("window.close no popup: " + e.Message); }
             await Wait(3000);
             Check(!w.Tabs.Contains(popup), "popup do Google fechou com window.close()");

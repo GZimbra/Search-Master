@@ -153,6 +153,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        AppServices.Log("DIAG janela fechando: " + System.Environment.StackTrace);
         var s = Services.Settings;
         s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome && IsRestorable(t.Url)).Select(t => t.Url).ToList();
         s.WindowMaximized = WindowState == WindowState.Maximized;
@@ -289,6 +290,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void CloseTab(BrowserTab tab)
     {
+        AppServices.Log($"DIAG CloseTab {tab.Id} de {Tabs.Count}");
         var index = Tabs.IndexOf(tab);
         if (index < 0) return;
         Tabs.RemoveAt(index);
@@ -510,7 +512,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         // window.close() de popup de login (Google, Microsoft, Apple) chega aqui de dentro do próprio
         // WebView2. Descartar o controle dentro do callback dele derruba o processo: fecha no próximo ciclo.
-        core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(() => CloseTab(tab));
+        core.WindowCloseRequested += (_, _) =>
+        {
+            AppServices.Log($"DIAG WindowCloseRequested aba {tab.Id}");
+            Dispatcher.BeginInvoke(() => CloseTab(tab));
+        };
         core.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(core.ContainsFullScreenElement);
         core.ProcessFailed += (_, e) =>
         {
