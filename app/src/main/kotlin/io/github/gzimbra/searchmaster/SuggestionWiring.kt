@@ -4,6 +4,7 @@ import io.github.gzimbra.searchmaster.common.BrowserPrefs
 import io.github.gzimbra.searchmaster.data.BookmarkRepository
 import io.github.gzimbra.searchmaster.data.HistoryRepository
 import io.github.gzimbra.searchmaster.feature.browser.BarBookmark
+import io.github.gzimbra.searchmaster.feature.browser.BarFolder
 import io.github.gzimbra.searchmaster.feature.browser.BookmarksBarSource
 import io.github.gzimbra.searchmaster.feature.browser.GoogleSuggestions
 import io.github.gzimbra.searchmaster.feature.browser.Suggestion
@@ -38,10 +39,39 @@ internal fun bookmarksBarSource(bookmarks: BookmarkRepository, prefs: BrowserPre
     override val visible: StateFlow<Boolean> = prefs.showBookmarksBar
 
     override val items: Flow<List<BarBookmark>> = bookmarks.bar
-        .map { list -> list.distinctBy { it.url }.map { BarBookmark(it.title, it.url) } }
+        .map { list -> list.distinctBy { it.url }.map { BarBookmark(it.id, it.title, it.url) } }
+        .distinctUntilChanged()
+
+    override val folders: Flow<List<BarFolder>> = bookmarks.folders
+        .map { list ->
+            list.map { (folder, marks) ->
+                BarFolder(folder.id, folder.name, marks.map { BarBookmark(it.id, it.title, it.url, folder.id) })
+            }
+        }
         .distinctUntilChanged()
 
     override fun isBookmarked(url: String): Flow<Boolean> = bookmarks.isBookmarked(url)
 
     override suspend fun toggle(url: String, title: String) = bookmarks.toggle(url, title)
+
+    override suspend fun createFolder(name: String, moveBookmarkId: Long?): String? = userError {
+        val folder = bookmarks.createFolder(name)
+        if (moveBookmarkId != null) bookmarks.move(moveBookmarkId, folder.id)
+    }
+
+    override suspend fun renameFolder(id: Long, name: String): String? = userError { bookmarks.renameFolder(id, name) }
+
+    override suspend fun deleteFolder(id: Long, keepBookmarks: Boolean) = bookmarks.deleteFolder(id, keepBookmarks)
+
+    override suspend fun move(bookmarkId: Long, folderId: Long?) = bookmarks.move(bookmarkId, folderId)
+
+    override suspend fun remove(bookmarkId: Long) = bookmarks.delete(bookmarkId)
+}
+
+/** Erro de validação vira mensagem para a UI; null = deu certo. */
+private inline fun userError(block: () -> Unit): String? = try {
+    block()
+    null
+} catch (e: IllegalArgumentException) {
+    e.message
 }

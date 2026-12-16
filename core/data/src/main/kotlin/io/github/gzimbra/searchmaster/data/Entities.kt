@@ -15,6 +15,17 @@ data class BookmarkEntity(
     @ColumnInfo(name = "added_at") val addedAt: Long
 )
 
+/**
+ * Pasta criada pelo usuário na barra de favoritos. Os favoritos dela têm `folder = name`; a tabela
+ * existe para a pasta continuar aparecendo vazia. Nome único sem diferenciar maiúsculas.
+ */
+@Entity(tableName = "bookmark_folders", indices = [Index(value = ["name"], unique = true)])
+data class BookmarkFolderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val name: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
 @Entity(
     tableName = "history",
     indices = [Index(value = ["url", "visited_at"], unique = true), Index("visited_at")]

@@ -4,14 +4,66 @@ import io.github.gzimbra.searchmaster.engine.LoginStorage
 import io.github.gzimbra.searchmaster.engine.StoredLogin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
-class BookmarkRepository(private val dao: BookmarkDao) {
+class BookmarkRepository(
+    private val dao: BookmarkDao,
+    private val folderDao: BookmarkFolderDao,
+    private val ops: BookmarkFolderOpsDao
+) {
     val all: Flow<List<BookmarkEntity>> = dao.observeAll()
     val count: Flow<Int> = dao.observeCount()
 
-    /** Itens da barra de favoritos. */
+    /** Itens soltos da barra de favoritos. */
     val bar: Flow<List<BookmarkEntity>> = dao.observeInFolders(BAR_FOLDERS, BAR_LIMIT)
+
+    /** Pastas da barra, em ordem de criação, e os favoritos de cada uma. */
+    val folders: Flow<List<Pair<BookmarkFolderEntity, List<BookmarkEntity>>>> =
+        combine(folderDao.observeAll(), dao.observeInUserFolders()) { folders, marks ->
+            val byFolder = marks.groupBy { it.folder }
+            folders.map { it to byFolder[it.name].orEmpty() }
+        }
+
+    /** Cria a pasta. Lança [IllegalArgumentException] com mensagem para o usuário se o nome não servir. */
+    suspend fun createFolder(name: String, now: Long = System.currentTimeMillis()): BookmarkFolderEntity {
+        val clean = validName(name)
+        require(!nameTaken(clean, exceptId = 0)) { "Já existe uma pasta \"$clean\"." }
+        val id = folderDao.insert(BookmarkFolderEntity(name = clean, createdAt = now))
+        require(id != -1L) { "Já existe uma pasta \"$clean\"." }
+        return BookmarkFolderEntity(id, clean, now)
+    }
+
+    /** Renomeia levando os favoritos junto. */
+    suspend fun renameFolder(id: Long, name: String) {
+        val clean = validName(name)
+        val folder = folderDao.byId(id) ?: return
+        if (folder.name == clean) return
+        require(!nameTaken(clean, exceptId = id)) { "Já existe uma pasta \"$clean\"." }
+        ops.renameWithContents(folder, clean)
+    }
+
+    /** [keepBookmarks]: os favoritos voltam soltos para a barra; senão são apagados. */
+    suspend fun deleteFolder(id: Long, keepBookmarks: Boolean) {
+        val folder = folderDao.byId(id) ?: return
+        ops.deleteFolder(folder, keepBookmarks)
+    }
+
+    private suspend fun nameTaken(name: String, exceptId: Long): Boolean =
+        folderDao.namesExcept(exceptId).any { it.equals(name, ignoreCase = true) }
+
+    private fun validName(name: String): String {
+        val clean = requireNotNull(cleanFolderName(name)) { "Digite um nome para a pasta." }
+        // Nomes da barra importada do Chrome já aparecem soltos na barra.
+        require(BAR_FOLDERS.none { it.equals(clean, ignoreCase = true) }) { "Esse nome é reservado. Escolha outro." }
+        return clean
+    }
+
+    /** Move o favorito para a pasta [folderId] (null = solto na barra). */
+    suspend fun move(bookmarkId: Long, folderId: Long?) {
+        val target = if (folderId == null) "" else folderDao.byId(folderId)?.name ?: return
+        ops.move(bookmarkId, target)
+    }
 
     fun isBookmarked(url: String): Flow<Boolean> = dao.observeExists(url)
 
@@ -23,7 +75,11 @@ class BookmarkRepository(private val dao: BookmarkDao) {
 
     suspend fun delete(id: Long) = dao.delete(id)
 
-    suspend fun clear() = dao.clear()
+    /** Apaga favoritos e pastas. */
+    suspend fun clear() {
+        dao.clear()
+        folderDao.clear()
+    }
 
     internal suspend fun insertAll(items: List<BookmarkEntity>): Int = items.chunked(CHUNK).sumOf { chunk ->
         dao.insertAll(chunk).count { it != -1L }
@@ -36,6 +92,17 @@ class BookmarkRepository(private val dao: BookmarkDao) {
         /** Raiz (favoritos do app) e o nome da barra do Chrome exportada, em pt e en. */
         private val BAR_FOLDERS = listOf("", "Barra de favoritos", "Bookmarks bar", "Bookmarks Bar", "Favorites bar")
         private const val BAR_LIMIT = 60
+        const val MAX_FOLDER_NAME = 40
+
+        /** Espaços colapsados, sem separador interno, até [MAX_FOLDER_NAME]. Null = vazio. */
+        fun cleanFolderName(name: String): String? = name
+            .replace(FOLDER_SEPARATOR, " ")
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .take(MAX_FOLDER_NAME)
+            .trimEnd()
+            .ifEmpty { null }
     }
 }
 
