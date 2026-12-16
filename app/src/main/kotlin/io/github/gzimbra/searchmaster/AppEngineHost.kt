@@ -48,6 +48,10 @@ class AppEngineHost(
         return true
     }
 
+    override fun onCloseRequest(session: EngineSession) {
+        if (tabs.state.value.tabs.any { it.id == session.id }) tabs.close(session.id)
+    }
+
     override fun onExternalUri(uri: String): Boolean {
         val intent = parseExternal(uri) ?: return false
         return try {
@@ -61,6 +65,11 @@ class AppEngineHost(
             } else {
                 toast("Nenhum app instalado abre este link")
             }
+            false
+        } catch (e: RuntimeException) {
+            // SecurityException (activity não exportada), IllegalArgumentException etc.: a página
+            // não pode derrubar o navegador com um link malformado.
+            toast("Não foi possível abrir este link: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -120,6 +129,8 @@ class AppEngineHost(
             Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     } catch (_: URISyntaxException) {
+        null
+    } catch (_: IllegalArgumentException) {
         null
     }
 

@@ -14,6 +14,9 @@ interface EngineHost {
      */
     fun onNewWindow(opener: EngineSession, session: EngineSession): Boolean
 
+    /** A página pediu para fechar a própria janela (window.close() num popup de login, por exemplo). */
+    fun onCloseRequest(session: EngineSession) = Unit
+
     /** URL que o motor não abre (intent:, mailto:, tel:, market:…). true = algum app tratou. */
     fun onExternalUri(uri: String): Boolean
 

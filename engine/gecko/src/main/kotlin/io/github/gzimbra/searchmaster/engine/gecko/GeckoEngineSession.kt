@@ -107,9 +107,16 @@ internal class GeckoEngineSession(
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val host = host() ?: return null
+            if (closed) return null
             val child = GeckoEngineSession(runtime, isPrivate, context, this@GeckoEngineSession.host, false, uri)
-            val accepted = host.onNewWindow(this@GeckoEngineSession, child)
-            return if (accepted) GeckoResult.fromValue(child.geckoSession.value) else null
+            val accepted = runCatching { host.onNewWindow(this@GeckoEngineSession, child) }.getOrDefault(false)
+            if (!accepted) {
+                child.close()
+                return null
+            }
+            // Popup de login (Google, Apple) fechado antes de o Gecko abrir a sessão: entrega null, não
+            // uma sessão já fechada.
+            return GeckoResult.fromValue(child.geckoSession.value.takeUnless { child.closed })
         }
     }
 
@@ -156,6 +163,11 @@ internal class GeckoEngineSession(
             host.onDownload(this@GeckoEngineSession, EngineDownload(response.uri, type, name, length, body))
         }
 
+        // Popup de OAuth (Google, Apple, Microsoft) chama window.close() ao terminar.
+        override fun onCloseRequest(session: GeckoSession) {
+            if (!closed) host()?.onCloseRequest(this@GeckoEngineSession)
+        }
+
         override fun onCrash(session: GeckoSession) = recover()
 
         override fun onKill(session: GeckoSession) = recover()
@@ -165,7 +177,8 @@ internal class GeckoEngineSession(
     private val _geckoSession = MutableStateFlow(newGeckoSession(openNow))
     val geckoSession: StateFlow<GeckoSession> = _geckoSession.asStateFlow()
 
-    private var closed = false
+    internal var closed = false
+        private set
 
     /**
      * View que desenha esta sessão agora (o renderer mantém). Ligar numa view nova rearma o aviso
