@@ -51,8 +51,9 @@ interface BookmarkFolderDao {
     @Query("SELECT * FROM bookmark_folders WHERE id = :id")
     suspend fun byId(id: Long): BookmarkFolderEntity?
 
-    @Query("SELECT EXISTS(SELECT 1 FROM bookmark_folders WHERE name = :name AND id <> :exceptId)")
-    suspend fun nameTaken(name: String, exceptId: Long = 0): Boolean
+    /** Comparação sem maiúsculas fica no Kotlin: NOCASE do SQLite só vale para ASCII ("Á" ≠ "á"). */
+    @Query("SELECT name FROM bookmark_folders WHERE id <> :exceptId")
+    suspend fun namesExcept(exceptId: Long): List<String>
 
     /** -1 se o nome já existe (índice único, sem diferenciar maiúsculas). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

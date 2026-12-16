@@ -28,6 +28,7 @@ class BookmarkRepository(
     /** Cria a pasta. Lança [IllegalArgumentException] com mensagem para o usuário se o nome não servir. */
     suspend fun createFolder(name: String, now: Long = System.currentTimeMillis()): BookmarkFolderEntity {
         val clean = validName(name)
+        require(!nameTaken(clean, exceptId = 0)) { "Já existe uma pasta \"$clean\"." }
         val id = folderDao.insert(BookmarkFolderEntity(name = clean, createdAt = now))
         require(id != -1L) { "Já existe uma pasta \"$clean\"." }
         return BookmarkFolderEntity(id, clean, now)
@@ -38,7 +39,7 @@ class BookmarkRepository(
         val clean = validName(name)
         val folder = folderDao.byId(id) ?: return
         if (folder.name == clean) return
-        require(!folderDao.nameTaken(clean, exceptId = id)) { "Já existe uma pasta \"$clean\"." }
+        require(!nameTaken(clean, exceptId = id)) { "Já existe uma pasta \"$clean\"." }
         ops.renameWithContents(folder, clean)
     }
 
@@ -47,6 +48,9 @@ class BookmarkRepository(
         val folder = folderDao.byId(id) ?: return
         ops.deleteFolder(folder, keepBookmarks)
     }
+
+    private suspend fun nameTaken(name: String, exceptId: Long): Boolean =
+        folderDao.namesExcept(exceptId).any { it.equals(name, ignoreCase = true) }
 
     private fun validName(name: String): String {
         val clean = requireNotNull(cleanFolderName(name)) { "Digite um nome para a pasta." }
