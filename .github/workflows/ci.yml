@@ -86,12 +86,15 @@ jobs:
   prerelease:
     name: Pré-release com APK
     # Push na android, manual, ou PR do próprio repo com label "apk". Publica o APK em GitHub Releases.
+    # Só publica APK assinado com a chave fixa: build com chave de debug (aleatória a cada job)
+    # não instala por cima de nenhum outro e obrigaria desinstalar o app.
     if: >-
+      needs.build.outputs.signed == 'true' && (
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && github.ref == 'refs/heads/android') ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       contains(github.event.pull_request.labels.*.name, 'apk'))
+       contains(github.event.pull_request.labels.*.name, 'apk')))
     needs: [build, smoke]
     runs-on: ubuntu-latest
     permissions:
