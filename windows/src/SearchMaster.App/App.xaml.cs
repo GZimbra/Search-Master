@@ -11,7 +11,6 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => AppServices.Log("DIAG ProcessExit");
         // Exceções fora da thread de UI derrubam o processo sem passar pelo Dispatcher: ao menos ficam no log.
         AppDomain.CurrentDomain.UnhandledException += (_, a) => AppServices.Log("Exceção fatal: " + a.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, a) =>
@@ -111,7 +110,6 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        AppServices.Log($"DIAG OnExit {e.ApplicationExitCode}");
         _instance?.Dispose();
         base.OnExit(e);
     }

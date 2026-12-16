@@ -122,6 +122,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Loaded += OnLoaded;
         Closing += OnClosing;
+        SourceInitialized += (_, _) => System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle)?.AddHook(WatchSysClose);
         StateChanged += (_, _) =>
         {
             if (WindowState != WindowState.Minimized) _stateBeforeMinimize = WindowState;
@@ -153,7 +154,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        AppServices.Log("DIAG janela fechando: " + System.Environment.StackTrace);
+        // window.close() num popup de login (Google no Figma) faz o WebView2 mandar WM_CLOSE para a
+        // janela principal antes de WindowCloseRequested: sem isto o navegador inteiro fechava.
+        // Só o usuário (botão X, Alt+F4, barra de tarefas) fecha a janela enquanto houver popup aberto.
+        var userClose = _userClose;
+        _userClose = false;
+        if (!userClose && Tabs.Any(t => t.OpenerId != 0 && t.Core is not null))
+        {
+            AppServices.Log("Fechamento da janela vindo de popup ignorado");
+            e.Cancel = true;
+            return;
+        }
         var s = Services.Settings;
         s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome && IsRestorable(t.Url)).Select(t => t.Url).ToList();
         s.WindowMaximized = WindowState == WindowState.Maximized;
@@ -290,7 +301,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void CloseTab(BrowserTab tab)
     {
-        AppServices.Log($"DIAG CloseTab {tab.Id} de {Tabs.Count}");
         var index = Tabs.IndexOf(tab);
         if (index < 0) return;
         Tabs.RemoveAt(index);
@@ -512,11 +522,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         // window.close() de popup de login (Google, Microsoft, Apple) chega aqui de dentro do próprio
         // WebView2. Descartar o controle dentro do callback dele derruba o processo: fecha no próximo ciclo.
-        core.WindowCloseRequested += (_, _) =>
-        {
-            AppServices.Log($"DIAG WindowCloseRequested aba {tab.Id}");
-            Dispatcher.BeginInvoke(() => CloseTab(tab));
-        };
+        core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(() => CloseTab(tab));
         core.ContainsFullScreenElementChanged += (_, _) => SetFullscreen(core.ContainsFullScreenElement);
         core.ProcessFailed += (_, e) =>
         {
@@ -1072,7 +1078,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Maximize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        _userClose = true;
+        Close();
+    }
+
+    /// <summary>Fechamento pedido pelo usuário (X, Alt+F4, barra de tarefas); ver OnClosing.</summary>
+    private bool _userClose;
+
+    private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
+
+    private IntPtr WatchSysClose(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScClose) _userClose = true;
+        return IntPtr.Zero;
+    }
     private void NewTab_Click(object sender, RoutedEventArgs e) { ShowOverlay(Overlay.None); NewTab(); }
     private void Back_Click(object sender, RoutedEventArgs e) => SelectedTab?.Core?.GoBack();
     private void Forward_Click(object sender, RoutedEventArgs e) => SelectedTab?.Core?.GoForward();
