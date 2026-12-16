@@ -17,10 +17,13 @@ public sealed class AppSettings
     public double WindowHeight { get; set; } = 820;
     public bool WindowMaximized { get; set; }
     public long BlockedTotal { get; set; }
+
+    /// <summary>Null = primeira execução (o app escolhe o padrão conforme as animações do Windows).</summary>
+    public Theming.ThemeSettings? Theme { get; set; }
 }
 
 [JsonSerializable(typeof(AppSettings))]
-[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;
 
 /// <summary>settings.json com gravação atômica (arquivo temporário + rename).</summary>

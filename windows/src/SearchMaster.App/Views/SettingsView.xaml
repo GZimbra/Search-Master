@@ -16,6 +16,73 @@
                     <TextBlock Text="Configurações" Style="{StaticResource PageTitle}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
+                <!-- Personalização: cores e animações independentes; tudo aplica ao vivo. -->
+                <TextBlock Text="PERSONALIZAÇÃO" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Margin="0,0,330,0">
+                                <TextBlock Style="{StaticResource Body}" Text="Temas prontos" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                           Text="Ponto de partida. Depois troque qualquer cor ou animação e misture à vontade." />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button Style="{StaticResource PrimaryButton}" Click="MixTheme_Click" Margin="0,0,10,0" ToolTip="Sorteia cores e animações">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8B1;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Misturar tudo" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource GlassButton}" Content="Restaurar" Click="ResetTheme_Click" ToolTip="Volta ao preto e vermelho original" />
+                            </StackPanel>
+                        </Grid>
+                        <ItemsControl x:Name="PresetList" Margin="0,14,0,6" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton Style="{StaticResource PillRadio}" GroupName="ThemePreset" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                 Tag="{Binding Id}" Click="Preset_Click" Margin="0,0,8,8">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Grid Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <Ellipse Fill="{Binding Swatch}" Stroke="{DynamicResource GlassStroke}" StrokeThickness="1" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Height="1" Background="{DynamicResource GlassStrokeFaint}" Margin="0,8,0,8" />
+                        <controls:ColorPicker x:Name="PrimaryPicker" Label="Cor principal" />
+                        <controls:ColorPicker x:Name="SecondaryPicker" Label="Cor secundária" />
+                        <controls:ColorPicker x:Name="BackgroundPicker" Label="Fundo" />
+
+                        <Border Height="1" Background="{DynamicResource GlassStrokeFaint}" Margin="0,8,0,12" />
+                        <TextBlock Style="{StaticResource Body}" Text="Animação do fundo" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <WrapPanel x:Name="BackgroundAnimPanel" />
+                        <TextBlock Style="{StaticResource Body}" Text="Animação do logo" FontWeight="SemiBold" Margin="0,12,0,8" />
+                        <WrapPanel x:Name="LogoAnimPanel" />
+                        <TextBlock Style="{StaticResource Body}" Text="Transição entre telas" FontWeight="SemiBold" Margin="0,12,0,8" />
+                        <WrapPanel x:Name="TransitionPanel" />
+                        <TextBlock Style="{StaticResource Body}" Text="Velocidade" FontWeight="SemiBold" Margin="0,12,0,8" />
+                        <WrapPanel x:Name="SpeedPanel" />
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="60" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Body}" Text="Brilho" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Slider x:Name="GlowSlider" Grid.Column="1" Style="{StaticResource ThemeSlider}" Minimum="0" Maximum="150"
+                                    VerticalAlignment="Center" ValueChanged="Glow_ValueChanged" />
+                            <TextBlock x:Name="GlowText" Grid.Column="2" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- Conta Google -->
                 <TextBlock Text="CONTA GOOGLE" Style="{StaticResource SectionTitle}" />
                 <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24">
@@ -42,7 +109,7 @@
                             <ComboBox x:Name="Profiles" DisplayMemberPath="Label" Margin="0,0,12,0" />
                             <Button Grid.Column="1" x:Name="ImportProfileButton" Style="{StaticResource PrimaryButton}" Content="Importar" Click="ImportProfile_Click" />
                         </Grid>
-                        <Border Height="1" Background="{StaticResource GlassStrokeFaint}" Margin="0,18" />
+                        <Border Height="1" Background="{DynamicResource GlassStrokeFaint}" Margin="0,18" />
                         <TextBlock Style="{StaticResource Body}" Text="Senhas, favoritos e histórico (de arquivo)" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12">
                             Zip do Google Takeout, favoritos (.html) ou senhas (.csv).<LineBreak />
@@ -50,7 +117,7 @@
                             O arquivo exportado fica em texto puro: apague-o depois de importar.
                         </TextBlock>
                         <Button x:Name="ImportFileButton" Style="{StaticResource GlassButton}" Content="Selecionar arquivo…" HorizontalAlignment="Left" Click="ImportFile_Click" />
-                        <TextBlock x:Name="ImportStatus" Style="{StaticResource Caption}" Margin="0,12,0,0" Foreground="{StaticResource Ember}" Visibility="Collapsed" />
+                        <TextBlock x:Name="ImportStatus" Style="{StaticResource Caption}" Margin="0,12,0,0" Foreground="{DynamicResource Ember}" Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
 
@@ -93,7 +160,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="160" Height="96" CornerRadius="12" BorderBrush="{StaticResource GlassStroke}" BorderThickness="1" ClipToBounds="True" Background="{StaticResource Panel}">
+                        <Border Width="160" Height="96" CornerRadius="12" BorderBrush="{DynamicResource GlassStroke}" BorderThickness="1" ClipToBounds="True" Background="{DynamicResource Panel}">
                             <Grid>
                                 <TextBlock Text="Padrão" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <Image x:Name="WallpaperPreview" Stretch="UniformToFill" />
@@ -114,15 +181,7 @@
                 <TextBlock Text="APARÊNCIA E PRIVACIDADE" Style="{StaticResource SectionTitle}" />
                 <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24">
                     <StackPanel>
-                        <Grid Style="{StaticResource Row}">
-                            <TextBlock Style="{StaticResource Body}" Text="Tema" />
-                            <TextBlock Style="{StaticResource Caption}" Text="Preto e vermelho" HorizontalAlignment="Right" />
-                        </Grid>
-                        <Grid Style="{StaticResource Row}">
-                            <TextBlock Style="{StaticResource Body}" Text="Animações" />
-                            <TextBlock x:Name="AnimationsText" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                        </Grid>
-                        <CheckBox x:Name="DarkPagesToggle" Style="{StaticResource Toggle}" Margin="0,10,0,0" Click="DarkPages_Click">
+                        <CheckBox x:Name="DarkPagesToggle" Style="{StaticResource Toggle}" Click="DarkPages_Click">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Body}" Text="Páginas preferem modo escuro" />
                                 <TextBlock Style="{StaticResource Caption}" Text="Sites que suportam tema escuro abrem nele (prefers-color-scheme)." />

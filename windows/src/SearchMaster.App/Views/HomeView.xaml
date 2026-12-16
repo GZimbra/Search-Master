@@ -13,9 +13,9 @@
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
                 <Border x:Name="PrivateNote" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,18,0,0" Padding="16,8" CornerRadius="16"
-                        Background="#33C8102E" BorderBrush="{StaticResource Crimson}" BorderThickness="1">
+                        Background="{DynamicResource PrivateSoft}" BorderBrush="{DynamicResource Crimson}" BorderThickness="1">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource TextHigh}" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Style="{StaticResource Body}" Text="ABA PRIVADA — histórico, cookies e senhas não são salvos." />
                     </StackPanel>
                 </Border>
@@ -27,20 +27,20 @@
                         <DataTemplate>
                             <Button Style="{StaticResource RowButton}" Click="Tile_Click" Tag="{Binding Url}" Margin="10" ToolTip="{Binding Url}" Width="120">
                                 <StackPanel HorizontalAlignment="Center">
-                                    <Border x:Name="Tile" Width="72" Height="72" CornerRadius="22" BorderThickness="1" BorderBrush="{StaticResource GlassStroke}" HorizontalAlignment="Center">
-                                        <Border.Background>
-                                            <RadialGradientBrush Center="0.5,0.3" GradientOrigin="0.5,0.2" RadiusX="0.9" RadiusY="0.9">
-                                                <GradientStop Color="#FF3A2226" Offset="0" />
-                                                <GradientStop Color="#FF1A1214" Offset="1" />
-                                            </RadialGradientBrush>
-                                        </Border.Background>
-                                        <TextBlock Text="{Binding Letter}" FontSize="28" FontWeight="Bold" Foreground="{Binding Color}"
+                                    <Border x:Name="Tile" Width="72" Height="72" CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource GlassStroke}" HorizontalAlignment="Center">
+                                        <Border.Background><DynamicResource ResourceKey="TileFill" /></Border.Background>
+                                        <TextBlock x:Name="Letter" Text="{Binding Letter}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextHigh}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource DisplayFont}" />
                                     </Border>
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" Foreground="{StaticResource TextMid}" HorizontalAlignment="Center"
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" Foreground="{DynamicResource TextMid}" HorizontalAlignment="Center"
                                                Margin="0,10,0,0" FontSize="13.5" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsAccent}" Value="True">
+                                    <Setter TargetName="Letter" Property="Foreground" Value="{DynamicResource Red}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

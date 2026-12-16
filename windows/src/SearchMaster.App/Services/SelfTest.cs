@@ -109,6 +109,38 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Check(webType == "\"application/pdf\"", $"PDF da web exibido no visualizador ({webType})");
             Shot("13-pdf-web");
 
+            // Temas: cores e animações combinadas livremente, aplicadas ao vivo.
+            var neon = new Core.Theming.ThemeSettings { BackgroundAnimation = Core.Theming.BackgroundAnimation.Stars, LogoAnimation = Core.Theming.LogoAnimation.Spin };
+            neon.ApplyPreset(Core.Theming.ThemePresets.ById("neon")!);
+            ThemeManager.Apply(neon);
+            w.Services.Settings.Theme = neon;
+            w.ShowOverlay(Overlay.Settings);
+            await Wait(1500);
+            var red = ((System.Windows.Media.SolidColorBrush)Application.Current.Resources["Red"]).Color;
+            Check(red == System.Windows.Media.Color.FromRgb(0x00, 0xE5, 0xFF), $"tema Neon aplicado ao vivo (cor principal {red})");
+            Shot("14-tema-neon-configuracoes");
+            w.ShowOverlay(Overlay.None);
+            w.NewTab();
+            await Wait(1500);
+            Shot("15-tema-neon-inicio");
+
+            var light = new Core.Theming.ThemeSettings { BackgroundAnimation = Core.Theming.BackgroundAnimation.LiveGrid, LogoAnimation = Core.Theming.LogoAnimation.Pulse, Transition = Core.Theming.TransitionStyle.Zoom };
+            light.ApplyPreset(Core.Theming.ThemePresets.ById("claro")!);
+            ThemeManager.Apply(light);
+            await Wait(1500);
+            var text = ((System.Windows.Media.SolidColorBrush)Application.Current.Resources["TextHigh"]).Color;
+            Check(text.R < 0x40, $"tema claro inverte o texto ({text})");
+            Shot("16-tema-claro-inicio");
+
+            // Mistura: principal de um tema, secundária de outro, fundo e animações sorteados.
+            var mix = Core.Theming.ThemeSettings.Random(new Random(7));
+            ThemeManager.Apply(mix);
+            await w.ShowTabsOverviewAsync();
+            await Wait(1500);
+            Shot("17-tema-misturado-abas");
+            w.ShowOverlay(Overlay.None);
+            ThemeManager.Apply(new Core.Theming.ThemeSettings());
+
             var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }

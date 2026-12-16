@@ -130,6 +130,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SizeChanged += (_, _) => OnPropertyChanged(nameof(TabStripMaxWidth));
         PreviewKeyDown += OnPreviewKeyDown;
         Deactivated += (_, _) => CloseSuggestions();
+        ThemeManager.Changed += OnThemeChanged;
+        Closed += (_, _) => ThemeManager.Changed -= OnThemeChanged;
         LocationChanged += (_, _) => CloseSuggestions();
     }
 
@@ -602,7 +604,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var showWeb = CurrentOverlay == Overlay.None && tab is { IsHome: false, WebView: not null };
         // Overlays escondem o WebView2 inteiro: ele é uma janela nativa e ficaria por cima do WPF.
         WebHost.Visibility = showWeb ? Visibility.Visible : Visibility.Collapsed;
-        Home.Visibility = CurrentOverlay == Overlay.None && (tab is null || tab.IsHome || tab.WebView is null) ? Visibility.Visible : Visibility.Collapsed;
+        var homeVisible = CurrentOverlay == Overlay.None && (tab is null || tab.IsHome || tab.WebView is null);
+        if (homeVisible && Home.Visibility != Visibility.Visible) Transitions.Enter(Home);
+        Home.Visibility = homeVisible ? Visibility.Visible : Visibility.Collapsed;
         Home.SetPrivate(tab?.IsPrivate == true);
     }
 
@@ -681,6 +685,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateContentVisibility();
         if (overlay == Overlay.Tabs) TabsOverview.OnShown();
         if (overlay == Overlay.Settings) Settings.OnShown();
+        FrameworkElement? shown = overlay switch { Overlay.Tabs => TabsOverview, Overlay.Library => Library, Overlay.Settings => Settings, _ => null };
+        if (shown is not null) Transitions.Enter(shown);
     }
 
     public async Task ShowTabsOverviewAsync()
@@ -1132,6 +1138,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             """;
         var result = await tab.Core.ExecuteScriptAsync(script);
         ShowToast(result == "true" ? "Senha preenchida" : "Nenhum campo de senha visível nesta página");
+    }
+
+    // ================= Tema =================
+
+    /// <summary>Partes pintadas em código (ícone de segurança, estrela, fundo dos WebViews) acompanham o tema.</summary>
+    private void OnThemeChanged()
+    {
+        RefreshChrome();
+        var bg = ThemeManager.Palette.Background;
+        foreach (var t in Tabs)
+            if (t.WebView is { } wv) wv.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);
     }
 
     // ================= Barra de favoritos =================

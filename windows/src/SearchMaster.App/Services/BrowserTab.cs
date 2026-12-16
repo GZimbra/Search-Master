@@ -130,7 +130,8 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public Task EnsureWebViewAsync(CoreWebView2Environment env, Action<BrowserTab> onCreated)
     {
         if (Initializing is not null) return Initializing;
-        var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.Black };
+        var bg = ThemeManager.Palette.Background;
+        var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B) };
         WebView = wv;
         OnPropertyChanged(nameof(IsHome));
         OnPropertyChanged(nameof(DisplayTitle));

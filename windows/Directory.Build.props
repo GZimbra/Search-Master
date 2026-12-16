@@ -7,7 +7,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- Permite compilar o projeto WPF fora do Windows (CI Linux / dev). Executar continua exigindo Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Company>Search Master</Company>
     <Product>Search Master</Product>
     <Copyright>Search Master</Copyright>

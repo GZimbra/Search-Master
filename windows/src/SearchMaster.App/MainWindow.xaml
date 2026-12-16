@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:SearchMaster.App.Views"
         xmlns:controls="clr-namespace:SearchMaster.App.Controls"
         Title="Search Master" Width="1280" Height="820" MinWidth="720" MinHeight="480"
-        Background="{StaticResource Void}" Foreground="{StaticResource TextHigh}"
+        Background="{DynamicResource Void}" Foreground="{DynamicResource TextHigh}"
         FontFamily="{StaticResource UiFont}" WindowStartupLocation="CenterScreen"
         Icon="Assets/SearchMaster.ico" AllowDrop="True" PreviewDragOver="Window_DragOver" Drop="Window_Drop">
     <WindowChrome.WindowChrome>
@@ -17,7 +17,7 @@
         <!-- Aba da faixa superior. -->
         <DataTemplate x:Key="TabStripItem">
             <Border x:Name="Card" Height="32" MinWidth="120" MaxWidth="220" Margin="0,0,6,0" CornerRadius="10" Padding="8,0,4,0"
-                    Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassStrokeFaint}" BorderThickness="1"
+                    Background="{DynamicResource GlassFill}" BorderBrush="{DynamicResource GlassStrokeFaint}" BorderThickness="1"
                     WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" ToolTip="{Binding DisplayTitle}"
                     MouseLeftButtonUp="TabStrip_Click" MouseUp="TabStrip_MouseUp" Tag="{Binding}">
                 <Grid>
@@ -27,32 +27,32 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="18" Height="18" VerticalAlignment="Center">
-                        <Ellipse x:Name="MonoBg" Fill="#33FF1E2D" />
-                        <TextBlock x:Name="Mono" Text="{Binding Monogram}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Red}"
+                        <Ellipse x:Name="MonoBg" Fill="{DynamicResource AccentSoft}" />
+                        <TextBlock x:Name="Mono" Text="{Binding Monogram}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Red}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <TextBlock x:Name="PrivIcon" Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="White"
+                        <TextBlock x:Name="PrivIcon" Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource OnPrimary}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
-                        <Ellipse x:Name="Spinner" Width="18" Height="18" Stroke="{StaticResource Red}" StrokeThickness="2" StrokeDashArray="4 6"
+                        <Ellipse x:Name="Spinner" Width="18" Height="18" Stroke="{DynamicResource Red}" StrokeThickness="2" StrokeDashArray="4 6"
                                  RenderTransformOrigin="0.5,0.5" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
                             <Ellipse.RenderTransform><RotateTransform x:Name="SpinRot" /></Ellipse.RenderTransform>
                         </Ellipse>
                     </Grid>
                     <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" Margin="8,0,4,0" VerticalAlignment="Center" FontSize="12.5"
-                               Foreground="{StaticResource TextMid}" TextTrimming="CharacterEllipsis" x:Name="TitleText" />
+                               Foreground="{DynamicResource TextMid}" TextTrimming="CharacterEllipsis" x:Name="TitleText" />
                     <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9" Content="&#xE711;"
                             Click="TabStripClose_Click" Tag="{Binding}" ToolTip="Fechar aba (Ctrl+W)" />
                 </Grid>
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Red}" />
-                    <Setter TargetName="Card" Property="Background" Value="#26FF1E2D" />
-                    <Setter TargetName="TitleText" Property="Foreground" Value="{StaticResource TextHigh}" />
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Red}" />
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSofter}" />
+                    <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource TextHigh}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsPrivate}" Value="True">
                     <Setter TargetName="Mono" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="PrivIcon" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="MonoBg" Property="Fill" Value="{StaticResource Crimson}" />
+                    <Setter TargetName="MonoBg" Property="Fill" Value="{DynamicResource Crimson}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsLoading}" Value="True">
                     <DataTrigger.EnterActions>
@@ -76,8 +76,8 @@
                 <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
                 <StackPanel Orientation="Horizontal">
                     <Grid Width="16" Height="16" VerticalAlignment="Center">
-                        <Ellipse Fill="#33FF1E2D" />
-                        <TextBlock Text="{Binding Monogram}" FontSize="9" FontWeight="Bold" Foreground="{StaticResource Red}"
+                        <Ellipse Fill="{DynamicResource AccentSoft}" />
+                        <TextBlock Text="{Binding Monogram}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Red}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                     <TextBlock Text="{Binding Title}" Margin="7,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -89,10 +89,10 @@
             <Border x:Name="Row" CornerRadius="10" Padding="12,8" Background="Transparent" Cursor="Hand"
                     MouseLeftButtonUp="Suggestion_Click" Tag="{Binding}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="Icon" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{StaticResource TextMid}"
+                    <TextBlock x:Name="Icon" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{DynamicResource TextMid}"
                                VerticalAlignment="Center" Width="26" />
-                    <TextBlock Text="{Binding Item.Text}" FontSize="14" Foreground="{StaticResource TextHigh}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560" />
-                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource TextLow}" VerticalAlignment="Center" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                    <TextBlock Text="{Binding Item.Text}" FontSize="14" Foreground="{DynamicResource TextHigh}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560" />
+                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextLow}" VerticalAlignment="Center" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="320" />
                 </StackPanel>
             </Border>
             <DataTemplate.Triggers>
@@ -100,10 +100,10 @@
                     <Setter TargetName="Icon" Property="Text" Value="&#xE81C;" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                    <Setter TargetName="Row" Property="Background" Value="#33FF1E2D" />
+                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoft}" />
                 </DataTrigger>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Row" Property="Background" Value="#1FFFFFFF" />
+                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}" />
                 </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -119,7 +119,7 @@
         </Grid.RowDefinitions>
 
         <!-- Faixa de título com abas. -->
-        <Grid Grid.Row="0" Background="{StaticResource Deep}">
+        <Grid Grid.Row="0" Background="{DynamicResource Deep}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -149,7 +149,7 @@
         </Grid>
 
         <!-- Barra de ferramentas. -->
-        <Grid Grid.Row="1" Background="{StaticResource Deep}">
+        <Grid Grid.Row="1" Background="{DynamicResource Deep}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -164,13 +164,8 @@
 
             <!-- Barra de endereço em pílula de vidro com borda vermelha. -->
             <Border Grid.Column="1" x:Name="AddressPill" Height="42" CornerRadius="21" Margin="4,0" VerticalAlignment="Center"
-                    BorderThickness="1.2" BorderBrush="{StaticResource RedStroke}">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#FF1F1F1F" Offset="0" />
-                        <GradientStop Color="#FF121212" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
+                    BorderThickness="1.2" BorderBrush="{DynamicResource RedStroke}">
+                <Border.Background><DynamicResource ResourceKey="FieldFill" /></Border.Background>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -179,18 +174,18 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="SecurityIcon" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource Red}"
+                    <TextBlock x:Name="SecurityIcon" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource Red}"
                                VerticalAlignment="Center" Margin="16,0,8,0" ToolTip="Pesquisa" />
-                    <Border Grid.Column="1" x:Name="PrivateBadge" Background="{StaticResource Crimson}" CornerRadius="8" Padding="7,2" Margin="0,0,8,0"
+                    <Border Grid.Column="1" x:Name="PrivateBadge" Background="{DynamicResource Crimson}" CornerRadius="8" Padding="7,2" Margin="0,0,8,0"
                             VerticalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock Text="PRIV" FontSize="10" FontWeight="Bold" Foreground="White" />
+                        <TextBlock Text="PRIV" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnPrimary}" />
                     </Border>
                     <Grid Grid.Column="2">
                         <TextBox x:Name="AddressBox" Style="{StaticResource SearchBox}" FontSize="14.5"
                                  GotKeyboardFocus="AddressBox_GotFocus" LostKeyboardFocus="AddressBox_LostFocus"
                                  PreviewKeyDown="AddressBox_PreviewKeyDown" TextChanged="AddressBox_TextChanged"
                                  PreviewMouseLeftButtonDown="AddressBox_PreviewMouseDown" />
-                        <TextBlock x:Name="AddressHint" Text="Pesquise ou digite um endereço" Foreground="{StaticResource TextLow}" FontSize="14.5"
+                        <TextBlock x:Name="AddressHint" Text="Pesquise ou digite um endereço" Foreground="{DynamicResource TextLow}" FontSize="14.5"
                                    VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0" />
                     </Grid>
                     <Button Grid.Column="3" x:Name="KeyButton" Style="{StaticResource IconButton}" Width="32" Height="32" FontSize="14" Content="&#xE8D7;"
@@ -203,12 +198,12 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,10,0" VerticalAlignment="Center">
                 <Button Style="{StaticResource IconButton}" Width="auto" MinWidth="38" Padding="8,0" Click="Shield_Click" x:Name="ShieldButton" ToolTip="Bloqueio de anúncios">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource Red}" VerticalAlignment="Center" x:Name="ShieldIcon" />
-                        <TextBlock x:Name="BlockedCount" Text="0" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{StaticResource TextMid}" Margin="6,0,2,0" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource Red}" VerticalAlignment="Center" x:Name="ShieldIcon" />
+                        <TextBlock x:Name="BlockedCount" Text="0" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{DynamicResource TextMid}" Margin="6,0,2,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource IconButton}" Click="TabsOverview_Click" ToolTip="Abas (Ctrl+Shift+A)">
-                    <Border Width="22" Height="22" CornerRadius="5" BorderBrush="{StaticResource Red}" BorderThickness="2">
+                    <Border Width="22" Height="22" CornerRadius="5" BorderBrush="{DynamicResource Red}" BorderThickness="2">
                         <TextBlock Text="{Binding Tabs.Count}" FontFamily="{StaticResource UiFont}" FontSize="11" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -218,7 +213,7 @@
         </Grid>
 
         <!-- Barra de favoritos (Ctrl+Shift+B). -->
-        <Border Grid.Row="2" x:Name="BookmarksBar" Background="{StaticResource Deep}" BorderBrush="{StaticResource GlassStrokeFaint}" BorderThickness="0,1,0,0"
+        <Border Grid.Row="2" x:Name="BookmarksBar" Background="{DynamicResource Deep}" BorderBrush="{DynamicResource GlassStrokeFaint}" BorderThickness="0,1,0,0"
                 Padding="10,3" Visibility="Collapsed">
             <Grid>
                 <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="BookmarksBar_MouseWheel" x:Name="BookmarksScroll">
@@ -229,13 +224,13 @@
                     </ItemsControl>
                 </ScrollViewer>
                 <TextBlock x:Name="BookmarksEmpty" Text="Seus favoritos aparecem aqui. Clique na estrela (Ctrl+D) para adicionar o site atual." FontSize="12"
-                           Foreground="{StaticResource TextLow}" VerticalAlignment="Center" Margin="6,5" Visibility="Collapsed" />
+                           Foreground="{DynamicResource TextLow}" VerticalAlignment="Center" Margin="6,5" Visibility="Collapsed" />
             </Grid>
         </Border>
 
         <!-- Progresso de carregamento: anima só a escala (composição na GPU), não a largura (layout a cada quadro). -->
-        <Grid Grid.Row="3" Background="{StaticResource Deep}">
-            <Border x:Name="Progress" HorizontalAlignment="Stretch" Background="{StaticResource Accent}" Opacity="0" RenderTransformOrigin="0,0.5">
+        <Grid Grid.Row="3" Background="{DynamicResource Deep}">
+            <Border x:Name="Progress" HorizontalAlignment="Stretch" Background="{DynamicResource Accent}" Opacity="0" RenderTransformOrigin="0,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="ProgressScale" ScaleX="0" /></Border.RenderTransform>
             </Border>
         </Grid>
@@ -243,22 +238,22 @@
         <!-- Conteúdo. -->
         <Grid Grid.Row="4" x:Name="ContentArea">
             <views:HomeView x:Name="Home" />
-            <Grid x:Name="WebHost" Background="{StaticResource Void}" Visibility="Collapsed" />
+            <Grid x:Name="WebHost" Background="{DynamicResource Void}" Visibility="Collapsed" />
             <views:TabsView x:Name="TabsOverview" Visibility="Collapsed" />
             <views:LibraryView x:Name="Library" Visibility="Collapsed" />
             <views:SettingsView x:Name="Settings" Visibility="Collapsed" />
 
             <Border x:Name="Toast" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28" Padding="18,10"
-                    CornerRadius="18" Background="{StaticResource PanelHigh}" BorderBrush="{StaticResource RedStroke}" BorderThickness="1"
+                    CornerRadius="18" Background="{DynamicResource PanelHigh}" BorderBrush="{DynamicResource RedStroke}" BorderThickness="1"
                     Opacity="0" IsHitTestVisible="False">
-                <TextBlock x:Name="ToastText" Foreground="{StaticResource TextHigh}" FontSize="13.5" />
+                <TextBlock x:Name="ToastText" Foreground="{DynamicResource TextHigh}" FontSize="13.5" />
             </Border>
         </Grid>
 
         <!-- Sugestões sob a barra de endereço (Popup = janela própria, fica acima do WebView2). -->
         <Popup x:Name="SuggestionPopup" PlacementTarget="{Binding ElementName=AddressPill}" Placement="Bottom" VerticalOffset="6"
                AllowsTransparency="True" StaysOpen="True" Focusable="False" PopupAnimation="Fade">
-            <Border Width="{Binding ActualWidth, ElementName=AddressPill}" Background="{StaticResource PanelHigh}" BorderBrush="{StaticResource GlassStroke}"
+            <Border Width="{Binding ActualWidth, ElementName=AddressPill}" Background="{DynamicResource PanelHigh}" BorderBrush="{DynamicResource GlassStroke}"
                     BorderThickness="1" CornerRadius="16" Padding="6">
                 <ItemsControl x:Name="SuggestionList" ItemTemplate="{StaticResource SuggestionItem}" />
             </Border>

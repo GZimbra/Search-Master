@@ -46,6 +46,16 @@ public partial class App : Application
         }
 
         var services = await AppServices.CreateAsync(selfTestDir is not null);
+        // Tema antes da janela: todos os pincéis já existem quando o XAML resolve os DynamicResource.
+        // Primeira execução com "efeitos de animação" desligados no Windows começa sem animação.
+        ThemeManager.Apply(services.Settings.Theme ?? (SystemParameters.ClientAreaAnimation
+            ? new Core.Theming.ThemeSettings()
+            : new Core.Theming.ThemeSettings
+            {
+                BackgroundAnimation = Core.Theming.BackgroundAnimation.Static,
+                LogoAnimation = Core.Theming.LogoAnimation.Static,
+                Transition = Core.Theming.TransitionStyle.None,
+            }));
         var window = new MainWindow(services, urls, selfTestDir);
         MainWindow = window;
         window.Show();

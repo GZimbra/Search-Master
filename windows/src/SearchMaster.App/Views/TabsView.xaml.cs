@@ -35,18 +35,19 @@ public partial class TabsView : UserControl
     public void OnShown()
     {
         UpdateCount();
-        if (!SystemParameters.ClientAreaAnimation) return;
+        if (ThemeManager.Settings.Transition == Core.Theming.TransitionStyle.None) return;
+        var k = ThemeManager.Settings.DurationScale;
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
         {
             for (var i = 0; i < Cards.Items.Count; i++)
             {
                 if (Cards.ItemContainerGenerator.ContainerFromIndex(i) is not ContentPresenter cp || VisualTreeHelper.GetChildrenCount(cp) == 0) continue;
                 if (VisualTreeHelper.GetChild(cp, 0) is not Border card || card.RenderTransform is not ScaleTransform scale) continue;
-                var delay = TimeSpan.FromMilliseconds(Math.Min(i, 12) * 25);
+                var delay = TimeSpan.FromMilliseconds(Math.Min(i, 12) * 25 * k);
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(220)) { BeginTime = delay, EasingFunction = ease });
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(220)) { BeginTime = delay, EasingFunction = ease });
-                card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { BeginTime = delay });
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(220 * k)) { BeginTime = delay, EasingFunction = ease });
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.92, 1, TimeSpan.FromMilliseconds(220 * k)) { BeginTime = delay, EasingFunction = ease });
+                card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220 * k)) { BeginTime = delay });
             }
         });
     }

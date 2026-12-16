@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace SearchMaster.App.Views;
 
-public sealed record QuickLink(string Name, string Url, Brush Color)
+public sealed record QuickLink(string Name, string Url, bool IsAccent)
 {
     public string Letter => Name[..1].ToUpperInvariant();
 }
@@ -17,21 +17,23 @@ public partial class HomeView : UserControl
     public HomeView()
     {
         InitializeComponent();
-        var white = (Brush)FindResource("TextHigh");
-        var red = (Brush)FindResource("Red");
         Tiles.ItemsSource = new[]
         {
-            new QuickLink("Wikipedia", "https://pt.wikipedia.org", white),
-            new QuickLink("GitHub", "https://github.com", red),
-            new QuickLink("YouTube", "https://www.youtube.com", white),
-            new QuickLink("Google", "https://www.google.com", red),
-            new QuickLink("G1", "https://g1.globo.com", red),
-            new QuickLink("Mapas", "https://www.openstreetmap.org", white),
-            new QuickLink("Hacker News", "https://news.ycombinator.com", red),
-            new QuickLink("Reddit", "https://www.reddit.com", white),
+            new QuickLink("Wikipedia", "https://pt.wikipedia.org", false),
+            new QuickLink("GitHub", "https://github.com", true),
+            new QuickLink("YouTube", "https://www.youtube.com", false),
+            new QuickLink("Google", "https://www.google.com", true),
+            new QuickLink("G1", "https://g1.globo.com", true),
+            new QuickLink("Mapas", "https://www.openstreetmap.org", false),
+            new QuickLink("Hacker News", "https://news.ycombinator.com", true),
+            new QuickLink("Reddit", "https://www.reddit.com", false),
         };
         BuildTitle("SEARCH MASTER");
+        Loaded += (_, _) => { Services.ThemeManager.Changed -= OnThemeChanged; Services.ThemeManager.Changed += OnThemeChanged; };
+        Unloaded += (_, _) => Services.ThemeManager.Changed -= OnThemeChanged;
     }
+
+    private void OnThemeChanged() => BuildTitle("SEARCH MASTER");
 
     public void Attach(MainWindow host) => _host = host;
 
@@ -42,7 +44,8 @@ public partial class HomeView : UserControl
     /// <summary>WPF não tem espaçamento entre letras: cada letra é um TextBlock com a cor do gradiente na sua posição.</summary>
     private void BuildTitle(string text)
     {
-        var stops = new[] { Color.FromRgb(0xFF, 0x1E, 0x2D), Color.FromRgb(0xFF, 0x5C, 0x4D), Colors.White };
+        var p = Services.ThemeManager.Palette;
+        var stops = new[] { Services.ThemeManager.C(p.Primary), Services.ThemeManager.C(p.Secondary), Services.ThemeManager.C(p.TextHigh) };
         var letters = new List<TextBlock>();
         for (var i = 0; i < text.Length; i++)
         {

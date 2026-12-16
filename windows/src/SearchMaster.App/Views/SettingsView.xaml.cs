@@ -17,7 +17,11 @@ public partial class SettingsView : UserControl
     private MainWindow? _host;
     private bool _loading;
 
-    public SettingsView() => InitializeComponent();
+    public SettingsView()
+    {
+        InitializeComponent();
+        InitThemeControls();
+    }
 
     public void Attach(MainWindow host) => _host = host;
 
@@ -35,11 +39,11 @@ public partial class SettingsView : UserControl
         DarkPagesToggle.IsChecked = s.PreferDarkPages;
         RestoreToggle.IsChecked = s.RestoreTabs;
         BookmarksBarToggle.IsChecked = s.ShowBookmarksBar;
-        AnimationsText.Text = SystemParameters.ClientAreaAnimation ? "Completas" : "Reduzidas (sistema)";
         VersionText.Text = $"Search Master {AppServices.Version} (Windows)";
         EngineText.Text = $"Microsoft Edge WebView2 {S.RuntimeVersion}";
         UpdateAdBlockInfo();
         UpdateWallpaperPreview();
+        LoadTheme();
         _loading = false;
         _ = LoadProfilesAsync();
     }
