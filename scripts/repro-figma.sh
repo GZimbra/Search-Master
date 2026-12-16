@@ -26,7 +26,7 @@ dump() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null
   adb exec-out screencap -p > "$OUT/$1.png"; echo "== $1 (pid: $(adb shell pidof $PKG))"
   grep -o 'text="[^"]*" [^>]*bounds="[^"]*"' "$OUT/$1.xml" | grep -v 'text=""' | sed -E 's/ resource-id.*bounds=/ @ /' | head -40
-  convert "$OUT/$1.png" -resize 360x -quality 50 /tmp/s.jpg && echo "IMG $1 $(base64 -w0 /tmp/s.jpg)"
+  python3 -c 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB");im.thumbnail((360,800));im.save("/tmp/s.jpg",quality=50)' "$OUT/$1.png" && echo "IMG $1 $(base64 -w0 /tmp/s.jpg)"
 }
 
 adb shell settings put global window_animation_scale 0
@@ -36,6 +36,7 @@ adb shell am start -W -n "$PKG/$ACTIVITY"
 sleep 15
 adb shell am start -W -a android.intent.action.VIEW -d "https://www.figma.com/login" -n "$PKG/$ACTIVITY"
 sleep 40
+if xy=$(center_of "Wait"); then adb shell input tap $xy; sleep 3; fi
 dump 01-figma-login
 if xy=$(center_of "Continue with Google" "Continuar com o Google" "Google") || xy=$(echo "540 1250"); then
   echo "tocando em $xy"; adb shell input tap $xy
