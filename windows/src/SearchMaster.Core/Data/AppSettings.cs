@@ -20,6 +20,9 @@ public sealed class AppSettings
 
     /// <summary>Null = primeira execução (o app escolhe o padrão conforme as animações do Windows).</summary>
     public Theming.ThemeSettings? Theme { get; set; }
+
+    /// <summary>Atalhos da página inicial. Null = lista padrão.</summary>
+    public List<Browsing.QuickLinkItem>? QuickLinks { get; set; }
 }
 
 [JsonSerializable(typeof(AppSettings))]

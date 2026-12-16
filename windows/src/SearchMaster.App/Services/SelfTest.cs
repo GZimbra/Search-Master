@@ -142,6 +142,34 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             ThemeManager.Apply(new Core.Theming.ThemeSettings());
 
             var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
+            // Logo da página inicial: o ângulo precisa avançar sem travar (amostras a cada 50 ms por 2,5 s).
+            w.NewTab();
+            await Wait(800);
+            var rot = (System.Windows.Media.RotateTransform)w.Home.Logo.ArcOuter.RenderTransform;
+            double last = rot.Angle, total = 0;
+            var stalls = 0;
+            var stalledFor = 0;
+            for (var i = 0; i < 50; i++)
+            {
+                await Wait(50);
+                var a = rot.Angle;
+                var delta = (a - last + 360) % 360;
+                total += delta;
+                stalledFor = delta < 0.01 ? stalledFor + 50 : 0;
+                if (stalledFor >= 300) stalls++;
+                last = a;
+            }
+            Check(total > 10 && stalls == 0, $"logo gira sem travar ({total:F1}° em 2,5 s, {stalls} travadas)");
+
+            // Atalhos da página inicial: adicionar, mover, persistir.
+            var before = w.Home.Links.Count;
+            Check(w.Home.AddLink("", "example.com"), "atalho adicionado pela página inicial");
+            Check(w.Home.Links.Count == before + 1 && w.Home.Links[^1].Url == "https://example.com", $"atalho normalizado ({w.Home.Links[^1].Url})");
+            Check(w.Services.Settings.QuickLinks?.Count == before + 1, "atalhos salvos nas configurações");
+            await Wait(600);
+            Shot("18-atalhos");
+            w.Home.ResetLinks();
+
             Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }

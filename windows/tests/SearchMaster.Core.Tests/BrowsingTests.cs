@@ -92,3 +92,39 @@ public class BrowsingTests
         Assert.False(list.IsBlocked("localhost"));
     }
 }
+
+public class QuickLinkTests
+{
+    [Fact]
+    public void Normalize_address_and_name()
+    {
+        var q = QuickLinks.Normalize("", "github.com/gzimbra", SearchEngine.Google)!;
+        Assert.Equal("https://github.com/gzimbra", q.Url);
+        Assert.Equal("Github.com", q.Name);
+        Assert.Equal("Meu site", QuickLinks.Normalize("  Meu site ", "https://a.b", SearchEngine.Google)!.Name);
+        Assert.Null(QuickLinks.Normalize("x", "   ", SearchEngine.Google));
+    }
+
+    [Fact]
+    public void Load_defaults_and_copy()
+    {
+        var list = QuickLinks.Load(null);
+        Assert.Equal(8, list.Count);
+        list[0].Name = "mudou";
+        Assert.Equal("Wikipedia", QuickLinks.Defaults[0].Name);
+        Assert.Empty(QuickLinks.Load([]));
+    }
+
+    [Fact]
+    public void Move_clamps()
+    {
+        var list = QuickLinks.Load(null);
+        QuickLinks.Move(list, 0, -1);
+        Assert.Equal("Wikipedia", list[0].Name);
+        QuickLinks.Move(list, 0, 1);
+        Assert.Equal("GitHub", list[0].Name);
+        Assert.Equal("Wikipedia", list[1].Name);
+        QuickLinks.Move(list, 7, 5);
+        Assert.Equal("Reddit", list[7].Name);
+    }
+}

@@ -1073,6 +1073,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         menu.Items.Add(Item("", "Abrir arquivo…", "Ctrl+O", OpenFileDialog));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("", "Favoritos", "Ctrl+Shift+O", () => ShowLibrary(LibrarySection.Bookmarks)));
+        var current = SelectedTab;
+        menu.Items.Add(Item("", "Adicionar à página inicial", null, () =>
+        {
+            if (current is null) return;
+            ShowToast(Home.AddLink(current.Title, current.Url) ? "Atalho adicionado à página inicial" : "A página inicial já tem 16 atalhos");
+        }, current is { IsHome: false, IsPrivate: false }));
         var bar = Item("", "Mostrar barra de favoritos", "Ctrl+Shift+B", ToggleBookmarksBar);
         bar.IsCheckable = true;
         bar.IsChecked = Services.Settings.ShowBookmarksBar;
