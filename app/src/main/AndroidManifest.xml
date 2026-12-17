@@ -58,6 +58,21 @@
                 <data android:mimeType="image/svg+xml" />
             </intent-filter>
 
+            <!-- Documentos exibidos pelo visualizador local (assets/docviewer): Word, PowerPoint, ODT, Markdown. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.slideshow" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+
             <!-- Texto/link compartilhado e buscas de outros apps. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -69,5 +84,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Páginas do visualizador de documentos (cache/docviewer). Não exportado: só o motor do app lê. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.docviewer"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/docviewer_paths" />
+        </provider>
     </application>
 </manifest>

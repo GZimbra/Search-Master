@@ -63,6 +63,7 @@ Regra: só `engine:gecko` e `engine:adblock` importam `org.mozilla.geckoview`. Q
 - Página inicial com logo, atalhos e imagem de fundo escolhida da galeria do aparelho.
 - Abas em grade com miniatura da página e transição animada; doca inferior com ações rápidas.
 - Biblioteca: favoritos por pasta e histórico.
+- Arquivos: PDF (pdf.js), HTML e mídia direto no motor; **Word (.docx), PowerPoint (.pptx/.ppsx), ODT e Markdown** no visualizador local ([`docviewer`](docviewer/README.md)), com Markdown alternando entre *Visualização* e *Texto cru*. Abre do gerenciador de arquivos, do "Abrir arquivo" e de downloads; nada é enviado para fora do aparelho.
 - Importação do Chrome: favoritos, histórico e senhas (ver [Dados do Chrome](#importação-do-chrome-e-conta-google)).
 - Senhas cifradas com AES-256-GCM, chave não exportável no Android Keystore; autopreenchimento pelo GeckoView.
 - Conta Google do aparelho pelo seletor de contas do Android (sem permissões extras).

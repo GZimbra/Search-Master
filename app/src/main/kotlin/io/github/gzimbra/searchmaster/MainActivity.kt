@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -49,15 +50,18 @@ import io.github.gzimbra.searchmaster.designsystem.SearchMasterTheme
 import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.springMotion
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
+import io.github.gzimbra.searchmaster.engine.DocumentFormats
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.BrowserScreen
 import io.github.gzimbra.searchmaster.feature.library.LibraryScreen
 import io.github.gzimbra.searchmaster.feature.settings.SettingsScreen
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import io.github.gzimbra.searchmaster.feature.tabs.TabsScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Overlay { None, Tabs, Settings, Library }
@@ -70,8 +74,12 @@ private const val TABS_EXIT_MS = 220
 /** Tempo máximo segurando a grade até a aba escolhida pintar o primeiro quadro. */
 private const val FIRST_PAINT_TIMEOUT_MS = 300L
 
-/** Tipos que o seletor "Abrir arquivo" oferece; o motor exibe todos (PDF via pdf.js). */
-private val OPENABLE_TYPES = arrayOf(
+/**
+ * Tipos que o seletor "Abrir arquivo" oferece. O motor exibe PDF (pdf.js), HTML, texto e mídia;
+ * Word, PowerPoint, ODT e Markdown vão para o visualizador local. octet-stream: .md sem tipo.
+ */
+private val OPENABLE_TYPES = DocumentFormats.openableMimeTypes.toTypedArray() + arrayOf(
+    "application/octet-stream",
     "application/pdf",
     "text/html",
     "application/xhtml+xml",
@@ -107,7 +115,8 @@ class MainActivity : ComponentActivity() {
         app.theme // carrega o tema salvo antes de compor
         val engine = app.engine
         val tabManager = app.tabManager
-        host = AppEngineHost(this, tabManager, lifecycleScope, DownloadSaver(applicationContext)) {
+        val saver = DownloadSaver(applicationContext)
+        host = AppEngineHost(this, tabManager, lifecycleScope, saver, DocumentViewer(applicationContext)) {
             showBrowser.tryEmit(Unit)
         }
         engine.host = host
@@ -147,11 +156,28 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** Link, PDF ou HTML vindo de outro app (ou do seletor): abre numa aba nova e mostra. */
+    /** Link, PDF, HTML ou documento vindo de outro app (ou do seletor): abre numa aba nova e mostra. */
     private fun openIncoming(intent: Intent?) {
+        IncomingIntents.documentFor(this, intent)?.let {
+            openDocument(it)
+            return
+        }
         val url = IncomingIntents.urlFor(this, intent) ?: return
         app.tabManager.open(url)
         showBrowser.tryEmit(Unit)
+    }
+
+    private fun openDocument(uri: Uri) {
+        val viewer = DocumentViewer(applicationContext)
+        lifecycleScope.launch {
+            val url = runCatching { withContext(Dispatchers.IO) { viewer.render(uri, null) } }.getOrElse { e ->
+                val text = "Não foi possível abrir o documento: ${e.message.orEmpty()}"
+                Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            app.tabManager.open(url)
+            showBrowser.tryEmit(Unit)
+        }
     }
 
     private fun launchOpenFile() {
