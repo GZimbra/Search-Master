@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Só as páginas geradas pelo visualizador de documentos ficam expostas, e só para o próprio app. -->
-<paths>
-    <cache-path name="docs" path="docviewer/" />
-</paths>

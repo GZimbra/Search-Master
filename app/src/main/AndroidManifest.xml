@@ -84,16 +84,5 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-
-        <!-- Páginas do visualizador de documentos (cache/docviewer). Não exportado: só o motor do app lê. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.docviewer"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/docviewer_paths" />
-        </provider>
     </application>
 </manifest>
