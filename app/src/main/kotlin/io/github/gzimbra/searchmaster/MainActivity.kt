@@ -53,7 +53,9 @@ import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.DocumentFormats
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
 import io.github.gzimbra.searchmaster.feature.browser.BrowserScreen
+import io.github.gzimbra.searchmaster.feature.library.DownloadsUi
 import io.github.gzimbra.searchmaster.feature.library.LibraryScreen
+import io.github.gzimbra.searchmaster.feature.library.LibraryTab
 import io.github.gzimbra.searchmaster.feature.settings.SettingsScreen
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
 import io.github.gzimbra.searchmaster.feature.tabs.TabsScreen
@@ -115,8 +117,7 @@ class MainActivity : ComponentActivity() {
         app.theme // carrega o tema salvo antes de compor
         val engine = app.engine
         val tabManager = app.tabManager
-        val saver = DownloadSaver(applicationContext)
-        host = AppEngineHost(this, tabManager, lifecycleScope, saver, DocumentViewer(applicationContext)) {
+        host = AppEngineHost(this, tabManager, lifecycleScope, app.downloadCenter, DocumentViewer(applicationContext)) {
             showBrowser.tryEmit(Unit)
         }
         engine.host = host
@@ -137,7 +138,8 @@ class MainActivity : ComponentActivity() {
                             showBrowser = showBrowser,
                             actions = AppActions(
                                 onOpenFile = ::launchOpenFile,
-                                onMakeDefaultBrowser = ::requestDefaultBrowser
+                                onMakeDefaultBrowser = ::requestDefaultBrowser,
+                                downloads = downloadsUi()
                             )
                         )
                     }
@@ -178,6 +180,32 @@ class MainActivity : ComponentActivity() {
             app.tabManager.open(url)
             showBrowser.tryEmit(Unit)
         }
+    }
+
+    /** Ações da aba Downloads da biblioteca. */
+    private fun downloadsUi(): DownloadsUi {
+        val center = app.downloadCenter
+        return DownloadsUi(
+            repo = app.downloads,
+            onOpen = { item ->
+                lifecycleScope.launch {
+                    val uri = Uri.parse(item.fileUri)
+                    if (item.fileUri.isEmpty() || !center.exists(uri)) {
+                        val text = "${item.fileName} não está mais em Downloads (foi apagado ou movido)"
+                        Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+                    } else {
+                        host.openSaved(uri, item.fileName, item.mimeType)
+                    }
+                }
+            },
+            onCancel = center::cancel,
+            onRemove = center::remove,
+            onClearFinished = center::clearFinished,
+            onRetry = { url ->
+                app.tabManager.open(url)
+                showBrowser.tryEmit(Unit)
+            }
+        )
     }
 
     private fun launchOpenFile() {
@@ -222,7 +250,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Ações do app que precisam da Activity. */
-private class AppActions(val onOpenFile: () -> Unit, val onMakeDefaultBrowser: () -> Unit)
+private class AppActions(val onOpenFile: () -> Unit, val onMakeDefaultBrowser: () -> Unit, val downloads: DownloadsUi)
 
 /**
  * O navegador fica sempre composto; abas e configurações sobem por cima. Assim a GeckoView
@@ -237,6 +265,11 @@ private fun AppContent(
     actions: AppActions
 ) {
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
+    var libraryTab by rememberSaveable { mutableStateOf(LibraryTab.Bookmarks) }
+    val openLibrary: (LibraryTab) -> Unit = { tab ->
+        libraryTab = tab
+        overlay = Overlay.Library
+    }
     val dismiss = { overlay = Overlay.None }
     LaunchedEffect(showBrowser) { showBrowser.collect { overlay = Overlay.None } }
     val scope = rememberCoroutineScope()
@@ -256,11 +289,17 @@ private fun AppContent(
         tabManager = tabManager,
         onOpenTabs = openTabs,
         onOpenSettings = { overlay = Overlay.Settings },
-        onOpenLibrary = { overlay = Overlay.Library },
+        onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
+        onOpenDownloads = { openLibrary(LibraryTab.Downloads) },
         onOpenFile = actions.onOpenFile,
         suggestionSource = app.suggestions,
         bookmarksBar = app.bookmarksBar,
         quickLinks = app.quickLinks
+    )
+    DownloadProgressChip(
+        downloads = app.downloads,
+        visible = overlay == Overlay.None,
+        onClick = { openLibrary(LibraryTab.Downloads) }
     )
     TabsOverlay(visible = overlay == Overlay.Tabs, tabManager = tabManager, onDismiss = dismiss)
     SlideOverlay(visible = overlay == Overlay.Settings) {
@@ -268,7 +307,7 @@ private fun AppContent(
             versionName = BuildConfig.VERSION_NAME,
             deps = app.settingsDeps,
             onOpenUrl = openInCurrentTab,
-            onOpenLibrary = { overlay = Overlay.Library },
+            onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
             onMakeDefaultBrowser = actions.onMakeDefaultBrowser,
             onBack = dismiss
         )
@@ -277,8 +316,10 @@ private fun AppContent(
         LibraryScreen(
             bookmarks = app.bookmarks,
             history = app.history,
+            downloads = actions.downloads,
             onOpen = openInCurrentTab,
-            onBack = dismiss
+            onBack = dismiss,
+            initialTab = libraryTab
         )
     }
 }

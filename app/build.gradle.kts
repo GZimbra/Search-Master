@@ -16,7 +16,9 @@ android {
     defaultConfig {
         applicationId = "io.github.gzimbra.searchmaster"
         // Cresce a cada execução do CI: o Android só instala por cima com versionCode >= ao instalado.
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        // +100: APKs avulsos chegaram ao build 60 antes do contador do CI; sem a folga, o CI geraria
+        // versões menores que a instalada e o Android recusaria a atualização.
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "0.1.0"
     }
 
@@ -69,4 +71,5 @@ dependencies {
     implementation(projects.core.data)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 }

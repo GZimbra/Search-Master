@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Só as páginas geradas pelo visualizador de documentos ficam expostas, e só para o próprio app. -->
+<!--
+  Páginas geradas pelo visualizador de documentos (só o motor do app lê) e downloads do
+  Android 8–9, que ficam na pasta do app e precisam de content:// para abrir em outro app.
+-->
 <paths>
     <cache-path name="docs" path="docviewer/" />
+    <external-files-path name="downloads" path="Download/" />
+    <files-path name="downloads_internal" path="downloads/" />
 </paths>
