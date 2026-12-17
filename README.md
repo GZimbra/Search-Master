@@ -11,6 +11,7 @@ Navegador para Windows 10/11 em C# .NET 10 + WPF sobre **Microsoft Edge WebView2
 - Bloqueio de anúncios com contador por página; liga/desliga no escudo; lista atualizável nas Configurações.
 - Página inicial com logo animado, atalhos e imagem de fundo personalizada.
 - Biblioteca: favoritos (Ctrl+D), histórico (Ctrl+H) e senhas.
+- Arquivos (Ctrl+O ou arrastar): PDF, HTML e mídia no WebView2; **Word (.docx), PowerPoint (.pptx/.ppsx), ODT e Markdown** no visualizador local ([`docviewer`](docviewer/README.md)), Markdown com *Visualização* e *Texto cru*. Downloads desses tipos abrem sozinhos numa aba. Nada sai do computador.
 - Importação do Chrome: direto do perfil do Chrome/Edge/Brave instalado (favoritos + histórico) ou
   por arquivo (zip do Takeout, `.html` de favoritos, `.csv` de senhas).
 - Senhas importadas cifradas com DPAPI; botão de chave na barra preenche o login na origem correta.

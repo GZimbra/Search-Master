@@ -3,17 +3,17 @@ namespace SearchMaster.Core.Browsing;
 /// <summary>Arquivos locais: caminho do Windows/UNC ou file:// → URL file:// canônica.</summary>
 public static class LocalFiles
 {
-    /// <summary>Extensões que o motor do WebView2 (Chromium) exibe direto na aba.</summary>
+    /// <summary>Extensões que abrem na aba: o WebView2 exibe direto, e .docx/.pptx/.odt/.md passam pelo <see cref="DocViewer"/>.</summary>
     public static IReadOnlyList<string> ViewableExtensions { get; } =
     [
-        ".pdf", ".html", ".htm", ".shtml", ".xhtml", ".xht", ".mht", ".mhtml", ".svg", ".xml", ".json", ".txt", ".md", ".log", ".csv",
+        ".pdf", ".docx", ".pptx", ".ppsx", ".odt", ".markdown", ".html", ".htm", ".shtml", ".xhtml", ".xht", ".mht", ".mhtml", ".svg", ".xml", ".json", ".txt", ".md", ".log", ".csv",
         ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".ico", ".mp4", ".webm", ".mp3", ".wav", ".ogg", ".m4a",
     ];
 
     /// <summary>Filtro do diálogo "Abrir arquivo".</summary>
     public const string OpenDialogFilter =
-        "Documentos e páginas|*.pdf;*.html;*.htm;*.shtml;*.xhtml;*.mht;*.mhtml;*.svg;*.xml;*.json;*.txt;*.md;*.csv" +
-        "|PDF (*.pdf)|*.pdf|Páginas HTML|*.html;*.htm;*.shtml;*.xhtml;*.mht;*.mhtml" +
+        "Documentos e páginas|*.pdf;*.docx;*.pptx;*.ppsx;*.odt;*.md;*.markdown;*.html;*.htm;*.shtml;*.xhtml;*.mht;*.mhtml;*.svg;*.xml;*.json;*.txt;*.csv" +
+        "|PDF (*.pdf)|*.pdf|Word, PowerPoint, ODT e Markdown|*.docx;*.pptx;*.ppsx;*.odt;*.md;*.markdown|Páginas HTML|*.html;*.htm;*.shtml;*.xhtml;*.mht;*.mhtml" +
         "|Imagens|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.avif;*.bmp;*.svg;*.ico|Áudio e vídeo|*.mp4;*.webm;*.mp3;*.wav;*.ogg;*.m4a" +
         "|Todos os arquivos|*.*";
 

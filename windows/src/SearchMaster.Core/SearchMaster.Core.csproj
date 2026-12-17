@@ -7,6 +7,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Visualizador de documentos gerado por docviewer/tools/build.mjs (mesmo arquivo do Android). -->
+    <EmbeddedResource Include="..\..\..\docviewer\docviewer.html" LogicalName="SearchMaster.Core.docviewer.html" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="SearchMaster.Core.Tests" />
   </ItemGroup>
 </Project>
