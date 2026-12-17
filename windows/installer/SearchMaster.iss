@@ -89,6 +89,13 @@ Root: HKA; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueName: "{#ProgId
 Root: HKA; Subkey: "Software\Classes\.mht\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.mhtml\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.svg\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+; Documentos do visualizador local (Word, PowerPoint, ODT, Markdown): só "Abrir com", sem virar padrão.
+Root: HKA; Subkey: "Software\Classes\.docx\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pptx\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.ppsx\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.odt\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.markdown\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueName: "FriendlyAppName"; ValueType: string; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".pdf"; ValueType: string; ValueData: ""
@@ -100,6 +107,12 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; Val
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".mht"; ValueType: string; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".mhtml"; ValueType: string; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".svg"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".docx"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".pptx"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".ppsx"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".odt"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".md"; ValueType: string; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".markdown"; ValueType: string; ValueData: ""
 ; Capacidades: aparece em Configurações > Aplicativos padrão como navegador e leitor de PDF/HTML.
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster"; ValueType: string; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Clients\StartMenuInternet\SearchMaster\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"

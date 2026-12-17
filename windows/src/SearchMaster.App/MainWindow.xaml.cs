@@ -238,6 +238,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    private static string DocViewerCacheDir => System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SearchMaster", "docviewer");
+
+    /// <summary>Gera a página do visualizador (fora da UI) e navega a aba para ela.</summary>
+    private async Task OpenDocumentAsync(BrowserTab tab, string path)
+    {
+        try
+        {
+            var page = await Task.Run(() => DocViewer.Render(path, DocViewerCacheDir));
+            if (LocalFiles.TryToFileUrl(page, out var url)) await NavigateTabAsync(tab, url);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            tab.IsLoading = false;
+            ShowToast($"Não foi possível abrir {System.IO.Path.GetFileName(path)}: {ex.Message}");
+        }
+    }
+
     private void Window_DragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(DataFormats.UnicodeText) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -458,12 +475,32 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ConfirmExternal(e.Uri);
                 return;
             }
+            // .docx/.pptx/.odt/.md locais: o WebView2 baixaria ou mostraria texto cru. Vira a página do visualizador.
+            if (LocalFiles.ToLocalPath(e.Uri) is { } docPath && DocViewer.IsDocument(docPath))
+            {
+                e.Cancel = true;
+                _ = OpenDocumentAsync(tab, docPath);
+                return;
+            }
             tab.PendingHost = Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) ? u.Host : null;
             tab.PendingSite = tab.PendingHost is { Length: > 0 } ph ? SiteOf(ph.ToLowerInvariant()) : null;
             tab.IsLoading = true;
             tab.ThumbnailAt = default;
             tab.ResetBlocked();
             if (tab == SelectedTab) RefreshChrome();
+        };
+        // Documento baixado da web (Word, PowerPoint, ODT, Markdown): ao terminar, abre no visualizador numa aba nova.
+        core.DownloadStarting += (_, e) =>
+        {
+            var op = e.DownloadOperation;
+            op.StateChanged += (_, _) =>
+            {
+                if (op.State == CoreWebView2DownloadState.Completed && DocViewer.IsDocument(op.ResultFilePath)
+                    && LocalFiles.TryToFileUrl(op.ResultFilePath, out var docUrl))
+                {
+                    NewTab(docUrl, tab.IsPrivate, opener: tab);
+                }
+            };
         };
         core.NavigationCompleted += (_, e) =>
         {
