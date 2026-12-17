@@ -54,3 +54,24 @@ class LoginEntity(
 
 /** Projeção sem a senha, para listar na UI. */
 data class LoginSummary(val id: Long, val origin: String, val username: String)
+
+enum class DownloadStatus { Running, Done, Failed, Canceled }
+
+/**
+ * Um download no histórico. [fileUri] (content:// do MediaStore ou file:// no Android 8–9) só é
+ * gravado quando o arquivo termina; até lá fica vazio. [totalBytes] -1 = servidor não informou.
+ */
+@Entity(tableName = "downloads", indices = [Index("started_at")])
+data class DownloadEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val url: String,
+    @ColumnInfo(name = "file_name") val fileName: String,
+    @ColumnInfo(name = "mime_type") val mimeType: String,
+    @ColumnInfo(name = "file_uri") val fileUri: String = "",
+    @ColumnInfo(name = "total_bytes") val totalBytes: Long,
+    @ColumnInfo(name = "downloaded_bytes") val downloadedBytes: Long = 0,
+    val status: DownloadStatus = DownloadStatus.Running,
+    val error: String? = null,
+    @ColumnInfo(name = "started_at") val startedAt: Long,
+    @ColumnInfo(name = "finished_at") val finishedAt: Long? = null
+)

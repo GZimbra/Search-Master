@@ -85,7 +85,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Páginas do visualizador de documentos (cache/docviewer). Não exportado: só o motor do app lê. -->
+        <!-- Visualizador de documentos e downloads do Android 8–9. Não exportado: acesso só por permissão concedida. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.docviewer"

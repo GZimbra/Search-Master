@@ -82,6 +82,11 @@ object NeonIcons {
             "5.97,1.09 6,3.08 -1.29,1.94 -3.5,3.22 -6,3.22z"
     )
     val Import by icon("Import", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
+    val Download by icon("Download", "M5,20h14v-2H5v2zM19,9h-4V3H9v6H5l7,7 7,-7z")
+    val Error by icon(
+        "Error",
+        "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-2h2v2zM13,13h-2V7h2v6z"
+    )
     val Key by icon(
         "Key",
         "M12.65,10C11.83,7.67 9.61,6 7,6c-3.31,0 -6,2.69 -6,6s2.69,6 6,6c2.61,0 4.83,-1.67 5.65,-4H17v4h4v-4h2v-4" +
