@@ -47,16 +47,13 @@ class DownloadSaver(private val context: Context) {
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IOException("o sistema recusou criar ${download.fileName} em Downloads")
-        val bytes = try {
-            val out = resolver.openOutputStream(uri) ?: throw IOException("sem acesso de escrita em Downloads")
+        // Falha ou cancelamento: arquivo pela metade não fica em Downloads.
+        val bytes = runCatching {
+            val out = requireNotNull(resolver.openOutputStream(uri)) { "sem acesso de escrita em Downloads" }
             out.use { copy(body, it, onProgress) }.also {
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             }
-        } catch (e: Throwable) {
-            // Falha ou cancelamento: arquivo pela metade não fica em Downloads.
-            runCatching { resolver.delete(uri, null, null) }
-            throw e
-        }
+        }.onFailure { runCatching { resolver.delete(uri, null, null) } }.getOrThrow()
         return SavedFile(uri, displayName(uri) ?: download.fileName, bytes)
     }
 
@@ -68,12 +65,9 @@ class DownloadSaver(private val context: Context) {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: File(context.filesDir, "downloads")
         dir.mkdirs()
         val target = uniqueFile(dir, download.fileName)
-        val bytes = try {
-            target.outputStream().use { copy(body, it, onProgress) }
-        } catch (e: Throwable) {
-            target.delete()
-            throw e
-        }
+        val bytes = runCatching { target.outputStream().use { copy(body, it, onProgress) } }
+            .onFailure { target.delete() }
+            .getOrThrow()
         return SavedFile(Uri.fromFile(target), target.name, bytes)
     }
 

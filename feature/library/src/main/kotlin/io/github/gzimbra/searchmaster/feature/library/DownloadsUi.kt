@@ -79,10 +79,12 @@ private fun DownloadRow(item: DownloadItem, ui: DownloadsUi) {
     val context = LocalContext.current
     val e = item.entity
     var menu by remember { mutableStateOf(false) }
-    val primary: () -> Unit = when (item.status) {
-        DownloadStatus.Done -> { { ui.onOpen(e) } }
-        DownloadStatus.Running -> { { menu = true } }
-        DownloadStatus.Failed, DownloadStatus.Canceled -> { { ui.onRetry(e.url) } }
+    val primary: () -> Unit = {
+        when (item.status) {
+            DownloadStatus.Done -> ui.onOpen(e)
+            DownloadStatus.Running -> menu = true
+            DownloadStatus.Failed, DownloadStatus.Canceled -> ui.onRetry(e.url)
+        }
     }
     Box {
         Row(
@@ -115,21 +117,7 @@ private fun DownloadRow(item: DownloadItem, ui: DownloadsUi) {
                 )
                 if (item.status == DownloadStatus.Running) {
                     Spacer(Modifier.height(6.dp))
-                    val fraction = item.fraction
-                    if (fraction != null) {
-                        LinearProgressIndicator(
-                            progress = { fraction },
-                            color = NeonPalette.Red,
-                            trackColor = NeonPalette.PanelHigh,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            color = NeonPalette.Red,
-                            trackColor = NeonPalette.PanelHigh,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    DownloadProgressBar(item.fraction, Modifier.fillMaxWidth())
                 }
             }
             if (item.status == DownloadStatus.Running) {
@@ -146,18 +134,35 @@ private fun DownloadRow(item: DownloadItem, ui: DownloadsUi) {
     }
 }
 
+/** Barra de progresso; sem tamanho conhecido ([fraction] null) fica indeterminada. */
+@Composable
+fun DownloadProgressBar(fraction: Float?, modifier: Modifier = Modifier) {
+    if (fraction != null) {
+        LinearProgressIndicator(
+            progress = { fraction },
+            color = NeonPalette.Red,
+            trackColor = NeonPalette.PanelHigh,
+            modifier = modifier
+        )
+    } else {
+        LinearProgressIndicator(color = NeonPalette.Red, trackColor = NeonPalette.PanelHigh, modifier = modifier)
+    }
+}
+
 @Composable
 private fun DownloadMenu(item: DownloadItem, ui: DownloadsUi, expanded: Boolean, onDismiss: () -> Unit) {
     val e = item.entity
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = NeonPalette.Panel) {
         when (item.status) {
             DownloadStatus.Running -> MenuEntry("Cancelar download", onDismiss) { ui.onCancel(e.id) }
+
             DownloadStatus.Done -> {
                 MenuEntry("Abrir", onDismiss) { ui.onOpen(e) }
                 MenuEntry("Baixar de novo", onDismiss) { ui.onRetry(e.url) }
                 MenuEntry("Remover da lista", onDismiss) { ui.onRemove(e, false) }
                 MenuEntry("Apagar arquivo", onDismiss) { ui.onRemove(e, true) }
             }
+
             DownloadStatus.Failed, DownloadStatus.Canceled -> {
                 MenuEntry("Tentar de novo", onDismiss) { ui.onRetry(e.url) }
                 MenuEntry("Remover da lista", onDismiss) { ui.onRemove(e, false) }
@@ -187,12 +192,15 @@ internal fun statusLine(item: DownloadItem, size: (Long) -> String): String {
             if (e.totalBytes > 0) append(" de ").append(size(e.totalBytes))
             item.fraction?.let { append(" · ").append((it * PERCENT).toInt()).append('%') }
         }
+
         DownloadStatus.Done -> listOfNotNull(
             size(e.downloadedBytes),
             host,
             DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(e.finishedAt ?: e.startedAt))
         ).joinToString(" · ")
+
         DownloadStatus.Failed -> "Falhou: ${e.error.orEmpty()} · toque para tentar de novo"
+
         DownloadStatus.Canceled -> "Cancelado · toque para baixar de novo"
     }
 }

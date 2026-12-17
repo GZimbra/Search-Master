@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import io.github.gzimbra.searchmaster.data.DownloadRepository
 import io.github.gzimbra.searchmaster.data.DownloadStatus
 import io.github.gzimbra.searchmaster.designsystem.NeonIcons
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
+import io.github.gzimbra.searchmaster.feature.library.DownloadProgressBar
 
 /** Espaço da doca inferior: o aviso fica logo acima dela. */
 private val DOCK_CLEARANCE = 96.dp
@@ -83,20 +83,7 @@ fun DownloadProgressChip(downloads: DownloadRepository, visible: Boolean, onClic
                     Text(percent, color = NeonPalette.TextMid, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(8.dp))
-                if (fraction != null) {
-                    LinearProgressIndicator(
-                        progress = { fraction },
-                        color = NeonPalette.Red,
-                        trackColor = NeonPalette.PanelHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        color = NeonPalette.Red,
-                        trackColor = NeonPalette.PanelHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                DownloadProgressBar(fraction, Modifier.fillMaxWidth())
             }
         }
     }

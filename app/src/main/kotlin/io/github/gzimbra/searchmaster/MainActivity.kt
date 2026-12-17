@@ -250,11 +250,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Ações do app que precisam da Activity. */
-private class AppActions(
-    val onOpenFile: () -> Unit,
-    val onMakeDefaultBrowser: () -> Unit,
-    val downloads: DownloadsUi
-)
+private class AppActions(val onOpenFile: () -> Unit, val onMakeDefaultBrowser: () -> Unit, val downloads: DownloadsUi)
 
 /**
  * O navegador fica sempre composto; abas e configurações sobem por cima. Assim a GeckoView
