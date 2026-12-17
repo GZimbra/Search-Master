@@ -115,7 +115,8 @@ class MainActivity : ComponentActivity() {
         app.theme // carrega o tema salvo antes de compor
         val engine = app.engine
         val tabManager = app.tabManager
-        host = AppEngineHost(this, tabManager, lifecycleScope, DownloadSaver(applicationContext), DocumentViewer(applicationContext)) {
+        val saver = DownloadSaver(applicationContext)
+        host = AppEngineHost(this, tabManager, lifecycleScope, saver, DocumentViewer(applicationContext)) {
             showBrowser.tryEmit(Unit)
         }
         engine.host = host
@@ -157,7 +158,10 @@ class MainActivity : ComponentActivity() {
 
     /** Link, PDF, HTML ou documento vindo de outro app (ou do seletor): abre numa aba nova e mostra. */
     private fun openIncoming(intent: Intent?) {
-        IncomingIntents.documentFor(this, intent)?.let { openDocument(it); return }
+        IncomingIntents.documentFor(this, intent)?.let {
+            openDocument(it)
+            return
+        }
         val url = IncomingIntents.urlFor(this, intent) ?: return
         app.tabManager.open(url)
         showBrowser.tryEmit(Unit)
@@ -167,7 +171,8 @@ class MainActivity : ComponentActivity() {
         val viewer = DocumentViewer(applicationContext)
         lifecycleScope.launch {
             val url = runCatching { withContext(Dispatchers.IO) { viewer.render(uri, null) } }.getOrElse { e ->
-                Toast.makeText(this@MainActivity, "Não foi possível abrir o documento: ${e.message.orEmpty()}", Toast.LENGTH_LONG).show()
+                val text = "Não foi possível abrir o documento: ${e.message.orEmpty()}"
+                Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
                 return@launch
             }
             app.tabManager.open(url)

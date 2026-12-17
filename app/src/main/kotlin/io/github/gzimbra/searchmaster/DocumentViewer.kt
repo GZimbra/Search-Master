@@ -44,7 +44,7 @@ class DocumentViewer(private val context: Context) {
     fun render(bytes: ByteArray, fileName: String): String {
         cleanup()
         val payload = buildString(bytes.size * 4 / 3 + 256) {
-            append("{\"name\":").append(jsonString(fileName)).append(",\"data\":\"")
+            append("""{"name":""").append(jsonString(fileName)).append(""","data":"""")
             append(Base64.encodeToString(bytes, Base64.NO_WRAP))
             append("\"}")
         }
@@ -73,7 +73,7 @@ class DocumentViewer(private val context: Context) {
             val n = input.read(chunk)
             if (n < 0) break
             buffer.write(chunk, 0, n)
-            if (buffer.size() > MAX_BYTES) throw IOException("Arquivo maior que ${MAX_BYTES / (1024 * 1024)} MB")
+            if (buffer.size() > MAX_BYTES) throw IOException("Arquivo maior que $MAX_MB MB")
         }
         return buffer.toByteArray()
     }
@@ -89,10 +89,13 @@ class DocumentViewer(private val context: Context) {
         for (c in s) {
             when {
                 c == '"' -> append("\\\"")
+
                 c == '\\' -> append("\\\\")
+
                 // "<" escapado: o nome não fecha o <script> que guarda o JSON.
                 c < ' ' || c == '<' || c == '>' || c == '&' || c == '\u2028' || c == '\u2029' ->
                     append("\\u%04x".format(c.code))
+
                 else -> append(c)
             }
         }
@@ -103,7 +106,8 @@ class DocumentViewer(private val context: Context) {
         const val DIR = "docviewer"
         const val TEMPLATE = "docviewer/docviewer.html"
         const val PLACEHOLDER = "__SM_DOC__"
-        const val MAX_BYTES = 80L * 1024 * 1024
+        const val MAX_MB = 80L
+        const val MAX_BYTES = MAX_MB * 1024 * 1024
         const val MAX_NAME = 100
         const val KEEP_MS = 7L * 24 * 60 * 60 * 1000
         val UNSAFE = Regex("""[\\/:*?"<>|\u0000-\u001f]""")

@@ -7,7 +7,8 @@ import org.junit.Test
 class DocumentFormatsTest {
     @Test
     fun `reconhece pelo tipo MIME`() {
-        assertTrue(DocumentFormats.isDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation", "x"))
+        val pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        assertTrue(DocumentFormats.isDocument(pptx, "x"))
         assertTrue(DocumentFormats.isDocument("text/markdown; charset=utf-8", null))
     }
 

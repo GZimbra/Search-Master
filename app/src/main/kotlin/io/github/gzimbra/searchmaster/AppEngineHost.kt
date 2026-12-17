@@ -23,7 +23,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Atende o motor em nome da Activity: janelas novas viram abas, downloads vão para Downloads
- * (PDF e HTML abrem direto numa aba; Word, PowerPoint, ODT e Markdown no visualizador local), links de app abrem o app, `<input type=file>` usa o
+ * (PDF e HTML abrem direto numa aba; Word, PowerPoint, ODT e Markdown no visualizador local),
+ * links de app abrem o app, `<input type=file>` usa o
  * seletor do sistema. Criar em onCreate (registra launchers de resultado).
  */
 class AppEngineHost(

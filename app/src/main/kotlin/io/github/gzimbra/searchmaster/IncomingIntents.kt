@@ -36,12 +36,12 @@ internal object IncomingIntents {
      * null = seguir pelo caminho normal de [urlFor].
      */
     fun documentFor(context: Context, intent: Intent?): Uri? {
-        if (intent?.action != Intent.ACTION_VIEW) return null
-        val uri = intent.data ?: return null
-        if (uri.scheme?.lowercase() !in setOf("content", "file")) return null
+        val uri = intent?.data?.takeIf {
+            intent.action == Intent.ACTION_VIEW && it.scheme?.lowercase() in setOf("content", "file")
+        } ?: return null
         val type = intent.type ?: runCatching { context.contentResolver.getType(uri) }.getOrNull()
-        if (!DocumentFormats.isDocument(type, displayName(context, uri))) return null
-        return viewable(context, uri, intent.flags)?.let { uri }
+        val isDocument = DocumentFormats.isDocument(type, displayName(context, uri))
+        return uri.takeIf { isDocument && viewable(context, uri, intent.flags) != null }
     }
 
     private fun displayName(context: Context, uri: Uri): String? {
