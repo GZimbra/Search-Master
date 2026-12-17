@@ -48,6 +48,7 @@ fun BrowserScreen(
     onOpenTabs: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenFile: () -> Unit,
     suggestionSource: SuggestionSource,
     bookmarksBar: BookmarksBarSource,
@@ -113,7 +114,8 @@ fun BrowserScreen(
             state = state,
             tabCount = tabs.tabs.size,
             actions = dockActions(
-                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenFile, onOpenSettings,
+                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenDownloads, onOpenFile,
+                onOpenSettings,
                 onAddToHome = addToHome(quickLinks, state, tab.isPrivate)
             )
         )
@@ -143,6 +145,7 @@ private fun dockActions(
     marks: BookmarksUi,
     onOpenTabs: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenFile: () -> Unit,
     onOpenSettings: () -> Unit,
     onAddToHome: (() -> Unit)?
@@ -154,6 +157,7 @@ private fun dockActions(
     onNewTab = { openTab(tabManager, scope, private = false) },
     onNewPrivateTab = { openTab(tabManager, scope, private = true) },
     onLibrary = onOpenLibrary,
+    onDownloads = onOpenDownloads,
     onOpenFile = onOpenFile,
     onToggleBookmark = marks.toggle.takeIf { marks.canBookmark },
     bookmarked = marks.bookmarked,

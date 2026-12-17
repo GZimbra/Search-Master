@@ -149,3 +149,41 @@ interface LoginDao {
     @Query("DELETE FROM logins")
     suspend fun clear()
 }
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM downloads ORDER BY started_at DESC, id DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<DownloadEntity>>
+
+    @Query("SELECT * FROM downloads WHERE id = :id")
+    suspend fun byId(id: Long): DownloadEntity?
+
+    @Insert
+    suspend fun insert(item: DownloadEntity): Long
+
+    @Query(
+        "UPDATE downloads SET status = :status, file_name = :fileName, file_uri = :fileUri, " +
+            "downloaded_bytes = :bytes, error = :error, finished_at = :finishedAt WHERE id = :id"
+    )
+    suspend fun finish(
+        id: Long,
+        status: DownloadStatus,
+        fileName: String,
+        fileUri: String,
+        bytes: Long,
+        error: String?,
+        finishedAt: Long
+    )
+
+    /** Processo morreu no meio (app fechado pelo sistema): o que estava baixando não volta. */
+    @Query(
+        "UPDATE downloads SET status = 'Failed', error = :reason, finished_at = :now WHERE status = 'Running'"
+    )
+    suspend fun failRunning(reason: String, now: Long)
+
+    @Query("DELETE FROM downloads WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM downloads WHERE status <> 'Running'")
+    suspend fun clearFinished()
+}

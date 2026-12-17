@@ -5,6 +5,7 @@ import io.github.gzimbra.searchmaster.common.BrowserPrefs
 import io.github.gzimbra.searchmaster.common.HomeWallpaperStore
 import io.github.gzimbra.searchmaster.data.BookmarkRepository
 import io.github.gzimbra.searchmaster.data.ChromeImporter
+import io.github.gzimbra.searchmaster.data.DownloadRepository
 import io.github.gzimbra.searchmaster.data.GoogleAccountStore
 import io.github.gzimbra.searchmaster.data.HistoryRepository
 import io.github.gzimbra.searchmaster.data.LoginCipher
@@ -31,6 +32,10 @@ class SearchMasterApplication : Application() {
         BookmarkRepository(database.bookmarks(), database.bookmarkFolders(), database.bookmarkFolderOps())
     }
     val history by lazy { HistoryRepository(database.history()) }
+    val downloads by lazy { DownloadRepository(database.downloads()) }
+
+    /** Downloads vivem no escopo do app: sobrevivem à Activity. */
+    val downloadCenter by lazy { DownloadCenter(contentResolver, downloads, DownloadSaver(this)) }
     private val logins by lazy { LoginRepository(database.logins(), LoginCipher()) }
 
     val engine: BrowserEngine by lazy { GeckoBrowserEngine(this, logins) }

@@ -46,18 +46,20 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import java.text.DateFormat
 import java.util.Date
 
-private enum class LibraryTab { Bookmarks, History }
+enum class LibraryTab { Bookmarks, History, Downloads }
 
-/** Favoritos (navegação por pastas, como no Chrome) e histórico com busca. */
+/** Favoritos (navegação por pastas, como no Chrome), histórico com busca e downloads. */
 @Composable
 fun LibraryScreen(
     bookmarks: BookmarkRepository,
     history: HistoryRepository,
+    downloads: DownloadsUi,
     onOpen: (String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialTab: LibraryTab = LibraryTab.Bookmarks
 ) {
-    var tab by rememberSaveable { mutableStateOf(LibraryTab.Bookmarks) }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
     // Pasta atual como lista de segmentos; vazia = raiz.
     var folder by rememberSaveable { mutableStateOf(listOf<String>()) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -77,10 +79,12 @@ fun LibraryScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
                 TabChip("Favoritos", tab == LibraryTab.Bookmarks) { tab = LibraryTab.Bookmarks }
                 TabChip("Histórico", tab == LibraryTab.History) { tab = LibraryTab.History }
+                TabChip("Downloads", tab == LibraryTab.Downloads) { tab = LibraryTab.Downloads }
             }
             when (tab) {
                 LibraryTab.Bookmarks -> BookmarkList(bookmarks, folder, onEnter = { folder = it }, onOpen = onOpen)
                 LibraryTab.History -> HistoryList(history, query, onQuery = { query = it }, onOpen = onOpen)
+                LibraryTab.Downloads -> DownloadsList(downloads)
             }
         }
     }
@@ -192,7 +196,7 @@ private fun Line(icon: ImageVector, title: String, subtitle: String?, onClick: (
 }
 
 @Composable
-private fun Empty(text: String) {
+internal fun Empty(text: String) {
     Text(text, color = NeonPalette.TextMid, modifier = Modifier.padding(24.dp))
 }
 

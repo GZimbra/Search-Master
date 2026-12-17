@@ -84,5 +84,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Visualizador de documentos e downloads do Android 8–9. Não exportado: acesso só por permissão concedida. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.docviewer"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/docviewer_paths" />
+        </provider>
     </application>
 </manifest>

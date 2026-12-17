@@ -147,6 +147,10 @@ private fun DockMenu(actions: DockActions) {
                 open = false
                 actions.onOpenFile()
             }
+            MenuItem("Downloads", NeonIcons.Download) {
+                open = false
+                actions.onDownloads()
+            }
             MenuItem("Favoritos e histórico", NeonIcons.History) {
                 open = false
                 actions.onLibrary()

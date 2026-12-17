@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Downloads do Android 8–9, que ficam na pasta do app e precisam de content:// para abrir em outro
+  app. As páginas do visualizador de documentos não passam por aqui: abrem por file:// (o GeckoView
+  não executa script em content://).
+-->
+<paths>
+    <external-files-path name="downloads" path="Download/" />
+    <files-path name="downloads_internal" path="downloads/" />
+</paths>
