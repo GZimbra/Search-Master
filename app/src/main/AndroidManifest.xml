@@ -85,7 +85,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Visualizador de documentos e downloads do Android 8–9. Não exportado: acesso só por permissão concedida. -->
+        <!-- Downloads do Android 8–9 abertos em outro app (o visualizador de documentos usa file://). Não exportado. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.docviewer"

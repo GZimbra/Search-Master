@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.annotation.WorkerThread
-import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -13,8 +12,10 @@ import java.security.MessageDigest
 
 /**
  * Word, PowerPoint, ODT e Markdown: o GeckoView não exibe, então o arquivo é embutido (base64) numa
- * cópia de assets/docviewer/docviewer.html e a aba abre essa página pelo FileProvider. A renderização
- * é JavaScript local; nada é enviado para fora do aparelho. A CSP da página só libera o script dela.
+ * cópia de assets/docviewer/docviewer.html no cache do app e a aba abre essa página por file://.
+ * content:// (FileProvider) não serve: o GeckoView exibe, mas não executa script nessas páginas
+ * (tela preta; ver DocViewerGeckoTest). A renderização é JavaScript local; nada sai do aparelho.
+ * A CSP da página só libera o script dela; em file:// cada arquivo tem origem própria.
  */
 class DocumentViewer(private val context: Context) {
     private val dir get() = File(context.cacheDir, DIR).apply { mkdirs() }
@@ -32,7 +33,7 @@ class DocumentViewer(private val context: Context) {
         return uri.lastPathSegment?.substringAfterLast('/')
     }
 
-    /** Gera a página do documento e devolve a URL content:// para abrir numa aba. */
+    /** Gera a página do documento e devolve a URL file:// para abrir numa aba. */
     @WorkerThread
     fun render(source: Uri, name: String?): String {
         val fileName = (name ?: displayName(source) ?: "documento").replace(UNSAFE, "_").take(MAX_NAME)
@@ -58,7 +59,7 @@ class DocumentViewer(private val context: Context) {
             it.write(payload)
             it.write(template, at + PLACEHOLDER.length, template.length - at - PLACEHOLDER.length)
         }
-        return FileProvider.getUriForFile(context, "${context.packageName}.docviewer", target).toString()
+        return Uri.fromFile(target).toString()
     }
 
     private fun open(uri: Uri): InputStream = when (uri.scheme) {
