@@ -4,7 +4,9 @@ import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Patterns
+import io.github.gzimbra.searchmaster.engine.DocumentFormats
 import io.github.gzimbra.searchmaster.feature.browser.AddressInput
 import java.io.File
 
@@ -27,6 +29,30 @@ internal object IncomingIntents {
 
             else -> null
         }
+    }
+
+    /**
+     * Arquivo local que o motor não exibe mas o visualizador de documentos sim (docx, pptx, odt, md).
+     * null = seguir pelo caminho normal de [urlFor].
+     */
+    fun documentFor(context: Context, intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        if (uri.scheme?.lowercase() !in setOf("content", "file")) return null
+        val type = intent.type ?: runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        if (!DocumentFormats.isDocument(type, displayName(context, uri))) return null
+        return viewable(context, uri, intent.flags)?.let { uri }
+    }
+
+    private fun displayName(context: Context, uri: Uri): String? {
+        if (uri.scheme == "content") {
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) return c.getString(0)
+                }
+            }
+        }
+        return uri.lastPathSegment
     }
 
     private fun viewable(context: Context, uri: Uri, flags: Int): String? {

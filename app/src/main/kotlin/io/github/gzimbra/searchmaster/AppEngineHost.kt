@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.gzimbra.searchmaster.common.UrlDisplay
+import io.github.gzimbra.searchmaster.engine.DocumentFormats
 import io.github.gzimbra.searchmaster.engine.DownloadNames
 import io.github.gzimbra.searchmaster.engine.EngineDownload
 import io.github.gzimbra.searchmaster.engine.EngineHost
@@ -22,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Atende o motor em nome da Activity: janelas novas viram abas, downloads vão para Downloads
- * (PDF e HTML abrem direto numa aba), links de app abrem o app, `<input type=file>` usa o
+ * (PDF e HTML abrem direto numa aba; Word, PowerPoint, ODT e Markdown no visualizador local), links de app abrem o app, `<input type=file>` usa o
  * seletor do sistema. Criar em onCreate (registra launchers de resultado).
  */
 class AppEngineHost(
@@ -30,6 +31,7 @@ class AppEngineHost(
     private val tabs: TabManager,
     private val scope: CoroutineScope,
     private val saver: DownloadSaver,
+    private val viewer: DocumentViewer,
     /** Fecha abas/configurações por cima do navegador quando uma aba nova precisa aparecer. */
     private val onShowBrowser: () -> Unit
 ) : EngineHost {
@@ -86,7 +88,9 @@ class AppEngineHost(
             }
             closeIfBlank(opener, download.url)
             val type = DownloadNames.baseType(download.mimeType)
-            if (DownloadNames.isPdf(type, download.fileName) || type in IN_APP_TYPES) {
+            if (DocumentFormats.isDocument(type, download.fileName)) {
+                openDocument(saved, download.fileName, opener.isPrivate)
+            } else if (DownloadNames.isPdf(type, download.fileName) || type in IN_APP_TYPES) {
                 // pdf.js do Gecko (PDF) ou o próprio motor (HTML/texto) exibem o arquivo salvo.
                 tabs.open(saved.toString(), private = opener.isPrivate)
                 onShowBrowser()
@@ -94,6 +98,15 @@ class AppEngineHost(
                 toast("${download.fileName} salvo em Downloads")
             }
         }
+    }
+
+    private suspend fun openDocument(saved: Uri, fileName: String, isPrivate: Boolean) {
+        val url = runCatching { withContext(Dispatchers.IO) { viewer.render(saved, fileName) } }.getOrElse { e ->
+            toast("$fileName salvo em Downloads (não foi possível exibir: ${e.message.orEmpty()})")
+            return
+        }
+        tabs.open(url, private = isPrivate)
+        onShowBrowser()
     }
 
     override suspend fun pickFiles(mimeTypes: List<String>, multiple: Boolean): List<String>? {

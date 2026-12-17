@@ -1,0 +1,99 @@
+:root {
+  color-scheme: dark;
+  --bg: #121216;
+  --bar: #1c1c22;
+  --line: #2c2c35;
+  --fg: #e8e8ee;
+  --muted: #9a9aa8;
+  --accent: #ff2d55;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+
+#sm-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--bar); border-bottom: 1px solid var(--line);
+}
+#sm-bar .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#sm-bar .kind { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+#sm-bar .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#sm-bar .seg button {
+  font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 0; padding: 5px 10px; cursor: pointer;
+}
+#sm-bar .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+#sm-main { padding: 16px 12px 48px; }
+.sm-msg { max-width: 640px; margin: 48px auto; text-align: center; color: var(--muted); }
+.sm-msg b { color: var(--fg); display: block; margin-bottom: 6px; font-size: 17px; }
+
+/* Folha branca: Word, ODT e Markdown. */
+.sm-page {
+  background: #fff; color: #1d1d1f; margin: 0 auto; border-radius: 4px;
+  box-shadow: 0 2px 18px rgba(0,0,0,.45); overflow-wrap: anywhere;
+  color-scheme: light;
+}
+.sm-doc { font-family: Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.35; }
+.sm-doc p { margin: 0 0 .5em; min-height: 1em; white-space: pre-wrap; }
+.sm-doc h1, .sm-doc h2, .sm-doc h3, .sm-doc h4, .sm-doc h5, .sm-doc h6 { margin: .8em 0 .4em; line-height: 1.2; white-space: pre-wrap; }
+.sm-doc .title { font-size: 2.2em; font-weight: 400; }
+.sm-doc .subtitle { color: #5a5a66; font-size: 1.3em; }
+.sm-doc ul, .sm-doc ol { margin: 0 0 .5em; padding-left: 1.6em; }
+.sm-doc li > p { margin: 0; }
+.sm-doc img { max-width: 100%; height: auto; vertical-align: middle; }
+.sm-doc a { color: #0b57d0; }
+.sm-doc table { border-collapse: collapse; margin: .5em 0 .8em; max-width: 100%; }
+.sm-doc td, .sm-doc th { border: 1px solid #bfbfc7; padding: 4px 7px; vertical-align: top; }
+.sm-doc td > p:last-child { margin-bottom: 0; }
+.sm-doc .tablewrap { overflow-x: auto; }
+.sm-doc .pagebreak { border: 0; border-top: 1px dashed #c8c8d0; margin: 1.2em 0; }
+.sm-doc .textbox { border-left: 3px solid #d0d0d8; padding-left: 8px; margin: .4em 0; }
+.sm-doc .missing { display: inline-block; padding: 6px 10px; border: 1px dashed #b0b0bb; color: #77778a; font-size: 12px; }
+
+/* Markdown no estilo do GitHub. */
+.sm-md { max-width: 900px; padding: clamp(16px, 5vw, 44px); font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.sm-md > :first-child { margin-top: 0; }
+.sm-md h1, .sm-md h2 { padding-bottom: .3em; border-bottom: 1px solid #d8dee4; }
+.sm-md h1, .sm-md h2, .sm-md h3, .sm-md h4, .sm-md h5, .sm-md h6 { margin: 1.4em 0 .6em; line-height: 1.25; }
+.sm-md a { color: #0969da; }
+.sm-md code { font: 85% ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; background: #eff1f3; border-radius: 6px; padding: .2em .4em; }
+.sm-md pre { background: #f6f8fa; border-radius: 6px; padding: 14px; overflow: auto; }
+.sm-md pre code { background: none; padding: 0; font-size: 85%; }
+.sm-md blockquote { margin: 0 0 1em; padding: 0 1em; color: #59636e; border-left: .25em solid #d1d9e0; }
+.sm-md table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.sm-md th, .sm-md td { border: 1px solid #d1d9e0; padding: 6px 13px; }
+.sm-md tr:nth-child(2n) { background: #f6f8fa; }
+.sm-md img { max-width: 100%; }
+.sm-md hr { border: 0; height: .25em; background: #d1d9e0; margin: 1.5em 0; }
+.sm-md ul, .sm-md ol { padding-left: 2em; }
+.sm-md li:has(> input[type=checkbox]) { list-style: none; }
+.sm-md li > input[type=checkbox] { margin: 0 .3em 0 -1.4em; }
+
+.sm-raw {
+  max-width: 1100px; margin: 0 auto; padding: 16px; background: #0b0b0e; color: #dcdce4;
+  border: 1px solid var(--line); border-radius: 8px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+
+/* Slides: unidades cqw (largura do slide) mantêm a proporção em qualquer tela. */
+.sm-deck { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.sm-slidebox .label { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
+.sm-slide {
+  position: relative; width: 100%; overflow: hidden; background: #fff; color: #000;
+  container-type: inline-size; box-shadow: 0 2px 18px rgba(0,0,0,.45); border-radius: 3px;
+  font-family: Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif; color-scheme: light;
+}
+.sm-slide.hidden { opacity: .55; }
+.sm-slide .sp { position: absolute; display: flex; flex-direction: column; overflow: visible; }
+.sm-slide .sp > .tx { width: 100%; }
+.sm-slide .sp p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+.sm-slide .sp .bu { display: inline-block; }
+.sm-slide img.pic { position: absolute; object-fit: fill; }
+.sm-slide svg.ln { position: absolute; overflow: visible; }
+.sm-slide table { border-collapse: collapse; width: 100%; height: 100%; table-layout: fixed; }
+.sm-slide td { vertical-align: top; overflow: hidden; }
+.sm-slide .missing { position: absolute; display: flex; align-items: center; justify-content: center; border: 1px dashed #999; color: #777; font-size: 1.4cqw; background: rgba(0,0,0,.03); }
+.sm-slidebox details { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.sm-slidebox details p { margin: .3em 0; color: var(--fg); white-space: pre-wrap; }

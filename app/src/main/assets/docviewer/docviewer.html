@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XTbb6eCuQRvJ9giuk/yNmRI1wavq+laDRP5KmvRvDHw='; style-src 'unsafe-inline'; img-src data: blob: https: http:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Search Master docviewer">
+<title>Documento</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121216;
+  --bar: #1c1c22;
+  --line: #2c2c35;
+  --fg: #e8e8ee;
+  --muted: #9a9aa8;
+  --accent: #ff2d55;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+
+#sm-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--bar); border-bottom: 1px solid var(--line);
+}
+#sm-bar .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#sm-bar .kind { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+#sm-bar .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#sm-bar .seg button {
+  font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 0; padding: 5px 10px; cursor: pointer;
+}
+#sm-bar .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+#sm-main { padding: 16px 12px 48px; }
+.sm-msg { max-width: 640px; margin: 48px auto; text-align: center; color: var(--muted); }
+.sm-msg b { color: var(--fg); display: block; margin-bottom: 6px; font-size: 17px; }
+
+/* Folha branca: Word, ODT e Markdown. */
+.sm-page {
+  background: #fff; color: #1d1d1f; margin: 0 auto; border-radius: 4px;
+  box-shadow: 0 2px 18px rgba(0,0,0,.45); overflow-wrap: anywhere;
+  color-scheme: light;
+}
+.sm-doc { font-family: Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.35; }
+.sm-doc p { margin: 0 0 .5em; min-height: 1em; white-space: pre-wrap; }
+.sm-doc h1, .sm-doc h2, .sm-doc h3, .sm-doc h4, .sm-doc h5, .sm-doc h6 { margin: .8em 0 .4em; line-height: 1.2; white-space: pre-wrap; }
+.sm-doc .title { font-size: 2.2em; font-weight: 400; }
+.sm-doc .subtitle { color: #5a5a66; font-size: 1.3em; }
+.sm-doc ul, .sm-doc ol { margin: 0 0 .5em; padding-left: 1.6em; }
+.sm-doc li > p { margin: 0; }
+.sm-doc img { max-width: 100%; height: auto; vertical-align: middle; }
+.sm-doc a { color: #0b57d0; }
+.sm-doc table { border-collapse: collapse; margin: .5em 0 .8em; max-width: 100%; }
+.sm-doc td, .sm-doc th { border: 1px solid #bfbfc7; padding: 4px 7px; vertical-align: top; }
+.sm-doc td > p:last-child { margin-bottom: 0; }
+.sm-doc .tablewrap { overflow-x: auto; }
+.sm-doc .pagebreak { border: 0; border-top: 1px dashed #c8c8d0; margin: 1.2em 0; }
+.sm-doc .textbox { border-left: 3px solid #d0d0d8; padding-left: 8px; margin: .4em 0; }
+.sm-doc .missing { display: inline-block; padding: 6px 10px; border: 1px dashed #b0b0bb; color: #77778a; font-size: 12px; }
+
+/* Markdown no estilo do GitHub. */
+.sm-md { max-width: 900px; padding: clamp(16px, 5vw, 44px); font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.sm-md > :first-child { margin-top: 0; }
+.sm-md h1, .sm-md h2 { padding-bottom: .3em; border-bottom: 1px solid #d8dee4; }
+.sm-md h1, .sm-md h2, .sm-md h3, .sm-md h4, .sm-md h5, .sm-md h6 { margin: 1.4em 0 .6em; line-height: 1.25; }
+.sm-md a { color: #0969da; }
+.sm-md code { font: 85% ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; background: #eff1f3; border-radius: 6px; padding: .2em .4em; }
+.sm-md pre { background: #f6f8fa; border-radius: 6px; padding: 14px; overflow: auto; }
+.sm-md pre code { background: none; padding: 0; font-size: 85%; }
+.sm-md blockquote { margin: 0 0 1em; padding: 0 1em; color: #59636e; border-left: .25em solid #d1d9e0; }
+.sm-md table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.sm-md th, .sm-md td { border: 1px solid #d1d9e0; padding: 6px 13px; }
+.sm-md tr:nth-child(2n) { background: #f6f8fa; }
+.sm-md img { max-width: 100%; }
+.sm-md hr { border: 0; height: .25em; background: #d1d9e0; margin: 1.5em 0; }
+.sm-md ul, .sm-md ol { padding-left: 2em; }
+.sm-md li:has(> input[type=checkbox]) { list-style: none; }
+.sm-md li > input[type=checkbox] { margin: 0 .3em 0 -1.4em; }
+
+.sm-raw {
+  max-width: 1100px; margin: 0 auto; padding: 16px; background: #0b0b0e; color: #dcdce4;
+  border: 1px solid var(--line); border-radius: 8px;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+
+/* Slides: unidades cqw (largura do slide) mantêm a proporção em qualquer tela. */
+.sm-deck { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.sm-slidebox .label { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
+.sm-slide {
+  position: relative; width: 100%; overflow: hidden; background: #fff; color: #000;
+  container-type: inline-size; box-shadow: 0 2px 18px rgba(0,0,0,.45); border-radius: 3px;
+  font-family: Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif; color-scheme: light;
+}
+.sm-slide.hidden { opacity: .55; }
+.sm-slide .sp { position: absolute; display: flex; flex-direction: column; overflow: visible; }
+.sm-slide .sp > .tx { width: 100%; }
+.sm-slide .sp p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+.sm-slide .sp .bu { display: inline-block; }
+.sm-slide img.pic { position: absolute; object-fit: fill; }
+.sm-slide svg.ln { position: absolute; overflow: visible; }
+.sm-slide table { border-collapse: collapse; width: 100%; height: 100%; table-layout: fixed; }
+.sm-slide td { vertical-align: top; overflow: hidden; }
+.sm-slide .missing { position: absolute; display: flex; align-items: center; justify-content: center; border: 1px dashed #999; color: #777; font-size: 1.4cqw; background: rgba(0,0,0,.03); }
+.sm-slidebox details { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.sm-slidebox details p { margin: .3em 0; color: var(--fg); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header id="sm-bar"></header>
+<main id="sm-main"></main>
+<script type="application/json" id="sm-doc">__SM_DOC__</script>
+<script>
+/**
+ * marked v18.4.2 - a markdown parser
+ * Copyright (c) 2018-2026, MarkedJS. (MIT License)
+ * Copyright (c) 2011-2018, Christopher Jeffrey. (MIT License)
+ * https://github.com/markedjs/marked
+ */
+
+/**
+ * DO NOT EDIT THIS FILE
+ * The code in this file is generated from files in ./src/
+ */
+(function(g,f){if(typeof exports=="object"&&typeof module<"u"){module.exports=f()}else if("function"==typeof define && define.amd){define("marked",f)}else {g["marked"]=f()}}(typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : this,function(){var exports={};var __exports=exports;var module={exports};
+"use strict";var Se=Object.defineProperty;var Pt=Object.getOwnPropertyDescriptor;var yt=Object.getOwnPropertyNames;var St=Object.prototype.hasOwnProperty;var _t=(a,e)=>{for(var t in e)Se(a,t,{get:e[t],enumerable:!0})},It=(a,e,t,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let r of yt(e))!St.call(a,r)&&r!==t&&Se(a,r,{get:()=>e[r],enumerable:!(n=Pt(e,r))||n.enumerable});return a};var Ct=a=>It(Se({},"__esModule",{value:!0}),a);var Qn={};_t(Qn,{Hooks:()=>M,Lexer:()=>y,Marked:()=>le,Parser:()=>S,Renderer:()=>q,TextRenderer:()=>N,Tokenizer:()=>$,defaults:()=>A,getDefaults:()=>V,lexer:()=>Gn,marked:()=>w,options:()=>jn,parse:()=>Wn,parseInline:()=>vn,parser:()=>Fn,setOptions:()=>Nn,use:()=>wt,walkTokens:()=>Zn});module.exports=Ct(Qn);function V(){return{async:!1,breaks:!1,extensions:null,gfm:!0,hooks:null,pedantic:!1,renderer:null,silent:!1,tokenizer:null,walkTokens:null}}var A=V();function _e(a){A=a}var Y={exec:()=>null};function J(a){let e=[];return t=>{let n=Math.max(0,Math.min(3,t-1)),r=e[n];return r||(r=a(n),e[n]=r),r}}function g(a,e=""){let t=typeof a=="string"?a:a.source,n={replace:(r,s)=>{let i=typeof s=="string"?s:s.source;return i=i.replace(O.caret,"$1"),t=t.replace(r,i),n},getRegex:()=>new RegExp(t,e)};return n}var Ie=((a="")=>{try{return!!new RegExp("(?<=1)(?<!1)"+a)}catch{return!1}})(),Je="^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)",O={codeRemoveIndent:/^(?: {0,3}\t| {1,4})/gm,listInterruptsParagraph:/^ {0,3}(?:[*+-]|0{0,8}1[.)])[ \t]+[^ \t\n]/,indentCodeCompensation:/^( {1,3})(?:`{3}|~{3})/,beginningSpace:/^[ \t]{1,3}/,endingHash:/#$/,startingSpaceChar:/^ /,endingSpaceChar:/ $/,endingSpaceTabChar:/[ \t]$/,nonSpaceChar:/[^ ]/,newLineCharGlobal:/\n/g,tabCharGlobal:/\t/g,leadingSpaceTab:/^[ \t]+/,leadingSpaceTabGlobal:/^[ \t]+/gm,multipleSpaceGlobal:/\s+/g,multipleSpaceTabGlobal:/[ \t\r\n]+/g,blankLine:/^[ \t]*$/,doubleBlankLine:/\n[ \t]*\n[ \t]*$/,textIndentedContinuation:/^(?:\n(?: {4}| {0,3}\t)[ \t]*[^ \t\n][^\n]*)+/,blockquoteStart:/^ {0,3}>/,blockquoteSetextReplace:/\n {0,3}((?:=+|-+)[ \t]*)(?=\n|$)/g,blockquoteSetextReplace2:/^ {0,3}>[ \t]?/gm,blockquoteMarkerWhitespace:/^( {0,3}>)(\t[ \t]*)/gm,blockquoteFenceOpen:/^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/,blockquoteFenceClose:/^ {0,3}(`{3,}|~{3,})[ \t]*$/,blockquoteListItemStart:/^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|$)/,nestedBlockMarker:/^ {0,3}(?:(?:[*+-]|\d{1,9}[.)])(?: |$)|> ?)/,listSetextUnderline:/^ {0,3}(?:=+|-+)[ \t]*$/,setextContinuationIndent:/\n[ \t]+/g,listReplaceNesting:/^ {1,4}(?=( {4})*[^ ])/g,listIsTask:/^\[[ xX]\][ \t]+\S/,listReplaceTask:/^\[[ xX]\][ \t]+/,listTaskCheckbox:/\[[ xX]\]/,anyLine:/\n.*\n/,hrefBrackets:/^<(.*)>$/,tableHeader:new RegExp(Je+"(?:\\n|$)"),tableDelimiter:/[:|]/,tableContent:/[^ \t\r\n]/,tableAlignChars:/^\||\| *$/g,tableRowBlankLine:/\n[ \t]*$/,tableAlignRight:/^ *-+: *$/,tableAlignCenter:/^ *:-+: *$/,tableAlignLeft:/^ *:-+ *$/,startATag:/^<a /i,endATag:/^<\/a>/i,startPreScriptTag:/^<(pre|code|kbd|script)(\s|>)/i,endPreScriptTag:/^<\/(pre|code|kbd|script)(\s|>)/i,startAngleBracket:/^</,endAngleBracket:/>$/,pedanticHrefTitle:/^([^'"]*[^\s])\s+(['"])(.*)\2/,unicodeAlphaNumeric:/[\p{L}\p{N}]/u,numericCharacterReference:/&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,numericCharacterReferenceOrAmpersand:/&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,escapeTest:/[&<>"']/,escapeReplace:/[&<>"']/g,escapeTestNoEncode:/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/,escapeReplaceNoEncode:/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,caret:/(^|[^\[])\^/g,percentDecode:/%25/g,findPipe:/\|/g,splitPipe:/ \|/,slashPipe:/\\\|/g,carriageReturn:/\r\n|\r/g,spaceLine:/^ +$/gm,notSpaceStart:/^\S*/,endingNewline:/\n$/,listItemRegex:a=>new RegExp(`^( {0,3}${a})((?:[	 ][^\\n]*)?(?:\\n|$))`),nextBulletRegex:J(a=>new RegExp(`^ {0,${a}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`)),hrRegex:J(a=>new RegExp(`^ {0,${a}}((?:-[ 	]*){3,}|(?:_[ 	]*){3,}|(?:\\*[ 	]*){3,})(?:\\n+|$)`)),fencesBeginRegex:J(a=>new RegExp(`^ {0,${a}}(?:\`{3,}(?=[^\`\\n]*(?:\\n|$))|~~~)`)),headingBeginRegex:J(a=>new RegExp(`^ {0,${a}}#{1,6}(?:[ \\t\\n]|$)`)),pedanticHeadingBeginRegex:J(a=>new RegExp(`^ {0,${a}}#`)),htmlBeginRegex:J(a=>new RegExp(`^ {0,${a}}(?:</?(?:${Le})(?:[ \\t]+|\\n|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)`,"i")),blockquoteBeginRegex:J(a=>new RegExp(`^ {0,${a}}>`)),nestedContainerMarkers:/^(?: {0,3}(?:(?:[*+-]|\d{1,9}[.)])[ \t]+|>[ \t]?))+/,listTextInterrupt:/^(?:[><]|#{1,6}(?:[ \t]|$)|```|~~~|(?:[*+-]|\d{1,9}[.)])(?:[ \t]|$)|(?:=+|-+)[ \t]*$|(?:[-*_][ \t]*){3,}$)|\|/},$t=/^(?:[ \t]*(?:\n|$))+/,Lt=/^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/,At=/^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}(?:(?=`)\1`*|(?=~)\1~*)[ \t]*(?=\n|$)|$)/,he=/^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/,Et=/^ {0,3}(#{1,6})(?=[ \t\n]|$)(.*)(?:\n+|$)/,de=/ {0,3}#{1,6}(?:[ \t\n]|$)/,$e=/ {0,3}(?:[*+-]|\d{1,9}[.)])/,Le="address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul",ge=g(" {0,3}(?:</?(?:tag)(?:[ \\t]+|\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)").replace("tag",Le).getRegex(),Ye=/^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?![ \t]*\n|listInterrupt|fences|blockquote|heading|hr|html|table))+?)\n {0,3}(=+|-+)[ \t]*(?:\n+|$)/,et=(a,e=O.listInterruptsParagraph)=>g(Ye).replace("listInterrupt",e).replace(/bull/g,$e).replace(/blockCode/g,/(?: {4}| {0,3}\t)/).replace(/fences/g,/ {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/).replace(/blockquote/g,/ {0,3}>/).replace(/heading/g,a).replace(/hr/g,/ {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/\|table/g,"").replace(/html/g,ge).getRegex(),Ue=et(de),Ke=g(Ye).replace("listInterrupt",O.listInterruptsParagraph).replace(/bull/g,$e).replace(/blockCode/g,/(?: {4}| {0,3}\t)/).replace(/fences/g,/ {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/).replace(/blockquote/g,/ {0,3}>/).replace(/heading/g,de).replace(/hr/g,/ {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/table/g,/ {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).replace(/html/g,ge).getRegex(),Ae=/^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \t]+\n)[^\n]+)*)/,zt=/^[^\n]+/,Ee=/(?!\s*\])(?:\\[\s\S]|[^\[\]\\\n]|\n(?![ \t]*\n))+/,Mt=g(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<(?:\\.|[^\n<>\\])*>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label",Ee).replace("title",/(?:"(?:\\[^\n]|\\(?=\n)|[^"\\\n]|\n(?![ \t]*\n))*"|'(?:\\[^\n]|\\(?=\n)|[^'\\\n]|\n(?![ \t]*\n))*'|\((?:\\[^\n]|\\(?=\n)|[^()\\\n]|\n(?![ \t]*\n))*\))/).getRegex(),Bt=g(/^(bull)([ \t][^\n]*?)?(?:\n|$)/).replace(/bull/g,$e).getRegex(),ze=/\x3C!--(?:-?>|[\s\S]*?(?:-->|$))/,Dt=g("^ {0,3}(?:<(script|pre|style|textarea)(?:[\\s>]|$)[\\s\\S]*?(?:</(?:script|pre|style|textarea)>[^\\n]*\\n*|$)|comment[^\\n]*(\\n+|$)|<(?=\\?)[\\s\\S]*?(?:\\?>[^\\n]*\\n*|$)|<![A-Z][\\s\\S]*?(?:>[^\\n]*\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>[^\\n]*\\n*|$)|</?(tag)(?:[ \\t]+|\\n|/?>|$)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*?[ \\t]*/?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</[a-z][a-z0-9-]*[ \\t]*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))","i").replace("comment",ze).replace("tag",Le).replace("attribute",/[ \t]+[a-zA-Z:_][\w.:-]*(?:[ \t]*=[ \t]*"[^"\n]*"|[ \t]*=[ \t]*'[^'\n]*'|[ \t]*=[ \t]*[^\s"'=<>`]+)?/).getRegex(),Me=(a,e=de)=>g(Ae).replace("hr",he).replace("heading",e).replace("|lheading","").replace("|table","").replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list",a).replace("html",ge).getRegex(),qt=Me(O.listInterruptsParagraph),Be=/ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|\n|$)/,Ht=Me(Be),Xe=/ {0,3}> ?(?:(?!blank)(paragraph)|[^\n]*)(?:\n|$)/,tt=a=>g(/^(first)(?:next)*/).replace("first",g(Xe).replace("blank",/[ \t]*(?:\n|$)| {4}/).getRegex()).replace("next",g(Xe).replace("blank",/[ \t]*(?:\n|$)/).getRegex()).replace(/paragraph/g,a).getRegex(),jt=tt(Ht),De={blockquote:jt,code:Lt,def:Mt,fences:At,heading:Et,hr:he,html:Dt,lheading:Ue,lheadingAfterDef:g(Ue).replace("(?: {4}| {0,3}\\t)|","").getRegex(),list:Bt,newline:$t,paragraph:qt,table:Y,text:zt},Nt=g(Je+"(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr",he).replace("heading",de).replace("blockquote"," {0,3}>").replace("code","(?: {4}| {0,3}	)[^\\n]").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list",Be).replace("html",ge).getRegex(),Zt={...De,lheading:Ke,lheadingAfterDef:g(Ke).replace("(?: {4}| {0,3}\\t)|","").getRegex(),table:Nt,paragraph:g(Ae).replace("hr",he).replace("heading",de).replace("|lheading","").replace("table",O.tableHeader).replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list",O.listInterruptsParagraph).replace("html",ge).getRegex()},nt=/ {0,3}#{1,6}(?:\s|$)/,vt=et(nt,/bull /),Wt={...De,blockquote:tt(Me(Be,nt)),html:g(`^ *(?:comment(?: *\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1>(?: *\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?>(?: *\\n{2,}|\\s*$))`).replace("comment",ze).replace(/tag/g,"(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),def:/^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,heading:/^(#{1,6})(.*)(?:\n+|$)/,fences:Y,lheading:/^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,paragraph:g(Ae).replace("hr",he).replace("heading",` *#{1,6} *[^
+]`).replace("|table","").replace("blockquote"," {0,3}>").replace("|fences","").replace("|list","").replace("|html","").replace("lheading",vt).getRegex()},Ft=/^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/,Gt=/^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/,rt=/^( {2,}|\\)\n(?!\s*$)[ \t]*/,Qt=/^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/,F=/[\p{P}\p{S}]/u,re=/[\s\p{P}\p{S}]/u,se=/[^\s\p{P}\p{S}]/u,Ut=g(/^((?![*_])punctSpace)/,"u").replace(/punctSpace/g,re).getRegex(),Kt=/[\p{Pi}\p{Ps}"']/u,st=/(?!~)[\p{P}\p{S}]/u,Xt=/(?!~)[\s\p{P}\p{S}]/u,Vt=/(?:[^\s\p{P}\p{S}]|~)/u,Jt=g(/link|precode-code|html/,"g").replace("link",/\[(?:[^\[\]`]|(?<a>`+)[^`]+\k<a>(?!`))*?\]\((?:\\[\s\S]|[^\\\(\)]|\((?:\\[\s\S]|[^\\\(\)])*\))*\)/).replace("precode-",Ie?"(?<!`)()":"(^^|[^`])").replace("code",/(?<b>`+)[^`]+\k<b>(?!`)/).replace("html",/<(?! )(?:[^<>]*?>|(?=[^<>]*<))/).getRegex(),it=/^(?:\*+(?:((?!\*)punct)|([^\s*]))?)|^_+(?:((?!_)punct)|([^\s_]))?/,Yt=g(it,"u").replace(/punct/g,F).getRegex(),en=g(it,"u").replace(/punct/g,st).getRegex(),tn=/^(?:\*+(?:((?!\*)(?!openQuote)punct)|([^\s*]))?)|^_+(?:((?!_)(?!openQuote)punct)|([^\s_]))?/,nn=g(tn,"u").replace(/openQuote/g,Kt).replace(/punct/g,F).getRegex(),ot="^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)punctSpace(\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|notPunctSpace(\\*+)(?=notPunctSpace)",rn=g(ot,"gu").replace(/notPunctSpace/g,se).replace(/punctSpace/g,re).replace(/punct/g,F).getRegex(),sn=g(ot,"gu").replace(/\(\?=\[\\s\]\|\$\)/g,"(?=~*(?:[\\s]|$))").replace(/\(\?=punctSpace\|\$\)/g,"(?=~*(?:punctSpace|$))").replace(/\(\?=notPunctSpace\)/g,`(?=~*${se.source})`).replace(/\(\?=punct\)/g,"(?=~*punct)").replace(/notPunctSpace/g,Vt).replace(/punctSpace/g,Xt).replace(/punct/g,st).getRegex(),on="^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)[\\s](\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|(?:(?!\\*)punct|notPunctSpace)(\\*+)(?!\\*)(?=notPunctSpace)",an=g(on,"gu").replace(/notPunctSpace/g,se).replace(/punctSpace/g,re).replace(/punct/g,F).getRegex(),ln=g("^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)punctSpace(_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)","gu").replace(/notPunctSpace/g,se).replace(/punctSpace/g,re).replace(/punct/g,F).getRegex(),un="^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)[\\s](_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)|(?:(?!_)punct|notPunctSpace)(_+)(?!_)(?=notPunctSpace)",pn=g(un,"gu").replace(/notPunctSpace/g,se).replace(/punctSpace/g,re).replace(/punct/g,F).getRegex(),cn=g(/^~~?(?:((?!~)punct)|[^\s~])/,"u").replace(/punct/g,F).getRegex(),hn="^[^~]+(?=[^~])|(?!~)punct(~~?)(?=[\\s]|$)|notPunctSpace(~~?)(?!~)(?=punctSpace|$)|(?!~)punctSpace(~~?)(?=notPunctSpace)|[\\s](~~?)(?!~)(?=punct)|(?!~)punct(~~?)(?!~)(?=punct)|notPunctSpace(~~?)(?=notPunctSpace)",dn=g(hn,"gu").replace(/notPunctSpace/g,se).replace(/punctSpace/g,re).replace(/punct/g,F).getRegex(),gn=/\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g,fn=g(/(`+)(?:[^`]|[^`][\s\S]*?[^`])\1(?!`)|`+|\\(punct)/,"gu").replace(/punct/g,F).getRegex(),kn=g(/^<(scheme:[^ \x00-\x1f<>]*|email)>/).replace("scheme",/[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email",/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex(),xn=g(ze).replace("(?:-->|$)","-->").getRegex(),mn=g("^comment|^</[a-zA-Z][a-zA-Z0-9-]*\\s*>|^<[a-zA-Z][a-zA-Z0-9-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>").replace("comment",xn).replace("attribute",/\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex(),at=/\[(?:\\[\s\S]|[^\[\]\\])*\]/,ke=g(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\])|[^\[\]\\`])*?/).replace("brackets",at).getRegex(),xe=/\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]/,bn=g(/\((?:char)*\)/).replace("char",xe).getRegex(),Rn=g(/\((?:char|p1)*\)/).replace("char",xe).replace("p1",bn).getRegex(),On=g(/\((?:char|p2)*\)/).replace("char",xe).replace("p2",Rn).getRegex(),Tn=g(/(?!<)(?:char|p3)+/).replace("char",xe).replace("p3",On).getRegex(),wn=g(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?[ \t\n]*\)/).replace("label",ke).replace("href",g(/<(?:\\.|[^\n<>\\])*>|bareHref|(?=\))/).replace("bareHref",Tn).getRegex()).replace("title",/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)/).getRegex(),Pn=g(/^!?\[(label)\]\[(ref)\]/).replace("label",ke).replace("ref",Ee).getRegex(),yn=g(/^!?\[(ref)\](?:\[\])?/).replace("ref",Ee).getRegex(),Ve=/(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/,Sn=g(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\]))){0,999}?[^\[\]\\`]*?/).replace("brackets",at).getRegex(),_n=g("reflink|nolink(?!\\()","g").replace("reflink",g(/^!?\[(label)\]\[(ref)\]/).replace("label",Sn).replace("ref",Ve).getRegex()).replace("nolink",g(/^!?\[(ref)\](?:\[\])?/).replace("ref",Ve).getRegex()).getRegex(),qe=/[hH][tT][tT][pP][sS]?|[fF][tT][pP]/,lt=/[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/,ut=g(/[A-Za-z0-9._+-]+@domain/).replace("domain",lt).getRegex(),In=g(/(?:mailto:email|xmpp:email(?:\/[A-Za-z0-9@.]+)?)/).replace(/email/g,ut).getRegex(),He={_backpedal:Y,anyPunctuation:gn,anyPunctuationOutsideCode:fn,autolink:kn,blockSkip:Jt,br:rt,code:Gt,del:Y,delLDelim:Y,delRDelim:Y,emStrongLDelim:Yt,emStrongRDelimAst:rn,emStrongRDelimUnd:ln,escape:Ft,link:wn,nolink:yn,punctuation:Ut,reflink:Pn,reflinkSearch:_n,tag:mn,text:Qt,url:Y},Cn={...He,emStrongLDelim:nn,emStrongRDelimAst:an,emStrongRDelimUnd:pn,link:g(/^!?\[(label)\]\((.*?)\)/).replace("label",ke).getRegex(),reflink:g(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label",ke).getRegex()};function pt(a){return g(/^(?:emailHead[^a-zA-Z0-9](?=emailProtocol)|(`+|~+|[^`~])(?:(?=[`~])|(?= {2,}\n)|emailAhead[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|protocolStart(?:protocol):\/\/|wwwStart|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9](?=emailProtocol)emailTail)))/).replace("emailHead",a?/[A-Za-z0-9.+-]+(?=@)|/:"").replace("emailAhead",a?/(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|/:"").replace("emailTail",a?/|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)/:"").replace("protocolStart",Ie?"(?<![a-zA-Z])":"").replace("protocol",qe).replace(/emailProtocol/g,/(?:mailto|xmpp):/).replace("wwwStart",Ie?"(?<![^\\s*_~(])www\\.":"www\\.").getRegex()}function ct(a){return g(a).replace("\\b_","\\b_| {2,}\\n").replace(/\{2,\}/g,"*").getRegex()}var ce={...He,emStrongRDelimAst:sn,emStrongLDelim:en,delLDelim:cn,delRDelim:dn,url:g(/^emailProtocol|^((?:protocol):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/).replace("emailProtocol",In).replace("protocol",qe).replace("email",g(ut).replace("@","(@)").getRegex()).getRegex(),_backpedal:/(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,del:/^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/,text:pt(!0)},ht={...ce,br:g(rt).replace("{2,}","*").getRegex(),text:ct(ce.text)},Ce={bare:g(/(^|[^A-Za-z0-9._+-])[A-Za-z0-9._+-]+(?=@domain)/,"g").replace("domain",lt).getRegex(),urlStart:g(/^(?:(?:protocol):\/\/|www\.[a-zA-Z0-9-]|(?:mailto|xmpp):)/).replace("protocol",qe).getRegex(),text:pt(!1)},$n={...Ce,text:ct(Ce.text)};function dt(a){if(a.url===ce.url){if(a.text===ce.text)return Ce;if(a.text===ht.text)return $n}}var fe={normal:De,gfm:Zt,pedantic:Wt},ie={normal:He,gfm:ce,breaks:ht,pedantic:Cn};var Ln={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"},gt=a=>Ln[a];function I(a,e){if(e){if(O.escapeTest.test(a))return a.replace(O.escapeReplace,gt)}else if(O.escapeTestNoEncode.test(a))return a.replace(O.escapeReplaceNoEncode,gt);return a}function kt(a){return O.numericCharacterReference.test(a)?a.replace(O.numericCharacterReferenceOrAmpersand,(e,t,n)=>{if(t===void 0&&n===void 0)return"&amp;";let r=t===void 0?Number.parseInt(n,16):Number.parseInt(t,10);return r===0||r>1114111||r>=55296&&r<=57343?"\uFFFD":r===38?"&amp;":String.fromCodePoint(r)}):a}function je(a){try{a=encodeURI(a).replace(O.percentDecode,"%")}catch{return null}return a}function me(a,e){let n=a.replace(O.findPipe,(r,s,i)=>{let o=!1,l=s;for(;--l>=0&&i[l]==="\\";)o=!o;return o?"|":" |"}).split(O.splitPipe);if(O.tableContent.test(n[0])||n.shift(),n.length>0&&!O.tableContent.test(n[n.length-1])&&n.pop(),e)if(n.length>e)n.splice(e);else for(;n.length<e;)n.push("");for(let r=0;r<n.length;r++){let s=n[r],i=s.search(O.tableContent);if(i===-1){n[r]="";continue}let o=s.length;for(;!O.tableContent.test(s[o-1]);)o--;n[r]=s.slice(i,o).replace(O.slashPipe,"|")}return n}function j(a,e,t){let n=a.length;if(n===0)return"";let r=0;for(;r<n;){let s=a.charAt(n-r-1);if(s===e&&!t)r++;else if(s!==e&&t)r++;else break}return a.slice(0,n-r)}function be(a){let e=a.length;for(;e>0;){let t=a.charCodeAt(e-1);if(t!==32&&t!==9&&t!==10)break;e--}return a.slice(0,e)}function Ne(a){let e=a.split(`
+`),t=e.length-1;for(;t>=0&&O.blankLine.test(e[t]);)t--;return e.length-t<=2?a:e.slice(0,t+1).join(`
+`)}function ae(a,e=!1){let t=e?O.multipleSpaceGlobal:O.multipleSpaceTabGlobal;return a.trim().replace(t," ").toLowerCase().toUpperCase().toLowerCase()}function Ze(a,e){if(a.indexOf(e[0])===-1&&a.indexOf(e[1])===-1)return-1;let t=0;for(let n=0;n<a.length;n++)if(a[n]==="\\")n++;else if(a[n]===e[0])t++;else if(a[n]===e[1]&&(t--,t<0))return n;return t>0?-2:-1}var oe=new WeakMap;function ve(a){let e={"*":-1,_:-1},t=-1,n=a.length;for(let r=0;r<n;r++){let s=a[r];if(s!=="*"&&s!=="_"&&s!=="~")continue;let i=r===0?`
+`:a[r-1],o=r+1;for(;o<n&&a[o]===s;)o++;i!==" "&&i!=="	"&&i!==`
+`&&i!=="\r"&&i!=="\f"&&(s==="~"?t=r:e[s]=r),r=o-1}return{maskedSrc:a,lastPossibleEmStrongCloserIndex:e,lastPossibleDelCloserIndex:t}}function xt(a,e){let t=ve(e),n=oe.get(a);n?n.push(t):oe.set(a,[t])}function mt(a){let e=oe.get(a);e&&(e.pop(),e.length===0&&oe.delete(a))}function Re(a,e,t){let n=oe.get(a)?.at(-1);return n&&n.maskedSrc===e?n.lastPossibleEmStrongCloserIndex[t]:ve(e).lastPossibleEmStrongCloserIndex[t]}function Oe(a,e){let t=oe.get(a)?.at(-1);return t&&t.maskedSrc===e?t.lastPossibleDelCloserIndex:ve(e).lastPossibleDelCloserIndex}function ee(a,e=0){let t=e,n="";for(let r of a)if(r==="	"){let s=4-t%4;n+=" ".repeat(s),t+=s}else n+=r,t++;return n}function bt(a){let e,t=!1;return a.map(n=>{if(t)return n;let{depth:r,expanded:s,keptIndent:i,content:o}=An(n,e?.depth??1/0);if(e?.depth!==r&&(e=void 0),e){let c=O.blockquoteFenceClose.exec(o)?.[1];return!c||c[0]!==e.marker[0]||c.length<e.marker.length?i:(e=void 0,s)}if(t=O.blockquoteListItemStart.test(o),t)return n;let l=O.blockquoteFenceOpen.exec(o)?.[1];return l&&(e={marker:l,depth:r}),s}).join(`
+`)}function An(a,e){let t=0,n=0,r=0,s=0,i="";for(;r<e;){let p=t,u=n;for(;a[p]===" "||a[p]==="	";)u+=ft(a[p],u),p++;if(a[p]!==">"||u-s>3)break;i+=" ".repeat(u-n)+">",r++,t=p+1,n=u+1,s=a[t]===" "||a[t]==="	"?n+1:n}if(r===0)return{depth:r,expanded:a,keptIndent:a,content:a};let o="",l="";for(;(a[t]===" "||a[t]==="	")&&n<s+4;){let p=ft(a[t],n);o+=" ".repeat(p),l+=n<s&&p>1?" ".repeat(p):a[t],n+=p,t++}let c=a.slice(t);return{depth:r,expanded:i+o+c,keptIndent:i+l+c,content:" ".repeat(Math.max(0,n-s))+c}}function ft(a,e){return a==="	"?4-e%4:1}function En(a,e){let t="";for(let n=0;n<a.length;n++){if(a[n]==="`"){let r=e.inline.code.exec(a.slice(n));if(r){t+=r[0],n+=r[0].length-1;continue}}if(a[n]==="\\"&&(a[n+1]==="["||a[n+1]==="]")){t+=a[n+1],n++;continue}t+=a[n]}return t}function Rt(a,e,t,n,r){let s=e.href,i=e.title||null,o=En(a[1],r),l=a[0].charAt(0)==="!",c=n.state.inLink,p=n.state.linkEmitted,u=n.state.inRawBlock;n.state.inLink=!0,n.state.linkEmitted=!1;let x=n.inlineTokens(a[1]),b=n.state.linkEmitted;if(n.state.linkEmitted=p,n.state.inLink=c,!l){if(b){n.state.inRawBlock=u;return}n.state.linkEmitted=!0}return{type:l?"image":"link",raw:t,href:s,title:i,text:o,tokens:x}}function zn(a,e,t,n){let r=t.other.indentCodeCompensation.exec(a);if(r===null)return e;let s=r[1].length;return e.split(`
+`).map(i=>{let o=t.other.beginningSpace.exec(i);if(o===null)return i;let[l]=o,c=l.indexOf("	");if(c!==-1&&c<s){if(n)return" ".repeat(4-s)+i.slice(c+1);if(a[s]==="~")return i}return i.slice(Math.min(l.length,s))}).join(`
+`)}function Mn(a,e,t){if(a==="?")return a;if(a){let r=t.other.blockquoteFenceClose.exec(e);return r&&r[1][0]===a[0]&&r[1].length>=a.length?"":a}let n=0;for(;n<3&&e[n]===" ";)n++;return e[n]==="<"||t.other.blockquoteStart.test(e)||t.other.blockquoteListItemStart.test(e)?"?":e[n]!=="`"&&e[n]!=="~"?"":t.other.blockquoteFenceOpen.exec(e)?.[1]??""}function Ot(a,e,t){let n=a,r;for(;!e.test(n)&&(r=t.other.nestedBlockMarker.exec(n));)n=n.slice(r[0].length);return n}function Tt(a,e,t,n){if(!e.includes("<"))return!1;for(let r=0;r<e.length;r++){if(e[r]==="\\"){r++;continue}if(e[r]==="`"){let o=n.inline.code.exec(e.slice(r));if(o){r+=o[0].length-1;continue}}if(e[r]!=="<")continue;let s=a.slice(t+r),i=n.inline.tag.exec(s)||n.inline.autolink.exec(s);if(i){if(i[0].length>e.length-r)return!0;r+=i[0].length-1}}return!1}var $=class{options;rules;lexer;constructor(e){this.options=e||A}space(e){let t=this.rules.block.newline.exec(e);if(t&&t[0].length>0)return{type:"space",raw:t[0]}}code(e){if(!this.options.pedantic&&this.lexer?.state.lastToken?.type==="def")return;let t=this.rules.block.code.exec(e);if(t){let n=this.options.pedantic?t[0]:Ne(t[0]),r=n.replace(this.rules.other.codeRemoveIndent,"");return{type:"code",raw:n,codeBlockStyle:"indented",text:r}}}fences(e){let t=this.rules.block.fences.exec(e);if(t){let n=t[0],r=zn(n,t[3]||"",this.rules,this.lexer.state.top&&!this.lexer.state.inBlockquote);t[3]!==void 0&&(r===""||r.endsWith(`
+`))&&(r+=`
+`);let s=t[2];if(s){let i=0,o=s.length;for(;i<o&&(s[i]===" "||s[i]==="	");)i++;for(;o>i&&(s[o-1]===" "||s[o-1]==="	");)o--;s=s.slice(i,o).replace(this.rules.inline.anyPunctuation,"$1")}return{type:"code",raw:n,lang:s,text:r}}}heading(e){let t=this.rules.block.heading.exec(e);if(t){let n=t[2].trim();if(this.rules.other.endingHash.test(n)){let r=j(n,"#");(this.options.pedantic||!r||this.rules.other.endingSpaceTabChar.test(r))&&(n=r.trim())}return{type:"heading",raw:j(t[0],`
+`),depth:t[1].length,text:n,tokens:this.lexer.inline(n)}}}hr(e){let t=this.rules.block.hr.exec(e);if(t)return{type:"hr",raw:j(t[0],`
+`)}}blockquote(e){let t=this.rules.block.blockquote.exec(e);if(t){let n=j(t[0],`
+`).split(`
+`),r="",s="",i=[];for(;n.length>0;){let o=!1,l=[],c;for(c=0;c<n.length;c++)if(this.rules.other.blockquoteStart.test(n[c]))l.push(n[c]),o=!0;else if(!o)l.push(n[c]);else break;n=n.slice(c);let p=l.join(`
+`),x=(this.lexer.state.top&&!this.lexer.state.inBlockquote&&p.includes("	")?bt(l):p).replace(this.rules.other.blockquoteMarkerWhitespace,(m,P,T)=>T.startsWith(" ")?P+" "+T.slice(1):P+ee(T,P.length)).replace(this.rules.other.blockquoteSetextReplace,`
+    $1`).replace(this.rules.other.blockquoteSetextReplace2,"");r=r?`${r}
+${p}`:p,s=s?`${s}
+${x}`:x;let b=this.lexer.state.top,f=this.lexer.state.inBlockquote,k=this.lexer.state.lastToken;if(this.lexer.state.top=!0,this.lexer.state.inBlockquote=!0,this.lexer.blockTokens(x,i,!0),this.lexer.state.top=b,this.lexer.state.inBlockquote=f,n.length===0)break;let h=i.length-1;for(;!this.options.pedantic&&h>=0&&i[h].type==="space";)h--;let R=i[h],d=i.slice(h+1).map(m=>m.raw).join("");if(R?.type==="code"||R?.type==="heading"||R?.type==="hr"||R?.type==="html"||R?.type==="table")break;if(R?.type==="blockquote"){let m=R,P=n.join(`
+`),T=m.raw+d+`
+`+P.replace(this.rules.other.blockquoteSetextReplace2,"");this.lexer.state.inBlockquote=!0,this.lexer.state.lastToken=i[h-1];let z=this.blockquote(T);this.lexer.state.inBlockquote=f,this.lexer.state.lastToken=k,i.splice(h,i.length-h,z);let B=T.slice(z.raw.length),E=B.startsWith(`
+`)?B.slice(1):B,L=E?E.split(`
+`).length:0,H=L?n.slice(0,-L):n;if(H.length>0&&(r=`${r}
+${H.join(`
+`)}`),s=s.substring(0,s.length-d.length-m.text.length)+z.text,n=n.slice(H.length),n.length>0&&this.rules.other.blockquoteStart.test(n[0]))continue;break}else if(R?.type==="list"){let m=R,P=L=>(L.includes("	")?L.replace(this.rules.other.blockquoteMarkerWhitespace,(ue,G,C)=>C.startsWith(" ")?G+" "+C.slice(1):G+ee(C,G.length)):L).replace(this.rules.other.blockquoteSetextReplace2,""),T=m.raw+d+`
+`+P(n.join(`
+`));this.lexer.state.inBlockquote=!0,this.lexer.state.lastToken=i[h-1];let z=this.list(T);this.lexer.state.top=b,this.lexer.state.inBlockquote=f,this.lexer.state.lastToken=k,i.splice(h,i.length-h,z);let B=m.raw.length+d.length,E=z.raw.length>B?T.slice(B+1,z.raw.length).split(`
+`).length:0;if(E>0){let L=n.slice(0,E).join(`
+`);r=`${r}
+${L}`,s=`${s}
+${P(L)}`}if(n=n.slice(E),n.length>0&&!this.rules.other.blockquoteStart.test(n[0]))break;continue}}return{type:"blockquote",raw:r,tokens:i,text:s}}}list(e){let t=this.rules.block.list.exec(e);if(t){if(!this.options.pedantic&&this.lexer.state.lastToken?.type==="text"&&!this.rules.other.listInterruptsParagraph.test(e))return;let n=e,r=()=>n.length-e.length,s=t[1].trim(),i=s.length>1,o={type:"list",raw:"",ordered:i,start:i?+s.slice(0,-1):"",loose:!1,items:[]};s=i?`\\d{1,9}\\${s.slice(-1)}`:`\\${s}`,this.options.pedantic&&(s=i?s:"[*+-]");let l=this.rules.other.listItemRegex(s),c=!1;for(;e;){let b=!1,f="";if(!(t=l.exec(e))||this.rules.block.hr.test(e))break;let k=r();e=e.substring(t[0].length);let h=t[2].split(`
+`,1)[0],R=t[1].length,d=this.options.pedantic?ee(h,R):h.replace(this.rules.other.leadingSpaceTab,B=>ee(B,R)),m=e.split(`
+`,1)[0],P=this.rules.other.blankLine.test(d),T=0;if(this.options.pedantic?(T=2,f=d.replace(this.rules.other.leadingSpaceTab,"")):P?T=R+1:(T=d.search(this.rules.other.nonSpaceChar),T=T>4?1:T,f=d.slice(T),d=f,T+=R),P&&this.rules.other.blankLine.test(m)){do e=e.substring(m.length+1),m=e.split(`
+`,1)[0];while(e&&this.rules.other.blankLine.test(m));b=!0}if(!b){let B=this.rules.other.nextBulletRegex(T),E=this.rules.other.hrRegex(T),L=this.rules.other.fencesBeginRegex(T),H=this.options.pedantic?this.rules.other.pedanticHeadingBeginRegex(T):this.rules.other.headingBeginRegex(T),ue=this.rules.other.htmlBeginRegex(T),G=this.rules.other.blockquoteBeginRegex(T),C=!1,D=this.options.pedantic?-2:-1,Q=0,U=0,K="",Te=0;for(;e;){let Ge=e.split(`
+`,1)[0],Z;if(m=Ge,this.options.pedantic?(m=m.replace(this.rules.other.listReplaceNesting,"  "),Z=m):Z=m.replace(this.rules.other.leadingSpaceTab,v=>ee(v)),L.test(m)||H.test(m)||ue.test(m)||G.test(m)||B.test(m)||E.test(m))break;if(Z.search(this.rules.other.nonSpaceChar)>=T||this.rules.other.blankLine.test(m))f+=`
+`+Z.slice(T),C=!1;else{if(P)break;if(!this.options.pedantic&&!C&&K!=="?"){for(let _ of f.slice(Te).split(`
+`))K=Mn(K,_,this.rules);if(Te=f.length+1,K&&K!=="?")break}if(D>-2&&U<=f.length){for(let _ of f.slice(U).split(`
+`)){let ne=_.search(this.rules.other.nonSpaceChar);if(D>=0&&ne>=0&&(ne>=D+4||!this.rules.other.listTextInterrupt.test(_.slice(ne))))continue;D=-1;let W=_.includes("	")?_:Ot(_,E,this.rules),pe=W.search(this.rules.other.nonSpaceChar);if(pe<0||pe>3)continue;let ye=W.slice(pe);if(!this.rules.other.listTextInterrupt.test(ye))D=_.length-ye.length,Q=W===_?D+4:0;else if("`~<".includes(ye[0])){D=-2;break}}U=f.length+1}let v=d;if(!this.options.pedantic&&!f.includes(`
+`)&&!d.includes("	")&&(v=Ot(d,E,this.rules),this.rules.other.blankLine.test(v)))break;let we=!C&&v.replace(this.rules.other.tabCharGlobal,"    ").search(this.rules.other.nonSpaceChar)>=4;if(!C){if(we&&D<0||L.test(v)||H.test(v)||ue.test(v)||E.test(v))break;if(!this.options.pedantic){let _=d.replace(this.rules.other.nestedContainerMarkers,"");if(this.rules.block.fences.test(_)||this.rules.block.heading.test(_)||this.rules.block.hr.test(_))break}}let Qe=!this.options.pedantic&&this.rules.other.listSetextUnderline.test(m)&&(we||C||!m.includes("	")&&this.rules.block.lheading.test(`${d}
+${m}`))?" ".repeat(we?Q:D>=0&&!Q?0:4)+m.trimStart():m,Pe=!this.options.pedantic&&!C&&Z.startsWith("    ")?this.rules.block.list.exec(d):null;if(Pe?.[2]){let _=Pe[1].length,ne=Pe[2].replace(this.rules.other.leadingSpaceTab,pe=>ee(pe,_)),W=ne.search(this.rules.other.nonSpaceChar);W>0&&W<=4&&!this.rules.other.nestedBlockMarker.test(ne.slice(W))&&Z.search(this.rules.other.nonSpaceChar)>=_+W&&this.rules.other.listInterruptsParagraph.test(Z.slice(_+W))&&(Qe=`    ${Z}`)}f+=`
+`+Qe,U=f.length+1,Te=U,C=!0}P=this.rules.other.blankLine.test(m),e=e.substring(Ge.length+1),d=Z.slice(T)}}let z=n.slice(k,r());o.loose||(c?o.loose=!0:this.rules.other.doubleBlankLine.test(z)&&(c=!0)),o.items.push({type:"list_item",raw:z,task:!!this.options.gfm&&this.rules.other.listIsTask.test(f),loose:!1,text:f,tokens:[]})}let p=o.items.at(-1);if(p)p.raw=be(p.raw),p.text=be(p.text);else return;o.raw=be(n.slice(0,r()));let u=[],x=this.lexer.state.top;for(let b of o.items)if(this.lexer.state.top=!1,u.push(this.lexer.inlineQueue.length),b.tokens=this.lexer.blockTokens(b.text,[]),!o.loose){let f=b.tokens.filter(h=>h.type==="space"),k=f.length>0&&f.some(h=>this.rules.other.anyLine.test(h.raw));o.loose=k}this.lexer.state.top=x;for(let b=0;b<o.items.length;b++){let f=o.items[b],k=f.tokens[0];if(f.task&&(k?.type==="text"||k?.type==="paragraph")){f.text=f.text.replace(this.rules.other.listReplaceTask,""),k.raw=k.raw.replace(this.rules.other.listReplaceTask,""),k.text=k.text.replace(this.rules.other.listReplaceTask,"");let h=this.lexer.inlineQueue;for(let d=u[b];d<h.length;d++)if(h[d].tokens===k.tokens){h[d].src=h[d].src.replace(this.rules.other.listReplaceTask,"");break}let R=this.rules.other.listTaskCheckbox.exec(f.raw);if(R){let d={type:"checkbox",raw:R[0]+" ",checked:R[0]!=="[ ]"};f.checked=d.checked,o.loose?k.tokens?(k.raw=d.raw+k.raw,k.text=d.raw+k.text,k.tokens.unshift(d)):f.tokens.unshift({type:"paragraph",raw:d.raw,text:d.raw,tokens:[d]}):f.tokens.unshift(d)}}else f.task&&(f.task=!1)}if(o.loose)for(let b of o.items){b.loose=!0;for(let f of b.tokens)f.type==="text"&&(f.type="paragraph")}return o}}html(e){let t=this.rules.block.html.exec(e);if(t){let n=this.lexer.state.lastToken?.type;if(!this.options.pedantic&&(n==="paragraph"||n==="text")&&!this.rules.other.htmlBeginRegex(4).test(e))return;let r=Ne(t[0]);return{type:"html",block:!0,raw:r,pre:t[1]==="pre"||t[1]==="script"||t[1]==="style",text:r}}}def(e){let t=this.rules.block.def.exec(e);if(t){if(!this.rules.other.startAngleBracket.test(t[2])&&Ze(t[2],"()")!==-1)return;let n=ae(t[1],this.options.pedantic),r=t[2]?t[2].replace(this.rules.other.hrefBrackets,"$1").replace(this.rules.inline.anyPunctuation,"$1"):"",s=t[3]?t[3].substring(1,t[3].length-1).replace(this.rules.inline.anyPunctuation,"$1"):t[3];return{type:"def",tag:n,raw:j(t[0],`
+`),href:r,title:s}}}table(e){let t,n;if(this.options.gfm&&!this.options.pedantic){let o=this.rules.other.tableHeader.exec(e);if(!o||!this.rules.other.tableDelimiter.test(o[2])||(t=me(o[1]),n=o[2].replace(this.rules.other.tableAlignChars,"").split("|"),t.length!==n.length))return}let r=this.rules.block.table.exec(e);if(!r||!this.rules.other.tableDelimiter.test(r[2]))return;t??=me(r[1]),n??=r[2].replace(this.rules.other.tableAlignChars,"").split("|");let s=this.rules.other.tableContent.test(r[3]??"")?r[3].replace(this.rules.other.tableRowBlankLine,"").split(`
+`):[],i={type:"table",raw:j(r[0],`
+`),header:[],align:[],rows:[]};if(t.length===n.length){for(let o of n)this.rules.other.tableAlignRight.test(o)?i.align.push("right"):this.rules.other.tableAlignCenter.test(o)?i.align.push("center"):this.rules.other.tableAlignLeft.test(o)?i.align.push("left"):i.align.push(null);for(let o=0;o<t.length;o++)i.header.push({text:t[o],tokens:this.lexer.inline(t[o]),header:!0,align:i.align[o]});for(let o of s)i.rows.push(me(o,i.header.length).map((l,c)=>({text:l,tokens:this.lexer.inline(l),header:!1,align:i.align[c]})));return i}}lheading(e){let n=(!this.options.pedantic&&this.lexer?.state.lastToken?.type==="def"?this.rules.block.lheadingAfterDef:this.rules.block.lheading).exec(e);if(n){let r=n[1].trim();return!this.options.pedantic&&r.includes(`
+`)&&(r=r.replace(this.rules.other.setextContinuationIndent,`
+`)),{type:"heading",raw:j(n[0],`
+`),depth:n[2].charAt(0)==="="?1:2,text:r,tokens:this.lexer.inline(r)}}}paragraph(e){let t=this.rules.block.paragraph.exec(e);if(t){let n=t[1].charAt(t[1].length-1)===`
+`?t[1].slice(0,-1):t[1],r=n.indexOf(`
+`)===-1&&n.charCodeAt(0)>32?n:n.replace(this.rules.other.leadingSpaceTabGlobal,"");return{type:"paragraph",raw:t[0],text:r,tokens:this.lexer.inline(r)}}}text(e){let t=this.rules.block.text.exec(e);if(t){let n=t[0],r=t[0],s=this.rules.other.textIndentedContinuation.exec(e.slice(n.length));return s&&(n+=s[0],r+=s[0].replace(this.rules.other.codeRemoveIndent,"")),{type:"text",raw:n,text:r,tokens:this.lexer.inline(r)}}}escape(e){if(e.charCodeAt(0)!==92)return;let t=this.rules.inline.escape.exec(e);if(t)return{type:"escape",raw:t[0],text:t[1]}}tag(e){if(e.charCodeAt(0)!==60)return;let t=this.rules.inline.tag.exec(e);if(t)return!this.lexer.state.inLink&&this.rules.other.startATag.test(t[0])?this.lexer.state.inLink=!0:this.lexer.state.inLink&&this.rules.other.endATag.test(t[0])&&(this.lexer.state.inLink=!1),!this.lexer.state.inRawBlock&&this.rules.other.startPreScriptTag.test(t[0])?this.lexer.state.inRawBlock=!0:this.lexer.state.inRawBlock&&this.rules.other.endPreScriptTag.test(t[0])&&(this.lexer.state.inRawBlock=!1),{type:"html",raw:t[0],inLink:this.lexer.state.inLink,inRawBlock:this.lexer.state.inRawBlock,block:!1,text:t[0]}}link(e){if(this.lexer.state.linkParenPossible===!1)return;let t=e.charCodeAt(0);if(t!==91&&t!==33)return;let n=this.rules.inline.link.exec(e);if(n){let r=n[0].charAt(0)==="!"?2:1;if(!this.options.pedantic&&Tt(e,n[1],r,this.rules))return;let s=n[2].trim();if(!this.options.pedantic&&this.rules.other.startAngleBracket.test(s)){if(!this.rules.other.endAngleBracket.test(s))return;let c=j(s.slice(0,-1),"\\");if((s.length-c.length)%2===0)return}else{let c=Ze(n[2],"()");if(c===-2)return;if(c>-1){let u=(n[0].charAt(0)==="!"?5:4)+n[1].length+c;n[2]=n[2].substring(0,c),n[0]=n[0].substring(0,u).trim(),n[3]=""}}let i=j(n[0].slice(0,-1),"\\");if((n[0].length-i.length)%2===0)return;let o=n[2],l="";if(this.options.pedantic){let c=this.rules.other.pedanticHrefTitle.exec(o);c&&(o=c[1],l=c[3])}else l=n[3]?n[3].slice(1,-1):"";return this.options.pedantic&&(o=o.trim()),this.rules.other.startAngleBracket.test(o)&&(this.options.pedantic&&!this.rules.other.endAngleBracket.test(s)?o=o.slice(1):o=o.slice(1,-1)),Rt(n,{href:o&&o.replace(this.rules.inline.anyPunctuation,"$1"),title:l&&l.replace(this.rules.inline.anyPunctuation,"$1")},n[0],this.lexer,this.rules)}}reflink(e,t){let n=e.charCodeAt(0);if(n!==91&&n!==33)return;let r;if((r=this.rules.inline.reflink.exec(e))||(r=this.rules.inline.nolink.exec(e))){let s=r[0].charAt(0)==="!"?2:1;if(!this.options.pedantic&&Tt(e,r[1],s,this.rules))return;let i=t[ae(r[2]||r[1],this.options.pedantic)];if(!i){let o=r[0].charAt(0);return{type:"text",raw:o,text:o}}return Rt(r,i,r[0],this.lexer,this.rules)}}emStrong(e,t,n=""){let r=this.rules.inline.emStrongLDelim.exec(e);if(!r||!r[1]&&!r[2]&&!r[3]&&!r[4])return;let s=r[0][0],i=n===s,o=t.length-e.length,l=o;for(;!this.options.pedantic&&l>0&&t[l-1]===s;)l--;let c=[...t.slice(Math.max(0,l-2),l)].at(-1)??"",p=c==="*"||c==="_"||this.rules.inline.punctuation.test(c);l<o&&(n=c);let u=l<o?p:n==="*"||n==="_"||this.rules.inline.punctuation.test(n);if(r[4]&&this.rules.other.unicodeAlphaNumeric.test(n))return;let x=r[1]||r[3]||"";if(!x||!n||u){let b=[...r[0]].length-1,f,k,h=b,R=0,d=0,m=0,P=0,T=s==="*"?"_":"*",z=o-l+b,B=!this.options.pedantic&&!!c.trim()&&(!!x||s==="*"&&!p);if(s!=="*"&&s!=="_")return;let E=s==="*"?this.rules.inline.emStrongRDelimAst:this.rules.inline.emStrongRDelimUnd,L=Re(this,t,s),H=t.length-e.length+b;if(L<H)return;t=t.slice(-1*e.length+b);let ue=L-H;for(E.lastIndex=0;(r=E.exec(t))!==null&&!(r.index>ue);){if(f=r[1]||r[2]||r[3]||r[4]||r[5]||r[6],!f)continue;k=[...f].length;let G=k>h-b,C=k<=d&&!!((m+k)%3||!(m%3||k%3));if(C){for(;P<r.index&&t[P]!==T;)P++;C=P>=r.index}if(r[3]||r[4]){h+=k;continue}else if((r[5]||r[6]||B&&G)&&z%3&&!((z+k)%3)){if(i&&(r[5]||r[6]))break;C?(R-=k,d-=k):(R+=k,!this.options.pedantic&&(r[5]||r[6])&&(d+=k,m=k));continue}if(C&&h<=k)break;if(h-=k,G&&(d=0),h>0)continue;k=Math.min(k,k+h+R);let D=[...r[0]][0].length,Q=e.slice(0,b+r.index+D+k);if(Math.min(b,k)%2){let K=Q.slice(1,-1);return{type:"em",raw:Q,text:K,tokens:this.lexer.inlineTokens(K)}}let U=Q.slice(2,-2);return{type:"strong",raw:Q,text:U,tokens:this.lexer.inlineTokens(U)}}}}codespan(e){if(e.charCodeAt(0)!==96)return;let t=this.rules.inline.code.exec(e);if(t){let n=t[2].replace(this.rules.other.newLineCharGlobal," "),r=this.rules.other.nonSpaceChar.test(n),s=this.rules.other.startingSpaceChar.test(n)&&this.rules.other.endingSpaceChar.test(n);return r&&s&&(n=n.substring(1,n.length-1)),{type:"codespan",raw:t[0],text:n}}}br(e){let t=e.charCodeAt(0);if(t!==32&&t!==92&&t!==10)return;let n=this.rules.inline.br.exec(e);if(n)return{type:"br",raw:n[0]}}del(e,t,n=""){if(e.charCodeAt(0)!==126)return;let r=this.rules.inline.delLDelim.exec(e);if(!r)return;if(!(r[1]||"")||!n||this.rules.inline.punctuation.test(n)){let i=[...r[0]].length-1,o,l,c=i,p=this.rules.inline.delRDelim,u=Oe(this,t),x=t.length-e.length+i;if(u<x)return;t=t.slice(-1*e.length+i);let b=u-x;for(p.lastIndex=0;(r=p.exec(t))!==null&&!(r.index>b);){if(o=r[1]||r[2]||r[3]||r[4]||r[5]||r[6],!o||(l=[...o].length,l!==i))continue;if(r[3]||r[4]){c+=l;continue}if(c-=l,c>0)continue;l=Math.min(l,l+c);let f=[...r[0]][0].length,k=e.slice(0,i+r.index+f+l),h=k.slice(i,-i);return{type:"del",raw:k,text:h,tokens:this.lexer.inlineTokens(h)}}}}autolink(e){if(e.charCodeAt(0)!==60)return;let t=this.rules.inline.autolink.exec(e);if(t){let n,r;return t[2]==="@"?(n=t[1],r="mailto:"+n):(n=t[1],r=n),{type:"link",raw:t[0],text:n,href:r,autolink:!0,tokens:[{type:"text",raw:n,text:n}]}}}url(e){let t;if(t=this.rules.inline.url.exec(e)){let n,r;if(t[2]==="@")n=t[0],r="mailto:"+n;else{let s;do s=t[0],t[0]=this.rules.inline._backpedal.exec(t[0])?.[0]??"";while(s!==t[0]);n=t[0],t[1]==="www."?r="http://"+t[0]:r=t[0]}return{type:"link",raw:t[0],text:n,href:r,autolink:!0,tokens:[{type:"text",raw:n,text:n}]}}}inlineText(e){return We(e,this.rules.inline.text,this.lexer.state.inRawBlock)}};function We(a,e,t){let n=e.exec(a);if(n)return{type:"text",raw:n[0],text:t?n[0]:kt(n[0]),escaped:t}}var y=class a{tokens;options;state;inlineQueue;tokenizer;constructor(e){this.tokens=[],this.tokens.links=Object.create(null),this.options=e||A,this.options.tokenizer=this.options.tokenizer||new $,this.tokenizer=this.options.tokenizer,this.tokenizer.options=this.options,this.tokenizer.lexer=this,this.inlineQueue=[],this.state={inLink:!1,inRawBlock:!1,linkEmitted:!1,linkParenPossible:!0,top:!0,inBlockquote:!1};let t={other:O,block:fe.normal,inline:ie.normal};this.options.pedantic?(t.block=fe.pedantic,t.inline=ie.pedantic):this.options.gfm&&(t.block=fe.gfm,this.options.breaks?t.inline=ie.breaks:t.inline=ie.gfm),this.tokenizer.rules=t}static get rules(){return{block:fe,inline:ie}}static lex(e,t){return new a(t).lex(e)}static lexInline(e,t){let n=new a(t);return e.includes("\r")&&(e=e.replace(O.carriageReturn,`
+`)),n.inlineTokens(e)}lex(e){e=e.replace(O.carriageReturn,`
+`),this.blockTokens(e,this.tokens);for(let t=0;t<this.inlineQueue.length;t++){let n=this.inlineQueue[t];this.state.inRawBlock=!1,this.inlineTokens(n.src,n.tokens)}return this.inlineQueue=[],this.tokens}blockTokens(e,t=[],n=!1){this.tokenizer.lexer=this;let r=this.state.lastToken;this.options.pedantic&&(e=e.replace(O.tabCharGlobal,"    ").replace(O.spaceLine,""));let s=1/0,i,o=this.options.gfm&&!this.options.pedantic&&this.tokenizer.paragraph===$.prototype.paragraph;for(;e;){if(e.length<s)s=e.length;else{this.#r(e.charCodeAt(0));break}this.state.lastToken=t.at(-1);let l;if(this.options.extensions?.block?.some(p=>(l=p.call({lexer:this},e,t))?(e=e.substring(l.raw.length),t.push(l),!0):!1))continue;if(l=this.tokenizer.space(e)){e=e.substring(l.raw.length);let p=t.at(-1);l.raw.length===1&&p!==void 0?p.raw+=`
+`:t.push(l);continue}if(l=this.tokenizer.code(e)){e=e.substring(l.raw.length);let p=t.at(-1);p?.type==="paragraph"||p?.type==="text"?(p.raw+=(p.raw.endsWith(`
+`)?"":`
+`)+l.raw,p.text+=`
+`+l.text,this.inlineQueue.at(-1).src=p.text):t.push(l);continue}if(l=this.tokenizer.fences(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.heading(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.hr(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.blockquote(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.list(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.html(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.def(e)){e=e.substring(l.raw.length);let p=t.at(-1);p?.type==="paragraph"||p?.type==="text"?(p.raw+=(p.raw.endsWith(`
+`)?"":`
+`)+l.raw,p.text+=`
+`+l.raw,this.inlineQueue.at(-1).src=p.text):(this.tokens.links[l.tag]||(this.tokens.links[l.tag]={href:l.href,title:l.title}),t.push(l));continue}if(l=this.tokenizer.table(e)){e=e.substring(l.raw.length),t.push(l);continue}if(l=this.tokenizer.lheading(e)){e=e.substring(l.raw.length),t.push(l);continue}let c=e;if(this.options.extensions?.startBlock){let p=1/0,u=e.slice(1),x;this.options.extensions.startBlock.forEach(b=>{x=b.call({lexer:this},u),typeof x=="number"&&x>=0&&(p=Math.min(p,x))}),p<1/0&&p>=0&&(c=e.substring(0,p+1))}if(this.state.top&&(l=this.tokenizer.paragraph(c))){let p=t.at(-1);(n||p===i&&o)&&p?.type==="paragraph"?(p.raw+=(p.raw.endsWith(`
+`)?"":`
+`)+l.raw,p.text+=`
+`+l.text,this.inlineQueue.pop(),this.inlineQueue.at(-1).src=p.text,i=p):(t.push(l),i=l),n=c.length!==e.length,e=e.substring(l.raw.length);continue}if(l=this.tokenizer.text(e)){e=e.substring(l.raw.length);let p=t.at(-1);p?.type==="text"?(p.raw+=(p.raw.endsWith(`
+`)?"":`
+`)+l.raw,p.text+=`
+`+l.text,this.inlineQueue.pop(),this.inlineQueue.at(-1).src=p.text):t.push(l);continue}if(e){this.#r(e.charCodeAt(0));break}}return this.state.top=!0,this.state.lastToken=r,t}inline(e,t=[]){return this.inlineQueue.push({src:e,tokens:t}),t}#e(e){if(!e.includes("["))return!1;let t=this.tokenizer.rules.inline.link;for(let n of e.matchAll(this.tokenizer.rules.inline.blockSkip))if(t.test(n[0])&&e.charAt(n.index-1)!=="!")return!0;for(let n of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)){let r=n[0],s=r.lastIndexOf("[");if(!(r.charAt(0)==="!"||!Object.hasOwn(this.tokens.links,ae(r.slice(s+1,-1),this.options.pedantic)))&&!(s>1&&this.#e(r.slice(1,s-1))))return!0}return!1}inlineTokens(e,t=[]){this.tokenizer.lexer=this;let n=this.state.linkParenPossible;this.state.linkParenPossible=e.includes(")");try{return this.#t(e,t)}finally{this.state.linkParenPossible=n}}#t(e,t){let n=e.includes("*")||e.includes("_")||e.includes("~"),r=n||this.options.hooks?.emStrongMask||this.tokenizer.emStrong!==$.prototype.emStrong||this.tokenizer.del!==$.prototype.del?this.#i(e):e;if(!n)return this.#n(e,r,t);xt(this.tokenizer,r);try{return this.#n(e,r,t)}finally{mt(this.tokenizer)}}#n(e,t,n){let r=this.tokenizer.url===$.prototype.url&&this.tokenizer.inlineText===$.prototype.inlineText&&dt(this.tokenizer.rules.inline),s=e.length,i=r&&e.includes("@")?e.matchAll(r.bare):void 0,o=i?.next().value,l=!1,c="",p=1/0;for(;e;){if(e.length<p)p=e.length;else{this.#r(e.charCodeAt(0));break}l||(c=""),l=!1;let u;if(this.options.extensions?.inline?.some(h=>(u=h.call({lexer:this},e,n))?(e=e.substring(u.raw.length),n.push(u),!0):!1))continue;if(u=this.tokenizer.escape(e)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.tag(e)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.link(e)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.reflink(e,this.tokens.links)){e=e.substring(u.raw.length);let h=n.at(-1);u.type==="text"&&h?.type==="text"?(h.raw+=u.raw,h.text+=u.text):n.push(u);continue}let x=e[0];if(x==="*"||x==="_"){let h=t.length-e.length;if(Re(this.tokenizer,t,x)<=h){let d=1;for(;d<e.length&&e.charCodeAt(d)===x.charCodeAt(0);)d++;let m=e.substring(0,d),P=n.at(-1);P?.type==="text"&&!!P.escaped===this.state.inRawBlock?(P.raw+=m,P.text+=m):n.push({type:"text",raw:m,text:m,escaped:this.state.inRawBlock}),e=e.substring(d),c=x,l=!0;continue}}else if(x==="~"){let h=t.length-e.length;if(Oe(this.tokenizer,t)<=h){let d=1;for(;d<e.length&&e.charCodeAt(d)===126;)d++;let m=e.substring(0,d),P=n.at(-1);P?.type==="text"&&!!P.escaped===this.state.inRawBlock?(P.raw+=m,P.text+=m):n.push({type:"text",raw:m,text:m,escaped:this.state.inRawBlock}),e=e.substring(d),c=x,l=!0;continue}}if(u=this.tokenizer.emStrong(e,t,c)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.codespan(e)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.br(e)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.del(e,t,c)){e=e.substring(u.raw.length),n.push(u);continue}if(u=this.tokenizer.autolink(e)){e=e.substring(u.raw.length),n.push(u);continue}let b=1/0,f=1/0;if(i&&!this.state.inLink){let h=s-e.length;for(;o&&o.index+o[0].length<=h;)o=i.next().value;o&&(b=o.index+o[1].length-h,f=o.index+o[0].length-h)}if(!this.state.inLink&&(!r||b<=0||r.urlStart.test(e))&&(u=this.tokenizer.url(e))){e=e.substring(u.raw.length),n.push(u);continue}let k=e;if(this.options.extensions?.startInline){let h=1/0,R=e.slice(1),d;this.options.extensions.startInline.forEach(m=>{d=m.call({lexer:this},R),typeof d=="number"&&d>=0&&(h=Math.min(h,d))}),h<1/0&&h>=0&&(k=e.substring(0,h+1))}if(b>0&&f<k.length&&(k=k.slice(0,b)),u=r?We(k,r.text,this.state.inRawBlock):this.tokenizer.inlineText(k),u){if(e=e.substring(u.raw.length),u.raw.slice(-1)!=="_"){let R=u.raw,d=R.charCodeAt(R.length-1);c=d>=56320&&d<=57343&&R.length>=2&&R.charCodeAt(R.length-2)>=55296&&R.charCodeAt(R.length-2)<=56319?R.slice(-2):R.slice(-1)}l=!0;let h=n.at(-1);h?.type==="text"?(h.raw+=u.raw,h.text+=u.text):n.push(u);continue}if(e){this.#r(e.charCodeAt(0));break}}return n}#s(e,t){let{blockSkip:n,tag:r,autolink:s}=this.tokenizer.rules.inline,i="",o=0,l,c=t.lastIndexOf(">"),p;for(n.lastIndex=0;l=n.exec(e);){let u=l.index+(l[2]?l[2].length:0),x=l.index+l[0].length;if(e.charAt(u)==="<"){if(l[0]==="<"&&(p??=[t.lastIndexOf("-->"),t.lastIndexOf("?>"),t.lastIndexOf("]]>")]),u>c||p&&l[0]==="<"&&(t.startsWith("\x3C!--",u)&&p[0]<u||t.startsWith("<?",u)&&p[1]<u||t.startsWith("<![CDATA[",u)&&p[2]<u)){n.lastIndex=u+1;continue}let b=t.slice(u),f=r.exec(b)||s.exec(b);if(!f){n.lastIndex=u+1;continue}x=u+f[0].length,n.lastIndex=x}i+=e.slice(o,u)+"["+"a".repeat(x-u-2)+"]",o=x}return i+e.slice(o)}#i(e){let t=e;if(this.tokens.links&&e.includes("[")){let n=this.tokenizer.rules.inline.reflinkSearch,r=s=>{let i=s.lastIndexOf("[");if(!Object.hasOwn(this.tokens.links,ae(s.slice(i+1,-1),this.options.pedantic)))return s;if(i>1&&s.charAt(0)!=="!"){let o=s.slice(1,i-1);if(this.#e(o))return"["+o.replace(n,r)+"]["+"a".repeat(s.length-i-2)+"]"}return"["+"a".repeat(s.length-2)+"]"};t=t.replace(n,r)}return t=t.replace(this.tokenizer.rules.inline.anyPunctuationOutsideCode,(n,r,s)=>s?"+".repeat(n.length):r?r+n.slice(r.length,-r.length).replaceAll("`","+")+r:n),t=this.#s(t,e),t=this.options.hooks?.emStrongMask?.call({lexer:this},t)??t,t}#r(e){let t="Infinite loop on byte: "+e;if(this.options.silent)console.error(t);else throw new Error(t)}};function Fe(a,e=!1){let t;for(let n=0;n<a.length;n++){let r=a[n],s=r;if(r.type==="codespan"||r.type==="escape"||e&&r.type==="text"){let i=I(r.text,!0);i!==r.text&&(s={...r,text:i})}else if(r.type==="link"&&r.autolink){let i=I(r.text,!0),o=r.tokens,l=o&&(o.length===1&&o[0].type==="text"&&o[0].text===r.text?i!==r.text?[{...o[0],text:i}]:o:Fe(o,!0));(i!==r.text||l!==o)&&(s=l!==o?{...r,text:i,tokens:l}:{...r,text:i})}else if("tokens"in r&&r.tokens){let i=Fe(r.tokens,e);i!==r.tokens&&(s={...r,tokens:i})}s!==r?(t||(t=a.slice(0,n)),t.push(s)):t&&t.push(r)}return t||a}var q=class{options;parser;constructor(e){this.options=e||A}space(e){return""}code({text:e,lang:t,escaped:n}){let r=(t||"").trim().match(O.notSpaceStart)?.[0],s=e?e.replace(O.endingNewline,"")+`
+`:"";return r?'<pre><code class="language-'+I(r)+'">'+(n?s:I(s,!0))+`</code></pre>
+`:"<pre><code>"+(n?s:I(s,!0))+`</code></pre>
+`}blockquote({tokens:e}){return`<blockquote>
+${this.parser.parse(e)}</blockquote>
+`}html({text:e}){return e}def(e){return""}heading({tokens:e,depth:t}){return`<h${t}>${this.parser.parseInline(e)}</h${t}>
+`}hr(e){return`<hr>
+`}list(e){let t=e.ordered,n=e.start,r="";for(let o=0;o<e.items.length;o++){let l=e.items[o];r+=this.listitem(l)}let s=t?"ol":"ul",i=t&&n!==1?' start="'+n+'"':"";return"<"+s+i+`>
+`+r+"</"+s+`>
+`}listitem(e){return`<li>${this.parser.parse(e.tokens)}</li>
+`}checkbox({checked:e}){return"<input "+(e?'checked="" ':"")+'disabled="" type="checkbox"> '}paragraph({tokens:e}){return`<p>${this.parser.parseInline(e)}</p>
+`}table(e){let t="",n="";for(let s=0;s<e.header.length;s++)n+=this.tablecell(e.header[s]);t+=this.tablerow({text:n});let r="";for(let s=0;s<e.rows.length;s++){let i=e.rows[s];n="";for(let o=0;o<i.length;o++)n+=this.tablecell(i[o]);r+=this.tablerow({text:n})}return r&&(r=`<tbody>${r}</tbody>`),`<table>
+<thead>
+`+t+`</thead>
+`+r+`</table>
+`}tablerow({text:e}){return`<tr>
+${e}</tr>
+`}tablecell(e){let t=this.parser.parseInline(e.tokens),n=e.header?"th":"td";return(e.align?`<${n} align="${e.align}">`:`<${n}>`)+t+`</${n}>
+`}strong({tokens:e}){return`<strong>${this.parser.parseInline(e)}</strong>`}em({tokens:e}){return`<em>${this.parser.parseInline(e)}</em>`}codespan({text:e}){return`<code>${I(e,!0)}</code>`}br(e){return"<br>"}del({tokens:e}){return`<del>${this.parser.parseInline(e)}</del>`}link({href:e,title:t,text:n,tokens:r,autolink:s}){let i=s?I(n,!0):this.parser.parseInline(r),o=je(e);if(o===null)return i;e=I(o,s);let l='<a href="'+e+'"';return t&&(l+=' title="'+I(t)+'"'),l+=">"+i+"</a>",l}image({href:e,title:t,text:n,tokens:r}){r&&(n=this.parser.parseInline(Fe(r),this.parser.textRenderer));let s=je(e);if(s===null)return I(n);e=s;let i=`<img src="${I(e)}" alt="${I(n)}"`;return t&&(i+=` title="${I(t)}"`),i+=">",i}text(e){return"tokens"in e&&e.tokens?this.parser.parseInline(e.tokens):"escaped"in e&&e.escaped?e.text:I(e.text)}};var N=class{parser;strong({text:e,tokens:t}){return t?this.parser.parseInline(t,this):e}em({text:e,tokens:t}){return t?this.parser.parseInline(t,this):e}codespan({text:e}){return e}del({text:e,tokens:t}){return t?this.parser.parseInline(t,this):e}html({text:e}){return e}text({text:e}){return e}link({text:e,tokens:t}){return t?this.parser.parseInline(t,this):e}image({text:e,tokens:t}){return t?this.parser.parseInline(t,this):e}br(){return`
+`}checkbox({raw:e}){return e}};var S=class a{options;renderer;textRenderer;constructor(e){this.options=e||A,this.options.renderer=this.options.renderer||new q,this.renderer=this.options.renderer,this.renderer.options=this.options,this.renderer.parser=this,this.textRenderer=new N,this.textRenderer.parser=this}static parse(e,t){return new a(t).parse(e)}static parseInline(e,t){return new a(t).parseInline(e)}parse(e){this.renderer.parser=this;let t="";for(let n=0;n<e.length;n++){let r=e[n],s=this.options.extensions?.renderers;if(s&&Object.hasOwn(s,r.type)&&s[r.type]){let o=r,l=s[o.type].call({parser:this},o);if(l!==!1||!["space","hr","heading","code","table","blockquote","list","checkbox","html","def","paragraph","text"].includes(o.type)){t+=l===!1?"":l??"";continue}}let i=r;switch(i.type){case"space":{t+=this.renderer.space(i);break}case"hr":{t+=this.renderer.hr(i);break}case"heading":{t+=this.renderer.heading(i);break}case"code":{t+=this.renderer.code(i);break}case"table":{t+=this.renderer.table(i);break}case"blockquote":{t+=this.renderer.blockquote(i);break}case"list":{t+=this.renderer.list(i);break}case"checkbox":{t+=this.renderer.checkbox(i);break}case"html":{t+=this.renderer.html(i);break}case"def":{t+=this.renderer.def(i);break}case"paragraph":{t+=this.renderer.paragraph(i);break}case"text":{t+=this.renderer.text(i);break}default:{let o='Token with "'+i.type+'" type was not found.';if(this.options.silent)return console.error(o),"";throw new Error(o)}}}return t}parseInline(e,t=this.renderer){t.parser=this;let n="";for(let r=0;r<e.length;r++){let s=e[r],i=this.options.extensions?.renderers;if(i&&Object.hasOwn(i,s.type)&&i[s.type]){let l=i[s.type].call({parser:this},s);if(l!==!1||!["escape","html","link","image","checkbox","strong","em","codespan","br","del","text"].includes(s.type)){n+=l===!1?"":l??"";continue}}let o=s;switch(o.type){case"escape":{n+=t.text(o);break}case"html":{n+=t.html(o);break}case"link":{n+=t.link(o);break}case"image":{n+=t.image(o);break}case"checkbox":{n+=t.checkbox(o);break}case"strong":{n+=t.strong(o);break}case"em":{n+=t.em(o);break}case"codespan":{n+=t.codespan(o);break}case"br":{n+=t.br(o);break}case"del":{n+=t.del(o);break}case"text":{n+=t.text(o);break}default:{let l='Token with "'+o.type+'" type was not found.';if(this.options.silent)return console.error(l),"";throw new Error(l)}}}return n}};var M=class{options;block;constructor(e){this.options=e||A}static passThroughHooks=new Set(["preprocess","postprocess","processAllTokens","emStrongMask"]);static passThroughHooksRespectAsync=new Set(["preprocess","postprocess","processAllTokens"]);preprocess(e){return e}postprocess(e){return e}processAllTokens(e){return e}emStrongMask(e){return e}provideLexer(e=this.block){return e?y.lex:y.lexInline}provideParser(e=this.block){return e?S.parse:S.parseInline}};var Bn=new Set(["options","parser"]),Dn=new Set(["options","rules","lexer"]),qn=new Set(["options","block"]);function X(a,e){if(Array.isArray(e))for(let t=0;t<e.length;t++)a.push(e[t]);else a.push(e)}var le=class{#e=0;defaults=V();options=this.setOptions;parse=this.#t(!0);parseInline=this.#t(!1);Parser=S;Renderer=q;TextRenderer=N;Lexer=y;Tokenizer=$;Hooks=M;constructor(...e){this.use(...e)}walkTokens(e,t){return this.walkTokensWithExtensions(e,t,this.defaults.extensions)}walkTokensWithExtensions(e,t,n){let r=[];for(let s of e)switch(X(r,t.call(this,s)),s.type){case"table":{let i=s;for(let o of i.header)X(r,this.walkTokensWithExtensions(o.tokens,t,n));for(let o of i.rows)for(let l of o)X(r,this.walkTokensWithExtensions(l.tokens,t,n));break}case"list":{let i=s;X(r,this.walkTokensWithExtensions(i.items,t,n));break}default:{let i=s,o=n?.childTokens&&Object.hasOwn(n.childTokens,i.type)?n.childTokens[i.type]:void 0;o?o.forEach(l=>{if(i[l]){let c=i[l].flat(1/0);X(r,this.walkTokensWithExtensions(c,t,n))}}):i.tokens&&X(r,this.walkTokensWithExtensions(i.tokens,t,n))}}return r}use(...e){let t=this.defaults.extensions||{renderers:Object.create(null),childTokens:Object.create(null)};return e.forEach(n=>{let r={...n};if(r.async=this.defaults.async||r.async||!1,n.extensions&&(n.extensions.forEach(s=>{if(!s.name)throw new Error("extension name required");if("renderer"in s&&s.renderer){let i=s.renderer,o=t.renderers[s.name];o?t.renderers[s.name]=function(...l){let c=i.apply(this,l);return c===!1&&(c=o.apply(this,l)),c}:t.renderers[s.name]=i}if("tokenizer"in s&&s.tokenizer){if(!s.level||s.level!=="block"&&s.level!=="inline")throw new Error("extension level must be 'block' or 'inline'");let i=t[s.level];i?i.unshift(s.tokenizer):t[s.level]=[s.tokenizer],s.start&&(s.level==="block"?t.startBlock?t.startBlock.push(s.start):t.startBlock=[s.start]:s.level==="inline"&&(t.startInline?t.startInline.push(s.start):t.startInline=[s.start]))}"childTokens"in s&&s.childTokens&&(t.childTokens[s.name]=s.childTokens)}),r.extensions=t),n.renderer){let s=this.defaults.renderer||new q(this.defaults);for(let i in n.renderer){if(!(i in s)||i in Object.prototype)throw new Error(`renderer '${i}' does not exist`);if(Bn.has(i))continue;let o=i,l=n.renderer[o];if(l===void 0)continue;let c=s[o];s[o]=(...p)=>{let u=l.apply(s,p);return u===!1&&(u=c.apply(s,p)),u===!1?"":u??""}}r.renderer=s}if(n.tokenizer){let s=this.defaults.tokenizer||new $(this.defaults);for(let i in n.tokenizer){if(!(i in s)||i in Object.prototype)throw new Error(`tokenizer '${i}' does not exist`);if(Dn.has(i))continue;let o=i,l=n.tokenizer[o];if(l===void 0)continue;let c=s[o];s[o]=(...p)=>{let u=l.apply(s,p);return u===!1&&(u=c.apply(s,p)),u}}r.tokenizer=s}if(n.hooks){let s=this.defaults.hooks||new M;for(let i in n.hooks){if(!(i in s)||i in Object.prototype)throw new Error(`hook '${i}' does not exist`);if(qn.has(i))continue;let o=i,l=n.hooks[o];if(l===void 0)continue;let c=s[o];if(M.passThroughHooks.has(i)){let p=M.passThroughHooksRespectAsync.has(i);s[o]=function(u){let x=(this&&typeof this=="object"?"options"in this&&this.options?this:"lexer"in this?this.lexer?.options?.hooks:void 0:void 0)??s;if(p&&x.options.async)return(async()=>{let f=await l.call(x,u);return c.call(x,f)})();let b=l.call(x,u);return c.call(x,b)}}else s[o]=function(...p){let u=this&&typeof this=="object"&&this.options?this:s;if(u.options.async)return(async()=>{let b=await l.apply(u,p);return b===!1&&(b=await c.apply(u,p)),b})();let x=l.apply(u,p);return x===!1&&(x=c.apply(u,p)),x}}r.hooks=s}if(n.walkTokens){let s=this.defaults.walkTokens,i=n.walkTokens;r.walkTokens=function(o){let l=[];return X(l,i.call(this,o)),s&&X(l,s.call(this,o)),l}}this.defaults={...this.defaults,...r}}),this}setOptions(e){return this.defaults={...this.defaults,...e},this}lexer(e,t){return y.lex(e,t??this.defaults)}parser(e,t){return S.parse(e,t??this.defaults)}#t(e){return(n,r)=>{let s={...r},i={...this.defaults,...s},o=this.#n(!!i.silent,!!i.async);if(this.defaults.async===!0&&s.async===!1)return o(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));if(typeof n>"u"||n===null)return o(new Error("marked(): input parameter is undefined or null"));if(typeof n!="string")return o(new Error("marked(): input parameter is of type "+Object.prototype.toString.call(n)+", string expected"));if(i.hooks&&((i.async||this.#e||i.hooks!==this.defaults.hooks)&&Object.getPrototypeOf(i.hooks)===M.prototype&&(i.hooks=Object.assign(Object.create(M.prototype),i.hooks)),i.hooks.options=i,i.hooks.block=e),i.async)return(async()=>{let c=i.hooks?await i.hooks.preprocess(n):n,u=await(i.hooks?await i.hooks.provideLexer(e):e?y.lex:y.lexInline)(c,i),x=i.hooks?await i.hooks.processAllTokens(u):u;i.walkTokens&&await Promise.all(this.walkTokensWithExtensions(x,i.walkTokens,i.extensions));let f=await(i.hooks?await i.hooks.provideParser(e):e?S.parse:S.parseInline)(x,i);return i.hooks?await i.hooks.postprocess(f):f})().catch(o);let l=i.hooks;try{l&&(this.#e++,n=l.preprocess(n));let p=(i.hooks?i.hooks.provideLexer(e):e?y.lex:y.lexInline)(n,i);i.hooks&&(p=i.hooks.processAllTokens(p)),i.walkTokens&&this.walkTokensWithExtensions(p,i.walkTokens,i.extensions);let x=(i.hooks?i.hooks.provideParser(e):e?S.parse:S.parseInline)(p,i);return i.hooks&&(x=i.hooks.postprocess(x)),x}catch(c){return o(c)}finally{l&&this.#e--}}}#n(e,t){return n=>{let r=n instanceof Error?n:new Error(String(n)),s=r.message+`
+Please report this to https://github.com/markedjs/marked.`;if(e){let i="<p>An error occurred:</p><pre>"+I(s,!0)+"</pre>";return t?Promise.resolve(i):i}try{r.message=s}catch{}if(t)return Promise.reject(r);throw r}}};var te=new le;function w(a,e){return te.parse(a,e)}function Hn(a,e){return te.parseInline(a,e)}w.options=w.setOptions=function(a){return te.setOptions(a),w.defaults=te.defaults,_e(w.defaults),w};w.getDefaults=V;w.defaults=A;function wt(...a){return te.use(...a),w.defaults=te.defaults,_e(w.defaults),w}w.use=wt;w.walkTokens=function(a,e){return te.walkTokens(a,e)};w.parseInline=Hn;w.Parser=S;w.parser=S.parse;w.Renderer=q;w.TextRenderer=N;w.Lexer=y;w.lexer=y.lex;w.Tokenizer=$;w.Hooks=M;w.parse=w;var jn=w.options,Nn=w.setOptions,Zn=w.walkTokens,vn=w.parseInline,Wn=w,Fn=S.parse,Gn=y.lex;
+
+if(__exports != exports)module.exports = exports;return module.exports}));
+
+/*
+ * Search Master — visualizador local de documentos (.docx, .pptx, .odt, .md).
+ * Tudo roda na página: o arquivo vem embutido em base64 em #sm-doc e nada sai do aparelho.
+ * O mesmo arquivo é usado no Android (GeckoView) e no Windows (WebView2).
+ */
+(function () {
+  "use strict";
+
+  const EMU_PER_PX = 9525;
+  const EMU_PER_PT = 12700;
+  const MAX_PART = 256 * 1024 * 1024;
+
+  // ---------- DOM ----------
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === "style") Object.assign(el.style, v);
+        else if (k === "class") el.className = v;
+        else if (k === "text") el.textContent = v;
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid);
+    return el;
+  }
+
+  function message(title, detail) {
+    return h("div", { class: "sm-msg" }, h("b", { text: title }), detail ? h("span", { text: detail }) : null);
+  }
+
+  // ---------- Bytes, ZIP ----------
+  function fromBase64(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  const utf8 = new TextDecoder("utf-8");
+
+  function decodeText(bytes) {
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "");
+    } catch (_) {
+      return new TextDecoder("windows-1252").decode(bytes);
+    }
+  }
+
+  function isZip(b) { return b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04; }
+  function isOle(b) { return b.length > 8 && b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0; }
+
+  function openZip(bytes) {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("arquivo ZIP corrompido");
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const entries = new Map();
+    const lower = new Map();
+    for (let n = 0; n < count && p + 46 <= bytes.length; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const e = {
+        method: dv.getUint16(p + 10, true),
+        csize: dv.getUint32(p + 20, true),
+        usize: dv.getUint32(p + 24, true),
+        local: dv.getUint32(p + 42, true)
+      };
+      const nlen = dv.getUint16(p + 28, true);
+      const name = utf8.decode(bytes.subarray(p + 46, p + 46 + nlen));
+      entries.set(name, e);
+      lower.set(name.toLowerCase(), name);
+      p += 46 + nlen + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+    }
+    const find = (name) => {
+      name = name.replace(/^\/+/, "");
+      return entries.get(name) || entries.get(lower.get(name.toLowerCase()));
+    };
+    const cache = new Map();
+    async function read(name) {
+      const e = find(name);
+      if (!e || e.usize > MAX_PART) return null;
+      const nlen = dv.getUint16(e.local + 26, true);
+      const elen = dv.getUint16(e.local + 28, true);
+      const start = e.local + 30 + nlen + elen;
+      const raw = bytes.subarray(start, start + e.csize);
+      if (e.method === 0) return raw;
+      if (e.method !== 8) return null;
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function text(name) {
+      const b = await read(name);
+      return b ? utf8.decode(b) : null;
+    }
+    async function xml(name) {
+      if (!cache.has(name)) {
+        cache.set(name, text(name).then((t) => {
+          if (t == null) return null;
+          const d = new DOMParser().parseFromString(t, "application/xml");
+          return d.getElementsByTagName("parsererror").length ? null : d;
+        }));
+      }
+      return cache.get(name);
+    }
+    const blobs = new Map();
+    async function imageUrl(name) {
+      if (!name) return null;
+      if (!blobs.has(name)) {
+        blobs.set(name, read(name).then((b) => {
+          const type = imageType(name, b);
+          return b && type ? URL.createObjectURL(new Blob([b], { type })) : null;
+        }));
+      }
+      return blobs.get(name);
+    }
+    return { has: (n) => !!find(n), read, text, xml, imageUrl };
+  }
+
+  function imageType(name, b) {
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    const known = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", jpe: "image/jpeg", gif: "image/gif",
+      bmp: "image/bmp", webp: "image/webp", svg: "image/svg+xml", ico: "image/x-icon", avif: "image/avif" };
+    if (known[ext]) return known[ext];
+    if (!b) return null;
+    if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
+    if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+    if (b[0] === 0x47 && b[1] === 0x49) return "image/gif";
+    return null; // EMF/WMF/TIFF: o navegador não desenha.
+  }
+
+  // ---------- XML ----------
+  const kids = (el, name) => el ? [...el.children].filter((c) => !name || c.localName === name) : [];
+  const kid = (el, name) => el ? [...el.children].find((c) => c.localName === name) || null : null;
+  const path = (el, ...names) => names.reduce((e, n) => kid(e, n), el);
+  const all = (el, name) => el ? [...el.getElementsByTagNameNS("*", name)] : [];
+  function at(el, name) {
+    if (!el) return null;
+    for (const a of el.attributes) if (a.localName === name) return a.value;
+    return null;
+  }
+  /** Atributo r:id/r:embed (namespace de relationships); sldId também tem um "id" sem namespace. */
+  function rid(el, name = "id") {
+    if (!el) return null;
+    for (const a of el.attributes) if (a.localName === name && /relationships/.test(a.namespaceURI || "")) return a.value;
+    return null;
+  }
+  const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  function flag(el) {
+    if (!el) return null;
+    const v = at(el, "val");
+    return v == null || !/^(0|false|off|none)$/i.test(v);
+  }
+
+  function dirOf(p) { const i = p.lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i + 1); }
+  function resolvePath(base, target) {
+    if (target.startsWith("/")) return target.slice(1);
+    const parts = (dirOf(base) + target).split("/");
+    const out = [];
+    for (const s of parts) {
+      if (s === "..") out.pop();
+      else if (s !== "." && s !== "") out.push(s);
+    }
+    return out.join("/");
+  }
+
+  async function readRels(zip, part) {
+    const map = new Map();
+    const d = await zip.xml(dirOf(part) + "_rels/" + part.slice(dirOf(part).length) + ".rels");
+    if (!d) return map;
+    for (const r of all(d, "Relationship")) {
+      const external = at(r, "TargetMode") === "External";
+      const target = at(r, "Target") || "";
+      map.set(at(r, "Id"), { type: at(r, "Type") || "", external, target: external ? target : resolvePath(part, target) });
+    }
+    return map;
+  }
+  const relOfType = (rels, suffix) => [...rels.values()].find((r) => r.type.endsWith(suffix));
+
+  function safeHref(url) {
+    return /^(https?:|mailto:|tel:)/i.test(url || "") ? url : null;
+  }
+
+  // ---------- Cores (DrawingML) ----------
+  function hexToRgb(hex) {
+    const n = parseInt(hex, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let hh = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      hh = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      hh /= 6;
+    }
+    return [hh, s, l];
+  }
+  function hslToRgb([hh, s, l]) {
+    if (s === 0) return [l * 255, l * 255, l * 255];
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const f = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [f(hh + 1 / 3) * 255, f(hh) * 255, f(hh - 1 / 3) * 255];
+  }
+  const PRESET = { black: "000000", white: "FFFFFF", red: "FF0000", green: "008000", blue: "0000FF", yellow: "FFFF00",
+    gray: "808080", grey: "808080", orange: "FFA500", darkBlue: "00008B", darkRed: "8B0000", lightGray: "D3D3D3" };
+
+  /** Elemento com srgbClr/schemeClr/sysClr/prstClr dentro → CSS. */
+  function dmlColor(parent, theme, phClr) {
+    const c = parent && [...parent.children].find((e) => /^(srgbClr|schemeClr|sysClr|prstClr|scrgbClr|hslClr)$/.test(e.localName));
+    if (!c) return null;
+    let hex = null;
+    switch (c.localName) {
+      case "srgbClr": hex = at(c, "val"); break;
+      case "sysClr": hex = at(c, "lastClr") || (at(c, "val") === "window" ? "FFFFFF" : "000000"); break;
+      case "prstClr": hex = PRESET[at(c, "val")] || "000000"; break;
+      case "schemeClr": {
+        const v = at(c, "val");
+        if (v === "phClr" && phClr) { hex = phClr; break; }
+        hex = theme ? theme.color(v) : null;
+        break;
+      }
+      case "scrgbClr": {
+        const p = (k) => Math.round(Math.min(1, num(at(c, k)) / 100000) * 255);
+        hex = [p("r"), p("g"), p("b")].map((x) => x.toString(16).padStart(2, "0")).join("");
+        break;
+      }
+      default: hex = null;
+    }
+    if (!hex) return null;
+    let rgb = hexToRgb(hex);
+    let alpha = 1;
+    for (const m of c.children) {
+      const v = num(at(m, "val")) / 100000;
+      if (m.localName === "alpha") alpha = v;
+      else if (m.localName === "lumMod" || m.localName === "lumOff") {
+        const hsl = rgbToHsl(rgb);
+        hsl[2] = m.localName === "lumMod" ? hsl[2] * v : hsl[2] + v;
+        hsl[2] = Math.max(0, Math.min(1, hsl[2]));
+        rgb = hslToRgb(hsl);
+      } else if (m.localName === "tint") rgb = rgb.map((x) => x + (255 - x) * (1 - v));
+      else if (m.localName === "shade") rgb = rgb.map((x) => x * v);
+    }
+    const [r, g, b] = rgb.map((x) => Math.round(Math.max(0, Math.min(255, x))));
+    return alpha < 1 ? `rgba(${r},${g},${b},${alpha.toFixed(3)})` : `rgb(${r},${g},${b})`;
+  }
+
+  function hexOf(parent, theme) {
+    const css = dmlColor(parent, theme);
+    const m = css && css.match(/\d+/g);
+    return m ? m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, "0")).join("") : null;
+  }
+
+  async function loadTheme(zip, themePath, clrMapEl) {
+    const d = themePath ? await zip.xml(themePath) : null;
+    const scheme = new Map();
+    const sch = d && all(d, "clrScheme")[0];
+    for (const c of kids(sch)) {
+      const x = c.firstElementChild;
+      if (x) scheme.set(c.localName, x.localName === "sysClr" ? at(x, "lastClr") : at(x, "val"));
+    }
+    const map = { bg1: "lt1", tx1: "dk1", bg2: "lt2", tx2: "dk2" };
+    if (clrMapEl) for (const a of clrMapEl.attributes) map[a.localName] = a.value;
+    const fontScheme = d && all(d, "fontScheme")[0];
+    const font = (k) => at(path(fontScheme, k, "latin"), "typeface");
+    return {
+      color: (v) => scheme.get(map[v] || v) || scheme.get(v) || null,
+      major: font("majorFont"),
+      minor: font("minorFont"),
+      withMap(el) {
+        const t = Object.create(this);
+        const m = { ...map };
+        if (el) for (const a of el.attributes) m[a.localName] = a.value;
+        t.color = (v) => scheme.get(m[v] || v) || scheme.get(v) || null;
+        return t;
+      }
+    };
+  }
+
+  function fontFamily(face, theme) {
+    if (face === "+mj-lt") face = theme && theme.major;
+    else if (face === "+mn-lt") face = theme && theme.minor;
+    const fallback = "Calibri, Carlito, 'Segoe UI', Roboto, Arial, sans-serif";
+    if (!face || face.startsWith("+")) return null;
+    return /^calibri$/i.test(face) ? fallback : `"${face.replace(/"/g, "")}", ${fallback}`;
+  }
+
+  // =====================================================================
+  // DOCX
+  // =====================================================================
+  async function renderDocx(zip, root) {
+    const docPath = "word/document.xml";
+    const doc = await zip.xml(docPath);
+    if (!doc) throw new Error("word/document.xml ausente");
+    const rels = await readRels(zip, docPath);
+    const stylesDoc = await zip.xml("word/styles.xml");
+    const numberingDoc = await zip.xml("word/numbering.xml");
+
+    const styles = new Map();
+    for (const s of all(stylesDoc, "style")) {
+      styles.set(at(s, "styleId"), {
+        type: at(s, "type"),
+        name: (at(kid(s, "name"), "val") || "").toLowerCase(),
+        basedOn: at(kid(s, "basedOn"), "val"),
+        pPr: kid(s, "pPr"),
+        rPr: kid(s, "rPr")
+      });
+    }
+    const styleChain = (id) => {
+      const out = [];
+      const seen = new Set();
+      while (id && styles.has(id) && !seen.has(id)) {
+        seen.add(id);
+        const s = styles.get(id);
+        out.push(s);
+        id = s.basedOn;
+      }
+      return out;
+    };
+    const defRPr = path(stylesDoc && all(stylesDoc, "docDefaults")[0], "rPrDefault", "rPr");
+    const defaultParaId = (() => {
+      for (const s of all(stylesDoc, "style")) if (at(s, "type") === "paragraph" && /^(1|true)$/.test(at(s, "default") || "")) return at(s, "styleId");
+      return null;
+    })();
+
+    // Numeração: numId → abstractNum → nível → formato.
+    const abstract = new Map();
+    for (const a of all(numberingDoc, "abstractNum")) {
+      const lv = new Map();
+      for (const l of kids(a, "lvl")) lv.set(at(l, "ilvl"), { fmt: at(kid(l, "numFmt"), "val") || "bullet", start: num(at(kid(l, "start"), "val"), 1) });
+      abstract.set(at(a, "abstractNumId"), lv);
+    }
+    const nums = new Map();
+    for (const n of kids(numberingDoc && numberingDoc.documentElement, "num")) nums.set(at(n, "numId"), abstract.get(at(kid(n, "abstractNumId"), "val")));
+    const listFmt = (numId, ilvl) => (nums.get(numId) && nums.get(numId).get(String(ilvl))) || { fmt: "bullet", start: 1 };
+    const LIST_STYLE = { decimal: "decimal", decimalZero: "decimal-leading-zero", lowerLetter: "lower-alpha", upperLetter: "upper-alpha",
+      lowerRoman: "lower-roman", upperRoman: "upper-roman", bullet: "disc", none: "none" };
+
+    const body = all(doc, "body")[0];
+    const sect = kid(body, "sectPr");
+    const pgW = num(at(kid(sect, "pgSz"), "w"), 12240) / 15;
+    const marL = num(at(kid(sect, "pgMar"), "left"), 1440) / 15;
+    const marT = num(at(kid(sect, "pgMar"), "top"), 1440) / 15;
+
+    const baseSize = num(at(kid(defRPr, "sz"), "val"), 22) / 2;
+    const page = h("article", {
+      class: "sm-page sm-doc",
+      style: {
+        maxWidth: `${Math.round(pgW)}px`,
+        padding: `min(${Math.round(marT)}px, 7vw) min(${Math.round(marL)}px, 6vw)`,
+        fontSize: `${baseSize}pt`
+      }
+    });
+    const defFont = at(kid(defRPr, "rFonts"), "ascii");
+    if (defFont) page.style.fontFamily = `"${defFont}", Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif`;
+    root.append(page);
+    await renderBlocks(kids(body), page);
+
+    async function renderBlocks(nodes, container) {
+      let stack = []; // [{level, el}]
+      for (const n of nodes) {
+        if (n.localName === "p") {
+          const info = paraInfo(n);
+          if (info.list) {
+            const { level, fmt } = info.list;
+            const tag = fmt.fmt === "bullet" ? "ul" : "ol";
+            while (stack.length && stack[stack.length - 1].level > level) stack.pop();
+            let top = stack[stack.length - 1];
+            if (!top || top.level < level || top.el.localName !== tag) {
+              if (top && top.level === level) stack.pop();
+              const parentTop = stack[stack.length - 1];
+              const list = h(tag, { style: { listStyleType: LIST_STYLE[fmt.fmt] || "disc" } });
+              if (tag === "ol" && fmt.start !== 1) list.start = fmt.start;
+              const host = parentTop ? (parentTop.el.lastElementChild || parentTop.el) : container;
+              host.append(list);
+              top = { level, el: list };
+              stack.push(top);
+            }
+            const li = h("li");
+            li.append(await renderPara(n, info, "p"));
+            top.el.append(li);
+            continue;
+          }
+          stack = [];
+          container.append(await renderPara(n, info));
+        } else if (n.localName === "tbl") {
+          stack = [];
+          container.append(await renderTable(n));
+        } else if (n.localName === "sdt") {
+          await renderBlocks(kids(kid(n, "sdtContent")), container);
+        } else if (n.localName === "customXml" || n.localName === "smartTag") {
+          await renderBlocks(kids(n), container);
+        }
+      }
+    }
+
+    function paraInfo(p) {
+      const pPr = kid(p, "pPr");
+      const styleId = at(kid(pPr, "pStyle"), "val") || defaultParaId;
+      const chain = styleChain(styleId);
+      let heading = 0, kind = null;
+      for (const s of chain) {
+        const m = s.name.match(/^heading (\d)$/);
+        if (m) { heading = Math.min(6, +m[1]); break; }
+        if (s.name === "title") { kind = "title"; break; }
+        if (s.name === "subtitle") { kind = "subtitle"; break; }
+        const ol = at(kid(s.pPr, "outlineLvl"), "val");
+        if (ol != null && +ol < 6) { heading = +ol + 1; break; }
+      }
+      let numPr = kid(pPr, "numPr");
+      if (!numPr) for (const s of chain) { numPr = kid(s.pPr, "numPr"); if (numPr) break; }
+      let list = null;
+      const numId = at(kid(numPr, "numId"), "val");
+      if (numPr && numId && numId !== "0") {
+        const level = num(at(kid(numPr, "ilvl"), "val"), 0);
+        list = { level, fmt: listFmt(numId, level) };
+      }
+      const pPrs = [pPr, ...chain.map((s) => s.pPr)].filter(Boolean);
+      const rPrs = [...chain.map((s) => s.rPr)].filter(Boolean);
+      return { pPr, pPrs, rPrs, heading, kind, list };
+    }
+
+    async function renderPara(p, info, forceTag) {
+      const tag = forceTag || (info.kind ? "p" : info.heading ? "h" + info.heading : "p");
+      const el = h(tag, { class: info.kind || null });
+      const jc = info.pPrs.map((x) => at(kid(x, "jc"), "val")).find(Boolean);
+      if (jc) el.style.textAlign = { both: "justify", distribute: "justify", center: "center", right: "right", end: "right", left: "left", start: "left" }[jc] || "";
+      const ind = info.pPrs.map((x) => kid(x, "ind")).find(Boolean);
+      if (ind && !info.list) {
+        const left = num(at(ind, "left") ?? at(ind, "start"), 0) / 15;
+        const first = num(at(ind, "firstLine"), 0) / 15 - num(at(ind, "hanging"), 0) / 15;
+        if (left > 0) el.style.marginLeft = `min(${Math.round(left)}px, 20vw)`;
+        if (first) el.style.textIndent = `${Math.round(first)}px`;
+      }
+      const shd = info.pPrs.map((x) => at(kid(x, "shd"), "fill")).find((v) => v && v !== "auto");
+      if (shd) el.style.background = "#" + shd;
+      await renderInline(kids(p), el, info.rPrs);
+      if (!el.childNodes.length) el.append("\u00a0");
+      return el;
+    }
+
+    async function renderInline(nodes, el, styleRPrs) {
+      for (const n of nodes) {
+        switch (n.localName) {
+          case "r": await renderRun(n, el, styleRPrs); break;
+          case "hyperlink": {
+            const rel = rels.get(rid(n));
+            const href = safeHref(rel && rel.external ? rel.target : null);
+            const a = href ? h("a", { href }) : h("span");
+            await renderInline(kids(n), a, styleRPrs);
+            el.append(a);
+            break;
+          }
+          case "ins": case "smartTag": case "customXml": case "fldSimple": case "bdo": case "dir":
+            await renderInline(kids(n), el, styleRPrs);
+            break;
+          case "sdt": await renderInline(kids(kid(n, "sdtContent")), el, styleRPrs); break;
+          case "oMathPara": case "oMath": el.append(h("i", { text: n.textContent })); break;
+          default: break;
+        }
+      }
+    }
+
+    function runStyle(rPrs) {
+      const pick = (name) => { for (const r of rPrs) { const e = kid(r, name); if (e) return e; } return null; };
+      const st = {};
+      const b = pick("b"), i = pick("i"), u = pick("u"), s = pick("strike") || pick("dstrike");
+      if (b && flag(b)) st.fontWeight = "700";
+      if (i && flag(i)) st.fontStyle = "italic";
+      const deco = [];
+      if (u && at(u, "val") !== "none") deco.push("underline");
+      if (s && flag(s)) deco.push("line-through");
+      if (deco.length) st.textDecoration = deco.join(" ");
+      const color = at(pick("color"), "val");
+      if (color && color !== "auto" && /^[0-9a-f]{6}$/i.test(color)) st.color = "#" + color;
+      const sz = at(pick("sz"), "val");
+      if (sz) st.fontSize = `${num(sz) / 2}pt`;
+      const hl = at(pick("highlight"), "val");
+      if (hl && hl !== "none") st.background = { yellow: "#ffff00", green: "#00ff00", cyan: "#00ffff", magenta: "#ff00ff", blue: "#0000ff", red: "#ff0000",
+        darkBlue: "#00008b", darkCyan: "#008b8b", darkGreen: "#006400", darkMagenta: "#8b008b", darkRed: "#8b0000", darkYellow: "#808000",
+        darkGray: "#a9a9a9", lightGray: "#d3d3d3", black: "#000", white: "#fff" }[hl] || "";
+      const shd = at(pick("shd"), "fill");
+      if (!st.background && shd && /^[0-9a-f]{6}$/i.test(shd)) st.background = "#" + shd;
+      const va = at(pick("vertAlign"), "val");
+      if (va === "superscript") { st.verticalAlign = "super"; st.fontSize = "0.75em"; }
+      if (va === "subscript") { st.verticalAlign = "sub"; st.fontSize = "0.75em"; }
+      const caps = pick("caps");
+      if (caps && flag(caps)) st.textTransform = "uppercase";
+      const small = pick("smallCaps");
+      if (small && flag(small)) st.fontVariant = "small-caps";
+      const font = at(pick("rFonts"), "ascii");
+      if (font) st.fontFamily = `"${font}", Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif`;
+      const vanish = pick("vanish");
+      if (vanish && flag(vanish)) st.display = "none";
+      return st;
+    }
+
+    async function renderRun(r, el, styleRPrs) {
+      const rPr = kid(r, "rPr");
+      const rStyle = at(kid(rPr, "rStyle"), "val");
+      const chain = [rPr, ...styleChain(rStyle).map((s) => s.rPr), ...styleRPrs].filter(Boolean);
+      const span = h("span", { style: runStyle(chain) });
+      for (const c of kids(r)) {
+        switch (c.localName) {
+          case "t": case "delText": if (c.localName === "t") span.append(c.textContent); break;
+          case "tab": case "ptab": span.append("\t"); break;
+          case "br":
+            if (at(c, "type") === "page") span.append(h("hr", { class: "pagebreak" }));
+            else span.append(h("br"));
+            break;
+          case "cr": span.append(h("br")); break;
+          case "noBreakHyphen": span.append("\u2011"); break;
+          case "softHyphen": span.append("\u00ad"); break;
+          case "sym": {
+            const code = parseInt(at(c, "char") || "", 16);
+            if (code) span.append(String.fromCodePoint(code >= 0xf000 ? code - 0xf000 : code));
+            break;
+          }
+          case "drawing": await renderDrawing(c, span); break;
+          case "pict": case "object": {
+            const id = rid(all(c, "imagedata")[0]);
+            const rel = id && rels.get(id);
+            if (rel && !rel.external) span.append(await image(rel.target, null));
+            for (const tb of all(c, "txbxContent")) {
+              const box = h("div", { class: "textbox" });
+              await renderBlocks(kids(tb), box);
+              span.append(box);
+            }
+            break;
+          }
+          case "AlternateContent": {
+            const choice = kid(c, "Choice");
+            const fallback = kid(c, "Fallback");
+            const pick = choice && all(choice, "drawing").length ? choice : fallback || choice;
+            for (const k of kids(pick)) if (k.localName === "drawing") await renderDrawing(k, span);
+            break;
+          }
+          default: break;
+        }
+      }
+      if (span.childNodes.length) el.append(span);
+    }
+
+    async function image(target, widthPx) {
+      const url = await zip.imageUrl(target);
+      if (!url) return h("span", { class: "missing", text: `imagem (${target.split(".").pop()})` });
+      const img = h("img", { src: url, alt: "" });
+      if (widthPx) img.style.width = `${Math.round(widthPx)}px`;
+      return img;
+    }
+
+    async function renderDrawing(d, el) {
+      const ext = all(d, "extent")[0];
+      const w = ext ? num(at(ext, "cx")) / EMU_PER_PX : null;
+      for (const blip of all(d, "blip")) {
+        const rel = rels.get(rid(blip, "embed") || rid(blip, "link"));
+        if (rel && !rel.external) el.append(await image(rel.target, w));
+      }
+      for (const tb of all(d, "txbxContent")) {
+        const box = h("div", { class: "textbox" });
+        await renderBlocks(kids(tb), box);
+        el.append(box);
+      }
+    }
+
+    async function renderTable(tbl) {
+      const table = h("table");
+      const grid = kids(kid(tbl, "tblGrid"), "gridCol").map((g) => num(at(g, "w")) / 15);
+      if (grid.length) {
+        const cg = h("colgroup");
+        for (const w of grid) cg.append(h("col", { style: { width: `${Math.round(w)}px` } }));
+        table.append(cg);
+      }
+      const borders = path(tbl, "tblPr", "tblBorders");
+      const noBorders = borders && kids(borders).every((b) => /^(nil|none)$/.test(at(b, "val") || ""));
+      const above = new Map(); // coluna → td aberto por vMerge restart
+      for (const tr of kids(tbl, "tr")) {
+        const row = h("tr");
+        let col = 0;
+        for (const tc of kids(tr, "tc")) {
+          const tcPr = kid(tc, "tcPr");
+          const span = num(at(kid(tcPr, "gridSpan"), "val"), 1);
+          const vm = kid(tcPr, "vMerge");
+          if (vm && at(vm, "val") !== "restart" && above.has(col)) {
+            above.get(col).rowSpan += 1;
+            col += span;
+            continue;
+          }
+          const td = h("td");
+          if (span > 1) td.colSpan = span;
+          if (noBorders) td.style.border = "0";
+          const fill = at(kid(tcPr, "shd"), "fill");
+          if (fill && /^[0-9a-f]{6}$/i.test(fill)) td.style.background = "#" + fill;
+          if (vm) above.set(col, td); else above.delete(col);
+          await renderBlocks(kids(tc), td);
+          row.append(td);
+          col += span;
+        }
+        table.append(row);
+      }
+      return h("div", { class: "tablewrap" }, table);
+    }
+  }
+
+  // =====================================================================
+  // ODT (OpenDocument texto)
+  // =====================================================================
+  async function renderOdt(zip, root) {
+    const doc = await zip.xml("content.xml");
+    if (!doc) throw new Error("content.xml ausente");
+    const stylesDoc = await zip.xml("styles.xml");
+    const textProps = new Map();
+    for (const d of [stylesDoc, doc]) {
+      for (const s of all(d, "style")) {
+        if (s.namespaceURI && !s.namespaceURI.includes("style")) continue;
+        textProps.set(at(s, "name"), { tp: kid(s, "text-properties"), pp: kid(s, "paragraph-properties"), parent: at(s, "parent-style-name") });
+      }
+    }
+    const styleOf = (name) => {
+      const st = {};
+      const seen = new Set();
+      const chain = [];
+      while (name && textProps.has(name) && !seen.has(name)) { seen.add(name); chain.unshift(textProps.get(name)); name = textProps.get(name).parent; }
+      for (const s of chain) {
+        const tp = s.tp, pp = s.pp;
+        if (tp) {
+          const fw = at(tp, "font-weight"); if (fw) st.fontWeight = fw === "bold" ? "700" : fw;
+          const fs = at(tp, "font-style"); if (fs) st.fontStyle = fs;
+          const c = at(tp, "color"); if (c) st.color = c;
+          const sz = at(tp, "font-size"); if (sz && !sz.endsWith("%")) st.fontSize = sz;
+          const u = at(tp, "text-underline-style"); if (u && u !== "none") st.textDecoration = "underline";
+          const lt = at(tp, "text-line-through-style"); if (lt && lt !== "none") st.textDecoration = ((st.textDecoration || "") + " line-through").trim();
+          const bg = at(tp, "background-color"); if (bg && bg !== "transparent") st.background = bg;
+          const fn = at(tp, "font-name"); if (fn) st.fontFamily = `"${fn}", "Liberation Serif", Georgia, serif`;
+        }
+        if (pp) {
+          const ta = at(pp, "text-align"); if (ta) st.textAlign = { start: "left", end: "right" }[ta] || ta;
+        }
+      }
+      return st;
+    };
+    const page = h("article", { class: "sm-page sm-doc", style: { maxWidth: "816px", padding: "min(96px, 7vw) min(96px, 6vw)", fontSize: "12pt" } });
+    root.append(page);
+    const officeText = all(doc, "text").find((e) => e.parentElement && e.parentElement.localName === "body");
+    await blocks(kids(officeText), page);
+
+    async function blocks(nodes, container) {
+      for (const n of nodes) {
+        switch (n.localName) {
+          case "h": {
+            const lvl = Math.min(6, num(at(n, "outline-level"), 1));
+            const el = h("h" + lvl, { style: styleOf(at(n, "style-name")) });
+            await inline(n, el);
+            container.append(el);
+            break;
+          }
+          case "p": {
+            const el = h("p", { style: styleOf(at(n, "style-name")) });
+            await inline(n, el);
+            if (!el.childNodes.length) el.append("\u00a0");
+            container.append(el);
+            break;
+          }
+          case "list": {
+            const ul = h("ul");
+            for (const item of kids(n)) {
+              if (item.localName !== "list-item" && item.localName !== "list-header") continue;
+              const li = h("li");
+              await blocks(kids(item), li);
+              ul.append(li);
+            }
+            container.append(ul);
+            break;
+          }
+          case "table": {
+            const table = h("table");
+            const rows = all(n, "table-row");
+            for (const tr of rows) {
+              const row = h("tr");
+              for (const tc of kids(tr)) {
+                if (tc.localName !== "table-cell") continue;
+                const td = h("td");
+                const span = num(at(tc, "number-columns-spanned"), 1);
+                if (span > 1) td.colSpan = span;
+                await blocks(kids(tc), td);
+                row.append(td);
+              }
+              table.append(row);
+            }
+            container.append(h("div", { class: "tablewrap" }, table));
+            break;
+          }
+          case "section": case "index-body": case "table-of-content": case "alphabetical-index":
+            await blocks(kids(n), container);
+            break;
+          default: break;
+        }
+      }
+    }
+
+    async function inline(node, el) {
+      for (const c of node.childNodes) {
+        if (c.nodeType === 3) { el.append(c.nodeValue); continue; }
+        if (c.nodeType !== 1) continue;
+        switch (c.localName) {
+          case "span": {
+            const s = h("span", { style: styleOf(at(c, "style-name")) });
+            await inline(c, s);
+            el.append(s);
+            break;
+          }
+          case "a": {
+            const href = safeHref(at(c, "href"));
+            const a = href ? h("a", { href }) : h("span");
+            await inline(c, a);
+            el.append(a);
+            break;
+          }
+          case "s": el.append(" ".repeat(Math.max(1, num(at(c, "c"), 1)))); break;
+          case "tab": el.append("\t"); break;
+          case "line-break": el.append(h("br")); break;
+          case "soft-page-break": break;
+          case "note": break;
+          case "frame": {
+            for (const img of all(c, "image")) {
+              const href = at(img, "href");
+              const url = href && !/^[a-z]+:/i.test(href) ? await zip.imageUrl(href.replace(/^\.\//, "")) : null;
+              if (url) {
+                const w = at(c, "width");
+                el.append(h("img", { src: url, alt: "", style: w ? { width: w } : null }));
+                break;
+              }
+            }
+            for (const tb of all(c, "text-box")) {
+              const box = h("div", { class: "textbox" });
+              await blocks(kids(tb), box);
+              el.append(box);
+            }
+            break;
+          }
+          default: await inline(c, el);
+        }
+      }
+    }
+  }
+
+  // =====================================================================
+  // PPTX
+  // =====================================================================
+  async function renderPptx(zip, root) {
+    const presPath = "ppt/presentation.xml";
+    const pres = await zip.xml(presPath);
+    if (!pres) throw new Error("ppt/presentation.xml ausente");
+    const presRels = await readRels(zip, presPath);
+    const sz = path(pres.documentElement, "sldSz");
+    const W = num(at(sz, "cx"), 12192000), H = num(at(sz, "cy"), 6858000);
+    const slideWpt = W / EMU_PER_PT;
+    const cq = (emu) => `${((emu / W) * 100).toFixed(4)}cqw`;
+    const ptq = (pt) => `${((pt / slideWpt) * 100).toFixed(4)}cqw`;
+    const defaultText = path(pres.documentElement, "defaultTextStyle");
+
+    const deck = h("div", { class: "sm-deck" });
+    root.append(deck);
+    const ids = kids(path(pres.documentElement, "sldIdLst"), "sldId");
+    if (!ids.length) { root.append(message("Apresentação sem slides")); return; }
+
+    const masterCache = new Map();
+    async function layer(partPath) {
+      if (!masterCache.has(partPath)) {
+        masterCache.set(partPath, (async () => {
+          const xml = await zip.xml(partPath);
+          return { path: partPath, xml, rels: await readRels(zip, partPath) };
+        })());
+      }
+      return masterCache.get(partPath);
+    }
+
+    let index = 0;
+    for (const sid of ids) {
+      index++;
+      const rel = presRels.get(rid(sid));
+      if (!rel) continue;
+      const slide = await layer(rel.target);
+      if (!slide.xml) continue;
+      const layoutRel = relOfType(slide.rels, "/slideLayout");
+      const layout = layoutRel ? await layer(layoutRel.target) : null;
+      const masterRel = layout && relOfType(layout.rels, "/slideMaster");
+      const master = masterRel ? await layer(masterRel.target) : null;
+      const themeRel = master && relOfType(master.rels, "/theme");
+      const baseTheme = await loadTheme(zip, themeRel && themeRel.target, master && path(master.xml.documentElement, "clrMap"));
+      const ovr = path(slide.xml.documentElement, "clrMapOvr", "overrideClrMapping");
+      const theme = ovr ? baseTheme.withMap(ovr) : baseTheme;
+      const ctx = { slide, layout, master, theme, W, H, cq, ptq, defaultText };
+
+      const hidden = at(slide.xml.documentElement, "show") === "0";
+      const el = h("section", { class: "sm-slide" + (hidden ? " hidden" : ""), style: { aspectRatio: `${W} / ${H}` } });
+      el.style.background = await background(ctx) || "#fff";
+
+      const showMaster = (x) => !x || at(x.xml.documentElement, "showMasterSp") !== "0";
+      if (master && showMaster(slide) && showMaster(layout)) await renderTree(path(master.xml.documentElement, "cSld", "spTree"), master, ctx, el, true);
+      if (layout && showMaster(slide)) await renderTree(path(layout.xml.documentElement, "cSld", "spTree"), layout, ctx, el, true);
+      await renderTree(path(slide.xml.documentElement, "cSld", "spTree"), slide, ctx, el, false);
+
+      const box = h("div", { class: "sm-slidebox" },
+        h("div", { class: "label", text: `Slide ${index} de ${ids.length}${hidden ? " · oculto" : ""}` }), el);
+      const notesRel = relOfType(slide.rels, "/notesSlide");
+      if (notesRel) {
+        const notes = await zip.xml(notesRel.target);
+        const body = notes && all(notes, "sp").find((sp) => at(all(sp, "ph")[0], "type") === "body");
+        const paras = body ? all(body, "p").map((p) => all(p, "t").map((t) => t.textContent).join("")).filter((t) => t.trim()) : [];
+        if (paras.length) box.append(h("details", null, h("summary", { text: "Anotações" }), paras.map((t) => h("p", { text: t }))));
+      }
+      deck.append(box);
+    }
+
+    async function background(ctx) {
+      for (const part of [ctx.slide, ctx.layout, ctx.master]) {
+        if (!part || !part.xml) continue;
+        const bg = path(part.xml.documentElement, "cSld", "bg");
+        if (!bg) continue;
+        const bgPr = kid(bg, "bgPr");
+        if (bgPr) {
+          const fill = await fillCss(bgPr, part, ctx);
+          if (fill) return fill;
+        }
+        const ref = kid(bg, "bgRef");
+        if (ref) return dmlColor(ref, ctx.theme);
+      }
+      return null;
+    }
+
+    async function fillCss(spPr, part, ctx, phClr) {
+      if (!spPr) return undefined;
+      if (kid(spPr, "noFill")) return "transparent";
+      const solid = kid(spPr, "solidFill");
+      if (solid) return dmlColor(solid, ctx.theme, phClr);
+      const grad = kid(spPr, "gradFill");
+      if (grad) {
+        const stops = kids(kid(grad, "gsLst"), "gs").map((gs) => `${dmlColor(gs, ctx.theme, phClr) || "#fff"} ${num(at(gs, "pos")) / 1000}%`);
+        const ang = num(at(kid(grad, "lin"), "ang"), 0) / 60000;
+        if (stops.length) return `linear-gradient(${ang + 90}deg, ${stops.join(", ")})`;
+      }
+      const blip = path(spPr, "blipFill", "blip");
+      if (blip) {
+        const rel = part.rels.get(rid(blip, "embed"));
+        const url = rel && !rel.external ? await zip.imageUrl(rel.target) : null;
+        if (url) return `center / cover no-repeat url("${url}")`;
+      }
+      return undefined;
+    }
+
+    function xfrmOf(spPr) {
+      const x = kid(spPr, "xfrm");
+      if (!x) return null;
+      const off = kid(x, "off"), ext = kid(x, "ext");
+      if (!off || !ext) return null;
+      return {
+        x: num(at(off, "x")), y: num(at(off, "y")), w: num(at(ext, "cx")), h: num(at(ext, "cy")),
+        rot: num(at(x, "rot")) / 60000, flipH: at(x, "flipH") === "1", flipV: at(x, "flipV") === "1",
+        chOff: kid(x, "chOff"), chExt: kid(x, "chExt")
+      };
+    }
+
+    function phOf(node) {
+      const nv = [...node.children].find((c) => /^nv/.test(c.localName));
+      const ph = path(nv, "nvPr", "ph");
+      return ph ? { type: at(ph, "type") || "body", idx: at(ph, "idx") } : null;
+    }
+
+    function findPh(part, ph) {
+      if (!part || !part.xml) return null;
+      const shapes = all(path(part.xml.documentElement, "cSld", "spTree"), "sp");
+      const withPh = shapes.map((s) => [s, phOf(s)]).filter(([, p]) => p);
+      const typeMatch = (a, b) => a === b || (a === "ctrTitle" && b === "title") || (a === "title" && b === "ctrTitle") ||
+        (/^(body|obj|subTitle)$/.test(a) && b === "body");
+      return (ph.idx != null && withPh.find(([, p]) => p.idx === ph.idx && (p.type === ph.type || ph.type === "body" || p.type === "body"))) ||
+        (ph.idx != null && withPh.find(([, p]) => p.idx === ph.idx)) ||
+        withPh.find(([, p]) => typeMatch(ph.type, p.type)) || withPh.find(([, p]) => p.type === ph.type) || [null];
+    }
+
+    async function renderTree(tree, part, ctx, el, isTemplate, tx) {
+      if (!tree) return;
+      tx = tx || ((r) => r);
+      for (const node of kids(tree)) {
+        try {
+          await renderNode(node, part, ctx, el, isTemplate, tx);
+        } catch (e) {
+          console.warn("forma ignorada", e);
+        }
+      }
+    }
+
+    async function renderNode(node, part, ctx, el, isTemplate, tx) {
+      switch (node.localName) {
+        case "sp": {
+          const ph = phOf(node);
+          if (isTemplate && ph) return; // placeholder vazio do modelo não aparece no slide
+          await renderShape(node, part, ctx, el, tx, ph);
+          return;
+        }
+        case "pic": await renderPic(node, part, ctx, el, tx); return;
+        case "cxnSp": await renderLine(node, ctx, el, tx); return;
+        case "grpSp": {
+          const g = xfrmOf(kid(node, "grpSpPr"));
+          let inner = tx;
+          if (g && g.chOff && g.chExt) {
+            const cx = num(at(g.chOff, "x")), cy = num(at(g.chOff, "y"));
+            const sx = num(at(g.chExt, "cx")) ? g.w / num(at(g.chExt, "cx")) : 1;
+            const sy = num(at(g.chExt, "cy")) ? g.h / num(at(g.chExt, "cy")) : 1;
+            inner = (r) => tx({ ...r, x: g.x + (r.x - cx) * sx, y: g.y + (r.y - cy) * sy, w: r.w * sx, h: r.h * sy });
+          }
+          await renderTree(node, part, ctx, el, isTemplate, inner);
+          return;
+        }
+        case "graphicFrame": await renderFrame(node, part, ctx, el, tx); return;
+        case "AlternateContent": {
+          const fb = kid(node, "Fallback") || kid(node, "Choice");
+          if (fb) await renderTree(fb, part, ctx, el, isTemplate, tx);
+          return;
+        }
+        default: return;
+      }
+    }
+
+    function place(div, r, ctx) {
+      Object.assign(div.style, { left: ctx.cq(r.x), top: ctx.cq(r.y), width: ctx.cq(r.w), height: ctx.cq(r.h) });
+      if (r.rot) div.style.transform = `rotate(${r.rot}deg)`;
+    }
+
+    async function renderShape(sp, part, ctx, el, tx, ph) {
+      const spPr = kid(sp, "spPr");
+      let r = xfrmOf(spPr);
+      // Herança: layout → master, pelo placeholder.
+      const inherited = [];
+      if (ph) {
+        const [lsp] = part === ctx.slide ? findPh(ctx.layout, ph) : [null];
+        const [msp] = findPh(ctx.master, ph);
+        if (lsp) inherited.push(lsp);
+        if (msp) inherited.push(msp);
+        if (!r) for (const s of inherited) { r = xfrmOf(kid(s, "spPr")); if (r) break; }
+      }
+      if (!r) return;
+      r = tx(r);
+      const div = h("div", { class: "sp" });
+      place(div, r, ctx);
+
+      const style = kid(sp, "style");
+      const fillRefColor = style ? dmlColor(kid(style, "fillRef"), ctx.theme) : null;
+      let fill = await fillCss(spPr, part, ctx);
+      if (fill === undefined) for (const s of inherited) { fill = await fillCss(kid(s, "spPr"), part, ctx); if (fill !== undefined) break; }
+      if (fill === undefined && fillRefColor && num(at(kid(style, "fillRef"), "idx")) > 0) fill = fillRefColor;
+      if (fill && fill !== "transparent") div.style.background = fill;
+
+      const ln = kid(spPr, "ln");
+      let lnColor = null;
+      if (ln && !kid(ln, "noFill")) lnColor = dmlColor(kid(ln, "solidFill"), ctx.theme);
+      if (!ln && style && num(at(kid(style, "lnRef"), "idx")) > 0) lnColor = dmlColor(kid(style, "lnRef"), ctx.theme);
+      if (lnColor) {
+        const wpt = Math.max(0.5, num(at(ln, "w"), 12700) / EMU_PER_PT);
+        div.style.border = `${ctx.ptq(wpt)} solid ${lnColor}`;
+        div.style.boxSizing = "border-box";
+      }
+      const prst = at(path(spPr, "prstGeom"), "prst");
+      if (prst === "ellipse") div.style.borderRadius = "50%";
+      else if (prst === "roundRect") div.style.borderRadius = ctx.cq(Math.min(r.w, r.h) * 0.16667);
+      else if (prst === "triangle") div.style.clipPath = "polygon(50% 0, 100% 100%, 0 100%)";
+      else if (prst === "rtTriangle") div.style.clipPath = "polygon(0 0, 100% 100%, 0 100%)";
+      else if (prst === "diamond") div.style.clipPath = "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)";
+      else if (prst === "chevron" || prst === "homePlate") div.style.clipPath = "polygon(0 0, 85% 0, 100% 50%, 85% 100%, 0 100%" + (prst === "chevron" ? ", 15% 50%)" : ")");
+      else if (prst === "rightArrow") div.style.clipPath = "polygon(0 25%, 70% 25%, 70% 0, 100% 50%, 70% 100%, 70% 75%, 0 75%)";
+      else if (prst === "leftArrow") div.style.clipPath = "polygon(100% 25%, 30% 25%, 30% 0, 0 50%, 30% 100%, 30% 75%, 100% 75%)";
+
+      const txBody = kid(sp, "txBody");
+      if (txBody) {
+        const fontRefColor = style ? dmlColor(kid(style, "fontRef"), ctx.theme) : null;
+        renderText(txBody, div, part, ctx, ph, inherited, fontRefColor);
+      }
+      el.append(div);
+    }
+
+    function levelSources(ph, inherited, ctx, txBody) {
+      // Do mais específico ao mais geral.
+      const out = [];
+      const lst = (body) => body && kid(body, "lstStyle");
+      out.push(lst(txBody));
+      for (const s of inherited) out.push(lst(kid(s, "txBody")));
+      const tStyles = ctx.master && path(ctx.master.xml.documentElement, "txStyles");
+      if (ph && /^(title|ctrTitle)$/.test(ph.type)) out.push(kid(tStyles, "titleStyle"));
+      else if (ph && /^(body|obj|subTitle)$/.test(ph.type)) out.push(kid(tStyles, "bodyStyle"));
+      else out.push(kid(tStyles, "otherStyle"));
+      out.push(ctx.defaultText);
+      return out.filter(Boolean);
+    }
+
+    function renderText(txBody, div, part, ctx, ph, inherited, fontRefColor) {
+      const bodyPrs = [kid(txBody, "bodyPr"), ...inherited.map((s) => path(s, "txBody", "bodyPr"))].filter(Boolean);
+      const bp = (name) => { for (const b of bodyPrs) { const v = at(b, name); if (v != null) return v; } return null; };
+      const anchor = bp("anchor") || (ph && /^(title|ctrTitle)$/.test(ph.type) ? "ctr" : "t");
+      div.style.justifyContent = { t: "flex-start", ctr: "center", b: "flex-end" }[anchor] || "flex-start";
+      const ins = (k, d) => ctx.cq(num(bp(k), d));
+      div.style.padding = `${ins("tIns", 45720)} ${ins("rIns", 91440)} ${ins("bIns", 45720)} ${ins("lIns", 91440)}`;
+      const vert = bp("vert");
+      if (vert === "vert" || vert === "eaVert") div.style.writingMode = "vertical-rl";
+      if (vert === "vert270") { div.style.writingMode = "vertical-rl"; div.style.transform = (div.style.transform || "") + " rotate(180deg)"; }
+      const autofit = bodyPrs.map((b) => kid(b, "normAutofit")).find(Boolean);
+      const scale = autofit ? num(at(autofit, "fontScale"), 100000) / 100000 : 1;
+      const lnReduce = autofit ? num(at(autofit, "lnSpcReduction"), 0) / 100000 : 0;
+
+      const sources = levelSources(ph, inherited, ctx, txBody);
+      const lvlProps = (lvl) => sources.map((s) => kid(s, `lvl${lvl + 1}pPr`)).filter(Boolean);
+      const isTitle = ph && /^(title|ctrTitle)$/.test(ph.type);
+
+      const tx = h("div", { class: "tx" });
+      const counters = [];
+      for (const p of kids(txBody, "p")) {
+        const pPr = kid(p, "pPr");
+        const lvl = num(at(pPr, "lvl"), 0);
+        const chain = [pPr, ...lvlProps(lvl)].filter(Boolean);
+        const pick = (name) => { for (const c of chain) { const e = kid(c, name); if (e) return e; } return null; };
+        const pat = (name) => { for (const c of chain) { const v = at(c, name); if (v != null) return v; } return null; };
+        const defRPrs = chain.map((c) => kid(c, "defRPr")).filter(Boolean);
+
+        const pel = h("p");
+        const algn = pat("algn");
+        if (algn) pel.style.textAlign = { l: "left", ctr: "center", r: "right", just: "justify", dist: "justify" }[algn] || "left";
+        const marL = num(pat("marL"), 0), indent = num(pat("indent"), 0);
+        if (marL) pel.style.paddingLeft = ctx.cq(marL);
+        if (indent) pel.style.textIndent = ctx.cq(indent);
+        const lnSpc = pick("lnSpc");
+        const pct = path(lnSpc, "spcPct");
+        if (pct) pel.style.lineHeight = String(Math.max(0.6, (num(at(pct, "val"), 100000) / 100000 - lnReduce) * 1.2));
+        const spcBef = path(pick("spcBef"), "spcPts");
+        if (spcBef) pel.style.marginTop = ctx.ptq(num(at(spcBef, "val")) / 100 * scale);
+        const spcAft = path(pick("spcAft"), "spcPts");
+        if (spcAft) pel.style.marginBottom = ctx.ptq(num(at(spcAft, "val")) / 100 * scale);
+
+        const runStyle = (rPr) => {
+          const rs = [rPr, ...defRPrs].filter(Boolean);
+          const ra = (name) => { for (const x of rs) { const v = at(x, name); if (v != null) return v; } return null; };
+          const rk = (name) => { for (const x of rs) { const e = kid(x, name); if (e) return e; } return null; };
+          const st = {};
+          const szv = num(ra("sz"), isTitle ? 4400 : 1800) / 100;
+          st.fontSize = ctx.ptq(szv * scale);
+          if (ra("b") === "1" || ra("b") === "true") st.fontWeight = "700";
+          if (ra("i") === "1" || ra("i") === "true") st.fontStyle = "italic";
+          const deco = [];
+          const u = ra("u"); if (u && u !== "none") deco.push("underline");
+          const strike = ra("strike"); if (strike && strike !== "noStrike") deco.push("line-through");
+          if (deco.length) st.textDecoration = deco.join(" ");
+          // Ordem: cor do próprio run → fontRef do estilo da forma → padrões herdados (lstStyle/master).
+          const own = rPr ? dmlColor(kid(rPr, "solidFill"), ctx.theme) : null;
+          const color = own || fontRefColor || dmlColor(rk("solidFill"), ctx.theme);
+          st.color = color || (ctx.theme.color("tx1") ? "#" + ctx.theme.color("tx1") : "#000");
+          const face = at(rk("latin"), "typeface") || (isTitle ? "+mj-lt" : "+mn-lt");
+          const ff = fontFamily(face, ctx.theme);
+          if (ff) st.fontFamily = ff;
+          const base = num(ra("baseline"), 0);
+          if (base) { st.verticalAlign = base > 0 ? "super" : "sub"; st.fontSize = ctx.ptq(szv * scale * 0.7); }
+          const cap = ra("cap"); if (cap === "all") st.textTransform = "uppercase"; else if (cap === "small") st.fontVariant = "small-caps";
+          return st;
+        };
+
+        const runs = kids(p).filter((c) => /^(r|br|fld)$/.test(c.localName));
+        const hasText = runs.some((c) => c.localName !== "br" && (kid(c, "t") || {}).textContent);
+        // Marcador.
+        if (hasText && !kid(pPr, "buNone")) {
+          const buChar = pick("buChar"), buNum = pick("buAutoNum"), buNone = pick("buNone");
+          const firstNone = chain.findIndex((c) => kid(c, "buNone"));
+          const firstBu = chain.findIndex((c) => kid(c, "buChar") || kid(c, "buAutoNum"));
+          if ((buChar || buNum) && !(buNone && firstNone >= 0 && firstNone < firstBu)) {
+            const first = runs.find((c) => c.localName === "r");
+            const st = runStyle(first && kid(first, "rPr"));
+            const buClr = dmlColor(pick("buClr"), ctx.theme);
+            if (buClr) st.color = buClr;
+            const buFont = at(pick("buFont"), "typeface");
+            if (buFont && !/wingdings|symbol/i.test(buFont)) st.fontFamily = `"${buFont}", ${st.fontFamily || "sans-serif"}`;
+            let text = "•";
+            if (buChar) {
+              const ch = at(buChar, "char") || "•";
+              text = /wingdings|symbol/i.test(buFont || "") ? ({ "§": "▪", "Ø": "➢", "ü": "✓", "q": "❑", "n": "■", "l": "●", "Ÿ": "•", "v": "❖", "Ü": "➔" }[ch] || "•") : ch;
+            } else {
+              counters[lvl] = (counters[lvl] || num(at(buNum, "startAt"), 1) - 1) + 1;
+              const n = counters[lvl];
+              const type = at(buNum, "type") || "arabicPeriod";
+              const alpha = (k, upper) => { let s = ""; while (k > 0) { k--; s = String.fromCharCode(97 + (k % 26)) + s; k = Math.floor(k / 26); } return upper ? s.toUpperCase() : s; };
+              const roman = (k) => { const m = [[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]]; let s = ""; for (const [v, r] of m) while (k >= v) { s += r; k -= v; } return s; };
+              const core = type.startsWith("alphaLc") ? alpha(n) : type.startsWith("alphaUc") ? alpha(n, true) :
+                type.startsWith("romanLc") ? roman(n) : type.startsWith("romanUc") ? roman(n).toUpperCase() : String(n);
+              text = type.endsWith("ParenBoth") ? `(${core})` : type.endsWith("ParenR") ? `${core})` : type.endsWith("Period") ? `${core}.` : core;
+            }
+            const bu = h("span", { class: "bu", style: st, text });
+            if (indent < 0) { bu.style.width = ctx.cq(-indent); bu.style.textIndent = "0"; }
+            else bu.style.marginRight = "0.4em";
+            pel.append(bu);
+          }
+        } else counters.length = lvl;
+
+        for (const c of runs) {
+          if (c.localName === "br") { pel.append(h("br")); continue; }
+          const t = kid(c, "t");
+          if (!t) continue;
+          const rPr = kid(c, "rPr");
+          const span = h("span", { style: runStyle(rPr), text: t.textContent });
+          const link = kid(rPr, "hlinkClick");
+          const rel = link && part.rels.get(rid(link));
+          const href = rel && rel.external ? safeHref(rel.target) : null;
+          if (href) pel.append(h("a", { href, style: { color: "inherit" } }, span));
+          else pel.append(span);
+        }
+        if (!hasText) {
+          const end = kid(p, "endParaRPr");
+          pel.append(h("span", { style: runStyle(end), text: "\u00a0" }));
+        }
+        tx.append(pel);
+      }
+      div.append(tx);
+    }
+
+    async function renderPic(pic, part, ctx, el, tx) {
+      let r = xfrmOf(kid(pic, "spPr"));
+      const ph = phOf(pic);
+      if (!r && ph) {
+        const [lsp] = findPh(ctx.layout, ph);
+        const [msp] = findPh(ctx.master, ph);
+        r = xfrmOf(kid(lsp, "spPr")) || xfrmOf(kid(msp, "spPr"));
+      }
+      if (!r) return;
+      r = tx(r);
+      const blip = path(pic, "blipFill", "blip");
+      const rel = blip && part.rels.get(rid(blip, "embed"));
+      const url = rel && !rel.external ? await zip.imageUrl(rel.target) : null;
+      if (!url) {
+        const box = h("div", { class: "missing", text: rel ? `imagem .${rel.target.split(".").pop()}` : "mídia" });
+        place(box, r, ctx);
+        el.append(box);
+        return;
+      }
+      const img = h("img", { class: "pic", src: url, alt: "" });
+      place(img, r, ctx);
+      const flips = [];
+      if (r.rot) flips.push(`rotate(${r.rot}deg)`);
+      if (r.flipH) flips.push("scaleX(-1)");
+      if (r.flipV) flips.push("scaleY(-1)");
+      if (flips.length) img.style.transform = flips.join(" ");
+      const src = path(pic, "blipFill", "srcRect");
+      if (src) {
+        const l = num(at(src, "l")) / 1000, t = num(at(src, "t")) / 1000, rr = num(at(src, "r")) / 1000, b = num(at(src, "b")) / 1000;
+        if (l || t || rr || b) {
+          // Recorte: a imagem cresce e a caixa corta o excesso.
+          const wrap = h("div", { class: "sp", style: { overflow: "hidden" } });
+          place(wrap, r, ctx);
+          const sw = 100 / Math.max(1, 100 - l - rr), sh = 100 / Math.max(1, 100 - t - b);
+          Object.assign(img.style, { left: `${-l * sw}%`, top: `${-t * sh}%`, width: `${sw * 100}%`, height: `${sh * 100}%`, transform: "" });
+          wrap.append(img);
+          el.append(wrap);
+          return;
+        }
+      }
+      el.append(img);
+    }
+
+    async function renderLine(cxn, ctx, el, tx) {
+      const spPr = kid(cxn, "spPr");
+      let r = xfrmOf(spPr);
+      if (!r) return;
+      r = tx(r);
+      const ln = kid(spPr, "ln");
+      const style = kid(cxn, "style");
+      const color = (ln && dmlColor(kid(ln, "solidFill"), ctx.theme)) || (style && dmlColor(kid(style, "lnRef"), ctx.theme)) || "#000";
+      if (ln && kid(ln, "noFill")) return;
+      const wpt = Math.max(0.75, num(at(ln, "w"), 12700) / EMU_PER_PT);
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "ln");
+      svg.setAttribute("viewBox", `0 0 ${Math.max(1, r.w)} ${Math.max(1, r.h)}`);
+      svg.setAttribute("preserveAspectRatio", "none");
+      place(svg, { ...r, w: Math.max(r.w, 1), h: Math.max(r.h, 1) }, ctx);
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", r.flipH ? r.w : 0);
+      line.setAttribute("y1", r.flipV ? r.h : 0);
+      line.setAttribute("x2", r.flipH ? 0 : r.w);
+      line.setAttribute("y2", r.flipV ? 0 : r.h);
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", wpt * EMU_PER_PT);
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      line.style.strokeWidth = ctx.ptq(wpt);
+      svg.append(line);
+      el.append(svg);
+    }
+
+    async function renderFrame(frame, part, ctx, el, tx) {
+      const x = kid(frame, "xfrm");
+      if (!x) return;
+      const r = tx({ x: num(at(kid(x, "off"), "x")), y: num(at(kid(x, "off"), "y")), w: num(at(kid(x, "ext"), "cx")), h: num(at(kid(x, "ext"), "cy")) });
+      const data = path(frame, "graphic", "graphicData");
+      const tbl = kid(data, "tbl");
+      if (!tbl) {
+        const uri = at(data, "uri") || "";
+        const kind = uri.includes("chart") ? "gráfico" : uri.includes("diagram") ? "diagrama SmartArt" : "objeto incorporado";
+        const fb = all(frame, "Fallback")[0];
+        const pic = fb && all(fb, "pic")[0];
+        if (pic) { await renderPic(pic, part, ctx, el, () => r); return; }
+        const box = h("div", { class: "missing", text: kind });
+        place(box, r, ctx);
+        el.append(box);
+        return;
+      }
+      const wrap = h("div", { class: "sp" });
+      place(wrap, r, ctx);
+      const table = h("table");
+      const cols = kids(kid(tbl, "tblGrid"), "gridCol").map((g) => num(at(g, "w")));
+      const cg = h("colgroup");
+      for (const w of cols) cg.append(h("col", { style: { width: ctx.cq(w) } }));
+      table.append(cg);
+      const firstRow = at(kid(tbl, "tblPr"), "firstRow") === "1";
+      let ri = 0;
+      for (const tr of kids(tbl, "tr")) {
+        const row = h("tr", { style: { height: ctx.cq(num(at(tr, "h"))) } });
+        for (const tc of kids(tr, "tc")) {
+          if (at(tc, "hMerge") === "1" || at(tc, "vMerge") === "1") continue;
+          const td = h("td");
+          const gs = num(at(tc, "gridSpan"), 1); if (gs > 1) td.colSpan = gs;
+          const rs = num(at(tc, "rowSpan"), 1); if (rs > 1) td.rowSpan = rs;
+          const tcPr = kid(tc, "tcPr");
+          const fill = await fillCss(tcPr, part, ctx);
+          td.style.background = fill && fill !== "transparent" ? fill : (ri === 0 && firstRow ? `#${ctx.theme.color("accent1") || "4472C4"}` : (ri % 2 ? "rgba(0,0,0,.04)" : "rgba(0,0,0,.08)"));
+          td.style.border = `${ctx.ptq(1)} solid #fff`;
+          const body = kid(tc, "txBody");
+          if (body) {
+            const cell = h("div", { class: "sp", style: { position: "static", height: "100%" } });
+            renderText(body, cell, part, ctx, null, [], ri === 0 && firstRow ? "#fff" : null);
+            td.append(cell);
+          }
+          row.append(td);
+        }
+        table.append(row);
+        ri++;
+      }
+      wrap.append(table);
+      el.append(wrap);
+    }
+  }
+
+  // =====================================================================
+  // Markdown
+  // =====================================================================
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // HTML embutido no .md (comum em README: <div align>, <img>, <details>) passa por lista branca.
+  // A CSP já impede script; isto tira o resto (iframe, form, estilos, handlers on*).
+  const MD_TAGS = new Set(("a abbr b bdi bdo blockquote br caption center cite code col colgroup dd del details dfn div dl dt em figcaption " +
+    "figure h1 h2 h3 h4 h5 h6 hr i img input ins kbd li mark ol p picture pre q rp rt ruby s samp small source span strike strong sub " +
+    "summary sup table tbody td tfoot th thead tr tt u ul var").split(" "));
+  const MD_ATTRS = new Set(["href", "src", "srcset", "alt", "title", "width", "height", "align", "colspan", "rowspan", "open", "type",
+    "checked", "disabled", "start", "id", "name", "media", "lang", "dir", "valign"]);
+  function sanitize(node) {
+    for (const el of [...node.querySelectorAll("*")]) {
+      const tag = el.localName;
+      if (!MD_TAGS.has(tag)) {
+        if (/^(script|style|iframe|object|embed|frame|frameset|noscript|template|svg|math|link|meta|base|form|textarea|select|button)$/.test(tag)) el.remove();
+        else el.replaceWith(...el.childNodes);
+        continue;
+      }
+      for (const a of [...el.attributes]) {
+        const n = a.name.toLowerCase();
+        if (!MD_ATTRS.has(n)) { el.removeAttribute(a.name); continue; }
+        if ((n === "href" || n === "src") && !/^(https?:|mailto:|#|data:image\/(png|jpe?g|gif|webp);)/i.test(a.value.trim())) el.removeAttribute(a.name);
+        if (n === "srcset" && /javascript:/i.test(a.value)) el.removeAttribute(a.name);
+      }
+      if (tag === "input" && el.getAttribute("type") !== "checkbox") el.remove();
+      else if (tag === "input") el.disabled = true;
+    }
+  }
+
+  function renderMarkdown(text, root, bar) {
+    const md = new marked.Marked({ gfm: true, breaks: false });
+    const rendered = h("article", { class: "sm-page sm-md" });
+    const tpl = document.createElement("template");
+    tpl.innerHTML = md.parse(text);
+    sanitize(tpl.content);
+    rendered.append(tpl.content);
+    const used = new Map();
+    for (const hd of rendered.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+      let id = hd.textContent.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\- ]+/g, "").replace(/\s/g, "-");
+      const n = used.get(id) || 0;
+      used.set(id, n + 1);
+      if (n) id += "-" + n;
+      hd.id = id;
+    }
+    for (const img of rendered.querySelectorAll("img")) img.loading = "lazy";
+    const raw = h("pre", { class: "sm-raw", text });
+
+    const seg = h("div", { class: "seg", role: "group", "aria-label": "Modo de exibição" });
+    const bRendered = h("button", { type: "button", text: "Visualização" });
+    const bRaw = h("button", { type: "button", text: "Texto cru" });
+    seg.append(bRendered, bRaw);
+    bar.append(seg);
+    const show = (mode) => {
+      const isRaw = mode === "raw";
+      rendered.hidden = isRaw;
+      raw.hidden = !isRaw;
+      bRendered.setAttribute("aria-pressed", String(!isRaw));
+      bRaw.setAttribute("aria-pressed", String(isRaw));
+      try { sessionStorage.setItem("sm-md-mode", mode); } catch (_) { /* file:// sem storage */ }
+    };
+    bRendered.addEventListener("click", () => show("rendered"));
+    bRaw.addEventListener("click", () => show("raw"));
+    root.append(rendered, raw);
+    let initial = "rendered";
+    try { initial = sessionStorage.getItem("sm-md-mode") || initial; } catch (_) { /* idem */ }
+    show(initial);
+  }
+
+  // =====================================================================
+  // Entrada
+  // =====================================================================
+  const LABEL = { docx: "Word", pptx: "PowerPoint", odt: "OpenDocument", md: "Markdown", txt: "Texto" };
+
+  async function detect(name, bytes) {
+    const ext = (name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || "";
+    if (isZip(bytes)) {
+      const zip = openZip(bytes);
+      const mime = (await zip.text("mimetype") || "").trim();
+      if (mime === "application/vnd.oasis.opendocument.text") return { kind: "odt", zip };
+      if (mime.startsWith("application/vnd.oasis.opendocument.")) return { kind: "unsupported", why: "Só documentos de texto OpenDocument (.odt) são suportados." };
+      const types = (await zip.text("[Content_Types].xml")) || "";
+      if (zip.has("ppt/presentation.xml") || /presentationml/.test(types)) return { kind: "pptx", zip };
+      if (zip.has("word/document.xml") || /wordprocessingml/.test(types)) return { kind: "docx", zip };
+      if (/spreadsheetml/.test(types)) return { kind: "unsupported", why: "Planilhas ainda não são suportadas." };
+      return { kind: "unsupported", why: "Arquivo ZIP sem documento reconhecível." };
+    }
+    if (isOle(bytes)) {
+      return { kind: "unsupported", why: "Formato antigo do Office 97-2003 (.doc/.ppt). Salve como .docx ou .pptx para abrir aqui." };
+    }
+    if (/^(md|markdown|mdown|mkd|mkdn|mdwn|mdx|rmd)$/.test(ext)) return { kind: "md" };
+    return { kind: "md" };
+  }
+
+  async function main() {
+    const bar = document.getElementById("sm-bar");
+    const main = document.getElementById("sm-main");
+    let payload;
+    try {
+      payload = JSON.parse(document.getElementById("sm-doc").textContent);
+    } catch (_) {
+      main.append(message("Documento ausente", "Esta página precisa ser aberta pelo Search Master."));
+      return;
+    }
+    const name = payload.name || "documento";
+    document.title = name;
+    bar.append(h("span", { class: "name", text: name, title: name }));
+    const kindEl = h("span", { class: "kind" });
+    bar.append(kindEl);
+    try {
+      const bytes = fromBase64(payload.data || "");
+      if (!bytes.length) { main.append(message("Arquivo vazio")); return; }
+      const det = await detect(name, bytes);
+      kindEl.textContent = LABEL[det.kind] || "Documento";
+      switch (det.kind) {
+        case "docx": await renderDocx(det.zip, main); break;
+        case "pptx": await renderPptx(det.zip, main); break;
+        case "odt": await renderOdt(det.zip, main); break;
+        case "md": renderMarkdown(decodeText(bytes), main, bar); break;
+        default:
+          kindEl.textContent = "Não suportado";
+          main.append(message("Não é possível exibir este arquivo", det.why));
+      }
+    } catch (e) {
+      console.error(e);
+      main.append(message("Não foi possível abrir o arquivo", String(e && e.message || e)));
+    }
+    document.documentElement.dataset.ready = "1";
+  }
+
+  main();
+})();
+
+</script>
+</body>
+</html>
