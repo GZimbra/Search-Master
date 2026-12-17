@@ -33,12 +33,16 @@ class DocViewerGeckoTest {
             "content-csp" to contentUrl("a.html", page(template, "a.md", markdown)),
             "file-csp" to fileUrl("b.html", page(template, "b.md", markdown)),
             "content-sem-csp" to contentUrl("c.html", page(template.replace(CSP, ""), "c.md", markdown)),
-            "content-script-minimo" to contentUrl("d.html", "<!DOCTYPE html><title>x</title><script>document.title='d.md'</script>"),
+            "content-script-minimo" to
+                contentUrl("d.html", "<!DOCTYPE html><title>x</title><script>document.title='d.md'</script>"),
             "content-grande" to contentUrl("e.html", page(template, "e.md", big))
         )
         val expected = mapOf(
-            "content-csp" to "a.md", "file-csp" to "b.md", "content-sem-csp" to "c.md",
-            "content-script-minimo" to "d.md", "content-grande" to "e.md"
+            "content-csp" to "a.md",
+            "file-csp" to "b.md",
+            "content-sem-csp" to "c.md",
+            "content-script-minimo" to "d.md",
+            "content-grande" to "e.md"
         )
         val results = cases.mapValues { (name, url) -> titleOf(url).also { Log.i(TAG, "$name $url -> $it") } }
         val failed = results.filter { (k, v) -> v != expected[k] }
