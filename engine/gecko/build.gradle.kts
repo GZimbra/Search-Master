@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "io.github.gzimbra.searchmaster.engine.gecko"
+    // O teste do visualizador de documentos carrega a mesma página que o app embute.
+    sourceSets.getByName("androidTest").assets.srcDir("../../app/src/main/assets")
 }
 
 dependencies {
@@ -15,4 +17,5 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.core.ktx)
 }
