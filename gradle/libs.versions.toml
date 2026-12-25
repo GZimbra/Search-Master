@@ -5,7 +5,7 @@ kotlin = "2.5.0"
 ksp = "2.3.15"
 
 # Motor. Atualizado automaticamente pelo Dependabot (.github/dependabot.yml).
-geckoview = "162.0.20261204170453"
+geckoview = "162.0.20261218144139"
 
 # AndroidX
 androidx-core = "1.19.1"
