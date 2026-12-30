@@ -74,18 +74,32 @@ fun <T> tweenMotion(durationMillis: Int = Motion.MEDIUM, easing: Easing = FastOu
 /**
  * Mola do estilo escolhido. [playful] = elemento que pode quicar (toque, entrada de atalhos):
  * quica no "Suave" e no "Elástico"; o "Elástico" quica também no resto.
+ * [visibilityThreshold] = distância do alvo em que a mola termina; null usa o padrão (0,01).
  */
 @Composable
-fun <T> springMotion(playful: Boolean = false): FiniteAnimationSpec<T> {
+fun <T> springMotion(playful: Boolean = false, visibilityThreshold: T? = null): FiniteAnimationSpec<T> {
     val spec = NeonPalette.spec
     val speed2 = spec.speed * spec.speed
     return when {
         reduceMotion() -> snap()
+
         spec.motion == MotionStyle.Minimal -> tween(scaledDuration(Motion.FAST))
-        spec.motion == MotionStyle.Snappy -> spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium * speed2)
-        spec.motion == MotionStyle.Bouncy -> spring(BOUNCY_DAMPING, Spring.StiffnessMediumLow * speed2)
-        playful -> spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow * speed2)
-        else -> spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow * speed2)
+
+        spec.motion == MotionStyle.Snappy -> spring(
+            Spring.DampingRatioNoBouncy,
+            Spring.StiffnessMedium * speed2,
+            visibilityThreshold
+        )
+
+        spec.motion == MotionStyle.Bouncy -> spring(
+            BOUNCY_DAMPING,
+            Spring.StiffnessMediumLow * speed2,
+            visibilityThreshold
+        )
+
+        playful -> spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow * speed2, visibilityThreshold)
+
+        else -> spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow * speed2, visibilityThreshold)
     }
 }
 

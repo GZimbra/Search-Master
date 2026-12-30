@@ -13,4 +13,7 @@ interface BrowserEngine {
 
     /** Quem atende janelas novas, downloads, links externos e seletor de arquivo. */
     var host: EngineHost?
+
+    /** Endereço do painel de segurança já apontado para [pageUrl]. Null se o painel não carregou. */
+    suspend fun securityPanelUrl(pageUrl: String): String? = null
 }

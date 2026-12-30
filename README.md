@@ -22,6 +22,7 @@
 - [Projeto](#projeto)
   - [Recursos](#recursos)
   - [Importação do Chrome e conta Google](#importação-do-chrome-e-conta-google)
+  - [Painel de segurança](#painel-de-segurança)
 - [Tecnologias](#tecnologias)
 - [Como Rodar](#como-rodar)
   - [Instalar o APK](#instalar-o-apk)
@@ -69,7 +70,9 @@ Regra: só `engine:gecko` e `engine:adblock` importam `org.mozilla.geckoview`. Q
 - Importação do Chrome: favoritos, histórico e senhas (ver [Dados do Chrome](#importação-do-chrome-e-conta-google)).
 - Senhas cifradas com AES-256-GCM, chave não exportável no Android Keystore; autopreenchimento pelo GeckoView.
 - Conta Google do aparelho pelo seletor de contas do Android (sem permissões extras).
-- Bloqueio de anúncios: uBlock Origin embutido — **em andamento** (módulo `engine:adblock`, Fase 3).
+- **Painel de segurança** (toque no cadeado ou Menu): tráfego ao vivo, rastreadores por empresa, cookies explicados, dados guardados, scripts e extensões em execução, raio-x de segurança do site, consultas OSINT e utilitários. Ver [Painel de segurança](#painel-de-segurança).
+- Proteções ligadas por padrão: bloqueio rigoroso de rastreadores, cookies isolados por site, proteção contra fingerprinting, limpeza de links e Global Privacy Control. Opcionais: só HTTPS e DNS criptografado.
+- Extensões do catálogo da Mozilla, com permissões em português antes de instalar. Bloqueio de anúncios: instale o uBlock Origin em Painel → Extensões.
 
 ### Importação do Chrome e conta Google
 
@@ -94,6 +97,20 @@ A conta Google é escolhida no seletor de contas do Android (`AccountManager.new
 sem projeto no Google Cloud, o app só recebe o e-mail. O login nos serviços do Google acontece na web e persiste nos
 cookies do perfil do Gecko. Sign in with Google (Credential Manager) não foi usado: exige client ID OAuth e SHA-1 da
 chave de assinatura registrados no Google Cloud, e o ID token só tem utilidade com um backend.
+
+### Painel de segurança
+
+É uma WebExtension embutida (`engine/gecko/src/main/assets/extensions/monitor`). O coletor usa `webRequest`, `cookies` e um
+script de sondagem que conta o uso de APIs sensíveis (canvas, WebGL, câmera…).
+
+- **Nada sai do aparelho.** O tráfego fica só na memória e some ao fechar a aba. Senhas e tokens aparecem mascarados até você pedir.
+- A exceção são as consultas de "Investigar" e "Sua senha já vazou?": só rodam ao toque, e a tela diz qual serviço recebe o quê.
+- O conteúdo dos sites entra na tela sempre como texto; páginas web não conseguem enviar comandos ao painel.
+- **Chrome Web Store não funciona no Android:** o Gecko só aceita pacotes assinados pela Mozilla. Colar o link da loja do Google procura a extensão equivalente no catálogo da Mozilla.
+- Mudou algo em `monitor/`? Suba `version` no `manifest.json`: o Gecko só atualiza a extensão embutida quando a versão muda.
+
+`shared/` é igual nas branches `android` e `windows`; `bridge.js` e `store.js` são de cada plataforma. Testes:
+`node --test panel-tests/core.test.mjs` e, com Playwright, `node panel-tests/shoot.mjs /tmp/painel`.
 
 ## Tecnologias
 

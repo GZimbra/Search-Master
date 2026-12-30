@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -56,12 +57,14 @@ private const val COLUMNS = 4
 private const val STAGGER_MS = 45L
 private const val ENTRY_OFFSET_DP = 24f
 
-/** Página inicial nativa (Compose) exibida sobre about:blank. */
+/** Página inicial nativa (Compose) exibida sobre about:blank. [greet] = atalhos entram um a um. */
 @Composable
 internal fun HomePage(
     onOpen: (String) -> Unit,
     isPrivate: Boolean,
     quickLinks: QuickLinksStore,
+    wallpaper: ImageBitmap?,
+    greet: Boolean,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -70,7 +73,7 @@ internal fun HomePage(
             // Consome toques: nada atravessa para a GeckoView embaixo.
             .pointerInput(Unit) {}
     ) {
-        HomeBackground(Modifier.fillMaxSize())
+        HomeBackground(wallpaper, Modifier.fillMaxSize())
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
@@ -83,7 +86,7 @@ internal fun HomePage(
                 Text("ABA PRIVADA", style = MonoLabel, color = NeonPalette.White)
             }
             Spacer(Modifier.height(36.dp))
-            QuickGrid(quickLinks, onOpen)
+            QuickGrid(quickLinks, greet, onOpen)
         }
     }
 }
@@ -100,7 +103,7 @@ private sealed interface Editing {
  * "+" adiciona. Células de largura fixa: a última linha não espalha os itens.
  */
 @Composable
-private fun QuickGrid(store: QuickLinksStore, onOpen: (String) -> Unit) {
+private fun QuickGrid(store: QuickLinksStore, greet: Boolean, onOpen: (String) -> Unit) {
     val links by store.links.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Editing?>(null) }
     val cells: List<QuickLink?> = if (links.size < QuickLinksStore.MAX_LINKS) links + null else links
@@ -112,13 +115,17 @@ private fun QuickGrid(store: QuickLinksStore, onOpen: (String) -> Unit) {
                     val index = row * COLUMNS + col
                     Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.weight(1f)) {
                         if (link == null) {
-                            QuickTile("+", "Adicionar", NeonPalette.TextMid, index, onClick = { editing = Editing.New })
+                            QuickTile("+", "Adicionar", NeonPalette.TextMid, index, greet, onClick = {
+                                editing =
+                                    Editing.New
+                            })
                         } else {
                             QuickTile(
                                 glyph = link.label.take(1).ifBlank { "•" },
                                 label = link.label,
                                 accent = accentFor(index),
                                 index = index,
+                                greet = greet,
                                 onClick = { onOpen(link.url) },
                                 onLongClick = { editing = Editing.Existing(index) }
                             )
@@ -159,11 +166,12 @@ private fun QuickTile(
     label: String,
     accent: Color,
     index: Int,
+    greet: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null
 ) {
-    val reduce = reduceMotion()
-    var shown by remember { mutableStateOf(reduce) }
+    val still = reduceMotion() || !greet
+    var shown by remember { mutableStateOf(still) }
     LaunchedEffect(Unit) {
         delay(STAGGER_MS * index)
         shown = true

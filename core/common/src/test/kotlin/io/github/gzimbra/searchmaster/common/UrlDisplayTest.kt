@@ -40,4 +40,12 @@ class UrlDisplayTest {
         assertEquals("index.html", UrlDisplay.host("file:///sdcard/site/index.html"))
         assertTrue(UrlDisplay.isLocalFile("content://x/y"))
     }
+
+    @Test
+    fun securityPanelHasName() {
+        val panel = "moz-extension://1b2c/panel.html#u=https%3A%2F%2Fa.com"
+        assertTrue(UrlDisplay.isPanel(panel))
+        assertEquals("Painel de segurança", UrlDisplay.host(panel))
+        assertEquals("Página de extensão", UrlDisplay.host("moz-extension://1b2c/options.html"))
+    }
 }

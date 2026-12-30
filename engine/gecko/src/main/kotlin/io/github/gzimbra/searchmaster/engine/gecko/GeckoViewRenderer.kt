@@ -28,6 +28,7 @@ internal object GeckoViewRenderer : EngineViewRenderer {
                     view.setSession(geckoSession)
                     view.tag = gecko
                     gecko.view = view
+                    gecko.onShown()
                 }
             },
             onRelease = { view ->

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,9 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -92,6 +95,7 @@ internal fun AddressBar(
     onEditingChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     fill: AddressFill,
+    onOpenSecurity: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -128,8 +132,7 @@ internal fun AddressBar(
         modifier = modifier
             .capsule(phase = { borderPhase.value }, alpha = { borderAlpha.value })
     ) {
-        SecurityBadge(state = state, editing = focused)
-        Spacer(Modifier.width(10.dp))
+        SecurityBadge(state = state, editing = focused, onClick = onOpenSecurity)
         if (isPrivate && !focused) PrivateChip()
         AddressField(
             value = field,
@@ -164,7 +167,7 @@ private fun Modifier.capsule(phase: () -> Float, alpha: () -> Float): Modifier =
     .height(52.dp)
     .glass(CapsuleShape)
     .neonBorder(CapsuleShape, phase = phase, alpha = alpha)
-    .padding(start = 16.dp, end = 4.dp)
+    .padding(start = 4.dp, end = 4.dp)
 
 /** Borda girando enquanto edita ou carrega; apagada em repouso. Lidos só na fase de desenho. */
 @Composable
@@ -215,15 +218,25 @@ private fun AddressField(
     }
 }
 
+/** Cadeado do site: tocar abre o painel de segurança. Digitando ou na página inicial é só a lupa. */
 @Composable
-private fun SecurityBadge(state: EngineSessionState, editing: Boolean) {
+private fun SecurityBadge(state: EngineSessionState, editing: Boolean, onClick: () -> Unit) {
+    val search = editing || UrlDisplay.isHome(state.url)
     val (icon, tint, label) = when {
-        editing || UrlDisplay.isHome(state.url) -> Triple(NeonIcons.Search, NeonPalette.Red, "Pesquisa")
+        search -> Triple(NeonIcons.Search, NeonPalette.Red, "Pesquisa")
+        UrlDisplay.isPanel(state.url) -> Triple(NeonIcons.Shield, NeonPalette.Signal, "Página do navegador")
         state.isSecure -> Triple(NeonIcons.Lock, NeonPalette.Signal, "Conexão segura")
         else -> Triple(NeonIcons.Globe, NeonPalette.Warning, "Conexão não segura")
     }
-    Crossfade(targetState = icon to tint, animationSpec = tweenMotion(Motion.FAST), label = "security") { (i, t) ->
-        Icon(i, label, tint = t, modifier = Modifier.size(18.dp))
+    val tap = if (search || UrlDisplay.isPanel(state.url)) {
+        Modifier
+    } else {
+        Modifier.clickable(onClickLabel = "Abrir painel de segurança", role = Role.Button, onClick = onClick)
+    }
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CapsuleShape).then(tap)) {
+        Crossfade(targetState = icon to tint, animationSpec = tweenMotion(Motion.FAST), label = "security") { (i, t) ->
+            Icon(i, label, tint = t, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

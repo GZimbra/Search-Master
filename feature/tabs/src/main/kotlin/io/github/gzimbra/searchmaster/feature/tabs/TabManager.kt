@@ -1,12 +1,17 @@
 package io.github.gzimbra.searchmaster.feature.tabs
 
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import io.github.gzimbra.searchmaster.engine.BrowserEngine
 import io.github.gzimbra.searchmaster.engine.EngineSession
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 data class Tab(val session: EngineSession) {
     val id: String get() = session.id
@@ -29,18 +34,39 @@ class TabManager(private val engine: BrowserEngine) {
     private val _thumbnails = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
     val thumbnails: StateFlow<Map<String, ImageBitmap>> = _thumbnails.asStateFlow()
 
+    private var fullShot: Pair<String, ImageBitmap>? = null
+
     /** Aba que abriu cada aba adotada: ao fechar a filha selecionada, a seleção volta para ela. */
     private val openers = mutableMapOf<String, String>()
 
     /**
-     * Fotografa a aba selecionada (a única que está na tela). Sem efeito se ela não estiver
-     * desenhada ou tiver sido fechada durante a captura.
+     * Fotografa a aba selecionada (a única que está na tela) com [capture], em resolução cheia, e
+     * guarda a miniatura. Sem efeito se ela não estiver desenhada ou tiver sido fechada durante a
+     * captura.
      */
-    suspend fun captureSelected() {
-        val tab = _state.value.selected ?: return
-        val image = tab.session.captureThumbnail(THUMBNAIL_WIDTH_PX) ?: return
-        if (_state.value.tabs.any { it.id == tab.id }) _thumbnails.update { it + (tab.id to image) }
+    suspend fun captureSelected(capture: suspend () -> ImageBitmap?): ImageBitmap? {
+        val id = _state.value.selectedId ?: return null
+        val image = capture()?.takeIf { isOpen(id) }
+        if (image != null) {
+            fullShot = id to image
+            // A foto cheia já serve ao card; a reduzida a substitui para liberar memória.
+            _thumbnails.update { it + (id to image) }
+            val small = withContext(Dispatchers.Default) { image.shrink(THUMBNAIL_WIDTH_PX) }
+            if (isOpen(id)) _thumbnails.update { it + (id to small) }
+        }
+        return image
     }
+
+    /** Melhor imagem da aba: a foto cheia, se for a da vez, ou a miniatura. */
+    internal fun imageOf(id: String): ImageBitmap? =
+        fullShot?.takeIf { it.first == id }?.second ?: _thumbnails.value[id]
+
+    /** A foto cheia pesa alguns MB: só vive durante a transição e com a grade aberta. */
+    fun releaseFullShot() {
+        fullShot = null
+    }
+
+    private fun isOpen(id: String) = _state.value.tabs.any { it.id == id }
 
     fun open(url: String, private: Boolean = false, select: Boolean = true): Tab {
         val tab = Tab(engine.createSession(private))
@@ -94,7 +120,17 @@ class TabManager(private val engine: BrowserEngine) {
     }
 
     private companion object {
-        /** Card tem ~170 dp; 360 px cobre telas até xxhdpi sem pesar (≈0,5 MB por aba em RGB_565). */
-        const val THUMBNAIL_WIDTH_PX = 360
+        /** Card tem ~170 dp; a folga é para o card crescer até a tela cheia (≈1,2 MB por aba em RGB_565). */
+        const val THUMBNAIL_WIDTH_PX = 540
     }
+}
+
+private fun ImageBitmap.shrink(maxWidth: Int): ImageBitmap {
+    if (width <= maxWidth) return this
+    val source = asAndroidBitmap()
+    val scaled = Bitmap.createScaledBitmap(source, maxWidth, (height * maxWidth / width).coerceAtLeast(1), true)
+    // RGB_565: metade da memória, sem alpha (página é opaca).
+    val compact = scaled.copy(Bitmap.Config.RGB_565, false) ?: scaled
+    if (compact !== scaled) scaled.recycle()
+    return compact.asImageBitmap()
 }

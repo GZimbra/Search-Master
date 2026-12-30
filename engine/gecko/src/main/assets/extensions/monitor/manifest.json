@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "Painel de segurança do Ágora",
+  "version": "1.0.0",
+  "description": "Mostra tráfego, cookies, rastreadores e dados guardados. Tudo fica na memória do aparelho.",
+  "browser_specific_settings": { "gecko": { "id": "monitor@searchmaster", "strict_min_version": "140.0" } },
+  "permissions": [
+    "<all_urls>",
+    "cookies",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "tabs",
+    "webNavigation",
+    "webRequest",
+    "webRequestBlocking"
+  ],
+  "background": { "scripts": ["shared/trackers.js", "shared/core.js", "background.js"], "persistent": true },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": false
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["shared/probe.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ],
+  "content_security_policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https:; form-action 'none'; base-uri 'none'"
+}

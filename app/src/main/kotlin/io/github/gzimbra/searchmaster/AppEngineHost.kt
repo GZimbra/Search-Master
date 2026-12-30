@@ -12,11 +12,16 @@ import io.github.gzimbra.searchmaster.engine.DownloadNames
 import io.github.gzimbra.searchmaster.engine.EngineDownload
 import io.github.gzimbra.searchmaster.engine.EngineHost
 import io.github.gzimbra.searchmaster.engine.EngineSession
+import io.github.gzimbra.searchmaster.engine.ExtensionPrompt
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
+import java.io.ByteArrayInputStream
 import java.net.URISyntaxException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -26,6 +31,8 @@ import kotlinx.coroutines.withContext
  * links de app abrem o app, `<input type=file>` usa o
  * seletor do sistema. Criar em onCreate (registra launchers de resultado).
  */
+// Um método por pedido do motor (EngineHost).
+@Suppress("TooManyFunctions")
 class AppEngineHost(
     private val activity: ComponentActivity,
     private val tabs: TabManager,
@@ -51,6 +58,7 @@ class AppEngineHost(
     }
 
     override fun onCloseRequest(session: EngineSession) {
+        if (session.id == _extensionPopup.value?.id) closeExtensionPopup()
         if (tabs.state.value.tabs.any { it.id == session.id }) tabs.close(session.id)
     }
 
@@ -139,6 +147,49 @@ class AppEngineHost(
         } finally {
             if (pending === deferred) pending = null
         }
+    }
+
+    /** Pergunta sobre extensão à espera do toque; a tela mostra o diálogo (ExtensionDialogs). */
+    private val _extensionPrompt = MutableStateFlow<PendingPrompt?>(null)
+    val extensionPrompt: StateFlow<PendingPrompt?> = _extensionPrompt.asStateFlow()
+
+    /** Janela do botão de uma extensão, por cima do navegador. */
+    private val _extensionPopup = MutableStateFlow<EngineSession?>(null)
+    val extensionPopup: StateFlow<EngineSession?> = _extensionPopup.asStateFlow()
+
+    override suspend fun confirmExtension(prompt: ExtensionPrompt): Boolean {
+        // Um pedido por vez: outro que chegue no meio é recusado, não empilhado sobre o primeiro.
+        if (_extensionPrompt.value != null) return false
+        val pending = PendingPrompt(prompt)
+        _extensionPrompt.value = pending
+        return try {
+            pending.answer.await()
+        } finally {
+            _extensionPrompt.value = null
+        }
+    }
+
+    override fun onExtensionWindow(session: EngineSession, popup: Boolean): Boolean {
+        if (popup) {
+            closeExtensionPopup()
+            _extensionPopup.value = session
+        } else {
+            closeExtensionPopup()
+            tabs.adopt(session, tabs.state.value.selected?.session)
+            onShowBrowser()
+        }
+        return true
+    }
+
+    fun closeExtensionPopup() {
+        _extensionPopup.value?.close()
+        _extensionPopup.value = null
+    }
+
+    override suspend fun saveText(fileName: String, mimeType: String, text: String): Boolean {
+        val bytes = text.toByteArray()
+        val download = EngineDownload("", mimeType, fileName, bytes.size.toLong(), ByteArrayInputStream(bytes))
+        return downloads.start(download).await() != null
     }
 
     /** Link com target=_blank que só baixa deixa aba vazia para trás. Fecha depois do download, não antes. */

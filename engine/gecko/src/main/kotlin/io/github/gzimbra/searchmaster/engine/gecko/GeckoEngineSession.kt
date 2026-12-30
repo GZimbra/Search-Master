@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
@@ -39,6 +40,7 @@ internal class GeckoEngineSession(
     override val isPrivate: Boolean,
     private val context: Context,
     private val host: () -> EngineHost?,
+    private val monitor: GeckoMonitor,
     openNow: Boolean = true,
     initialUrl: String = ""
 ) : EngineSession {
@@ -107,7 +109,8 @@ internal class GeckoEngineSession(
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val host = host()?.takeUnless { closed } ?: return null
-            val child = GeckoEngineSession(runtime, isPrivate, context, this@GeckoEngineSession.host, false, uri)
+            val hostProvider = this@GeckoEngineSession.host
+            val child = GeckoEngineSession(runtime, isPrivate, context, hostProvider, monitor, false, uri)
             val accepted = runCatching { host.onNewWindow(this@GeckoEngineSession, child) }.getOrDefault(false)
             if (!accepted) child.close()
             // Popup de login (Google, Apple) fechado antes de o Gecko abrir a sessão: entrega null, não
@@ -169,6 +172,12 @@ internal class GeckoEngineSession(
         override fun onKill(session: GeckoSession) = recover()
     }
 
+    private val blocking = object : ContentBlocking.Delegate {
+        override fun onContentBlocked(session: GeckoSession, event: ContentBlocking.BlockEvent) {
+            monitor.onBlocked(_state.value.url, event)
+        }
+    }
+
     /** Troca quando o processo de conteúdo cai; o renderer observa e religa a GeckoView. */
     private val _geckoSession = MutableStateFlow(newGeckoSession(openNow))
     val geckoSession: StateFlow<GeckoSession> = _geckoSession.asStateFlow()
@@ -185,6 +194,13 @@ internal class GeckoEngineSession(
             if (value != null && value !== field && firstPaint.isCompleted) firstPaint = CompletableDeferred()
             field = value
         }
+
+    /** Janela do botão de uma extensão: não é aba, então nunca vira a aba ativa. */
+    internal var isPopup = false
+
+    internal fun onShown() {
+        if (!isPopup) monitor.onShown(this)
+    }
 
     override fun loadUrl(url: String) {
         _geckoSession.value.loadUri(url)
@@ -213,12 +229,15 @@ internal class GeckoEngineSession(
     private fun newGeckoSession(open: Boolean = true): GeckoSession {
         val settings = GeckoSessionSettings.Builder()
             .usePrivateMode(isPrivate)
+            // Sem isto o Gecko ignora o nível de bloqueio definido em GeckoProtections.
+            .useTrackingProtection(true)
             .build()
         return GeckoSession(settings).apply {
             progressDelegate = progress
             navigationDelegate = navigation
             contentDelegate = content
             promptDelegate = prompts
+            contentBlockingDelegate = blocking
             if (open) open(runtime)
         }
     }

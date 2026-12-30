@@ -124,7 +124,7 @@ private fun DockMenu(actions: DockActions) {
                 open = false
                 actions.onNewTab()
             }
-            MenuItem("Nova aba privada", NeonIcons.Shield) {
+            MenuItem("Nova aba privada", NeonIcons.Lock) {
                 open = false
                 actions.onNewPrivateTab()
             }
@@ -154,6 +154,10 @@ private fun DockMenu(actions: DockActions) {
             MenuItem("Favoritos e histórico", NeonIcons.History) {
                 open = false
                 actions.onLibrary()
+            }
+            MenuItem("Painel de segurança", NeonIcons.Shield) {
+                open = false
+                actions.onSecurityPanel()
             }
             MenuItem("Configurações", NeonIcons.Settings) {
                 open = false

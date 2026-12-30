@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de segurança</title>
+<link rel="stylesheet" href="shared/panel.css">
+</head>
+<body>
+<header id="top">
+  <div class="bar">
+    <h1>Painel de segurança</h1>
+    <button id="mode" type="button" aria-pressed="false"></button>
+  </div>
+  <label class="site"><span>Site analisado</span><select id="tab"></select></label>
+  <nav id="nav" aria-label="Seções"></nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status"></div>
+<script src="shared/trackers.js"></script>
+<script src="shared/core.js"></script>
+<script src="bridge.js"></script>
+<script src="shared/tools.js"></script>
+<script src="store.js"></script>
+<script src="shared/panel.js"></script>
+</body>
+</html>
