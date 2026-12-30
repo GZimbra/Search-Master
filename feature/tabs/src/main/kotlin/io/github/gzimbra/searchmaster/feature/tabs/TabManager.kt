@@ -49,6 +49,8 @@ class TabManager(private val engine: BrowserEngine) {
         val image = capture()?.takeIf { isOpen(id) }
         if (image != null) {
             fullShot = id to image
+            // A foto cheia já serve ao card; a reduzida a substitui para liberar memória.
+            _thumbnails.update { it + (id to image) }
             val small = withContext(Dispatchers.Default) { image.shrink(THUMBNAIL_WIDTH_PX) }
             if (isOpen(id)) _thumbnails.update { it + (id to small) }
         }
@@ -59,8 +61,8 @@ class TabManager(private val engine: BrowserEngine) {
     internal fun imageOf(id: String): ImageBitmap? =
         fullShot?.takeIf { it.first == id }?.second ?: _thumbnails.value[id]
 
-    /** A foto cheia pesa alguns MB: só vive enquanto a grade está aberta. */
-    internal fun releaseFullShot() {
+    /** A foto cheia pesa alguns MB: só vive durante a transição e com a grade aberta. */
+    fun releaseFullShot() {
         fullShot = null
     }
 

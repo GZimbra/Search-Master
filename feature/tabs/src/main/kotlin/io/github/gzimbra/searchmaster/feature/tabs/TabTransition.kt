@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.LayoutCoordinates
 import io.github.gzimbra.searchmaster.designsystem.Motion
@@ -34,8 +35,11 @@ private const val MAX_LAYOUT_FRAMES = 4
 private const val RIPPLE_STEP = 0.05f
 private const val RIPPLE_MAX_CARDS = 6
 
-/** Página "voando" entre a tela cheia e o card. [card] null = ainda esperando a grade ser medida. */
-internal data class Hero(val id: String, val image: ImageBitmap?, val card: Rect?)
+/**
+ * Página "voando" entre a tela cheia e o card. [card] null = ainda esperando a grade ser medida.
+ * [tint] = cor do botão de onde a aba nova cresce.
+ */
+internal data class Hero(val id: String, val image: ImageBitmap?, val card: Rect?, val tint: Color? = null)
 
 /**
  * Um valor só, [reveal] (0 = página, 1 = grade), move tudo na troca entre navegador e grade: a
@@ -70,8 +74,8 @@ class TabTransition internal constructor(startOpen: Boolean) {
     /** Foto da página em resolução cheia, venha do motor ou do Compose (página inicial). */
     var pageCapture: suspend () -> ImageBitmap? = { null }
 
-    /** Página anterior, atrás da aba nova enquanto ela entra. */
-    var underlay by mutableStateOf<ImageBitmap?>(null)
+    /** Aba anterior, viva atrás da nova enquanto ela entra. */
+    var enteringOver by mutableStateOf<Tab?>(null)
         private set
     private var enteringId by mutableStateOf<String?>(null)
 
@@ -100,8 +104,14 @@ class TabTransition internal constructor(startOpen: Boolean) {
         if (id != null && hero?.id != id) {
             // Outra aba escolhida com a grade ainda chegando: a grade termina de chegar neste quadro.
             if (reveal.value < 1f) reveal.snapTo(1f)
-            hero = Hero(id, image(id), origin ?: anchors.rectOf(id) ?: anchors.fallbackRect())
+            hero = Hero(
+                id = id,
+                image = image(id).takeIf { origin == null },
+                card = origin?.rect ?: anchors.rectOf(id) ?: anchors.fallbackRect(),
+                tint = origin?.color
+            )
             heroAlpha.snapTo(1f)
+            if (origin != null) awaitComposition()
         }
         animateReveal(0f)
         gridVisible = false
@@ -113,22 +123,26 @@ class TabTransition internal constructor(startOpen: Boolean) {
         closing = false
     }
 
-    /** Aba nova aberta de dentro do navegador: sobe por cima da foto da página anterior. */
-    suspend fun enterTab(previous: ImageBitmap?, open: () -> String) {
+    /** Aba nova aberta de dentro do navegador: sobe por cima da página anterior, sem esperar nada. */
+    suspend fun enterTab(previous: Tab?, open: () -> String) {
         entering.snapTo(0f)
         val id = open()
-        underlay = previous
+        enteringOver = previous
         enteringId = id
         try {
+            awaitComposition()
             entering.animateTo(1f, spec)
         } finally {
             // Outra aba nova pode ter assumido o lugar no meio do caminho.
             if (enteringId == id) {
                 enteringId = null
-                underlay = null
+                enteringOver = null
             }
         }
     }
+
+    /** A aba nova é criada e composta num quadro longo: passa parado, senão come o começo do movimento. */
+    private suspend fun awaitComposition() = repeat(2) { withFrameNanos { } }
 
     private suspend fun animateReveal(target: Float) {
         reveal.animateTo(target, spec, initialVelocity = velocity) { this@TabTransition.velocity = velocity }

@@ -13,12 +13,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
@@ -94,11 +94,14 @@ private fun HeroLayer(transition: TabTransition) {
     Canvas(Modifier.fillMaxSize()) {
         val rect = transition.heroRect() ?: return@Canvas
         val progress = transition.reveal.value.coerceIn(0f, 1f)
-        val radius = CornerRadius(PreviewCorner.toPx() * progress)
-        val image = transition.hero?.image
+        val hero = transition.hero
+        val image = hero?.image
+        // Saindo de um botão em pílula, começa em pílula.
+        val corner = if (hero?.tint != null) (hero.card?.height ?: 0f) / 2f else PreviewCorner.toPx()
+        val radius = CornerRadius(corner * progress)
         if (image == null) {
             val alpha = (progress / DISSOLVE_SPAN).coerceAtMost(1f)
-            val fill = Brush.verticalGradient(listOf(NeonPalette.Panel, NeonPalette.Deep), rect.top, rect.bottom)
+            val fill = lerp(NeonPalette.Panel, hero?.tint ?: NeonPalette.Panel, progress)
             drawRoundRect(fill, rect.topLeft, rect.size, radius, alpha = alpha)
         } else {
             clip.rewind()

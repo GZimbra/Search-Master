@@ -3,15 +3,18 @@ package io.github.gzimbra.searchmaster.feature.tabs
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.toSize
 
 private const val FALLBACK_SCALE = 0.5f
 
+internal class Launch(val rect: Rect, val color: Color)
+
 /** Onde estão, na tela, a página, as miniaturas dos cards e os botões de nova aba. */
 internal class TabAnchors {
     private val items = HashMap<String, LayoutCoordinates>()
-    private var launch: Rect? = null
+    private var launch: Launch? = null
 
     /** Base das coordenadas: a camada em que a página voa. */
     var root: LayoutCoordinates? = null
@@ -25,12 +28,12 @@ internal class TabAnchors {
         items.remove(key)
     }
 
-    /** A próxima aba cresce a partir de [key] (botão), não de um card. */
-    fun launchFrom(key: String) {
-        launch = rectOf(key)
+    /** A próxima aba cresce a partir de [key] (botão da cor [color]), não de um card. */
+    fun launchFrom(key: String, color: Color) {
+        launch = rectOf(key)?.let { Launch(it, color) }
     }
 
-    fun takeLaunch(): Rect? = launch.also { launch = null }
+    fun takeLaunch(): Launch? = launch.also { launch = null }
 
     fun rectOf(key: String): Rect? = rectOf(items[key])
 

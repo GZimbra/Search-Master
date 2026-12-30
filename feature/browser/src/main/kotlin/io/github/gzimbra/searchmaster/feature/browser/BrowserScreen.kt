@@ -93,7 +93,7 @@ fun BrowserScreen(
         )
         BarArea(visible = marks.showBar && !editing, marks = marks, onOpen = navigate)
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().onPlaced { transition.page = it }) {
-            PageStack(tab, UrlDisplay.isHome(state.url), transition, quickLinks, onOpen = navigate)
+            PageStack(tabs, tab, transition, quickLinks, onOpen = navigate)
             // Sobre a página, sem ocupar altura: o conteúdo não pula ao começar/terminar o carregamento.
             SessionLoadProgress(session, Modifier.align(Alignment.TopCenter))
             SuggestionsOverlay(

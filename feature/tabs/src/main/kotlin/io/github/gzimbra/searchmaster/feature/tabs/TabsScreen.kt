@@ -103,7 +103,11 @@ internal fun TabsScreen(
             Actions(
                 onNewTab = { private ->
                     whenOpen {
-                        transition.anchors.launchFrom(if (private) ANCHOR_NEW_PRIVATE else ANCHOR_NEW)
+                        if (private) {
+                            transition.anchors.launchFrom(ANCHOR_NEW_PRIVATE, NeonPalette.TextMid)
+                        } else {
+                            transition.anchors.launchFrom(ANCHOR_NEW, NeonPalette.Red)
+                        }
                         onNewTab(private)
                     }
                 },
