@@ -73,6 +73,17 @@ adb shell input keyevent KEYCODE_ENTER
 sleep 30
 shot 03-wikipedia
 
+# Painel de segurança: abre pelo cadeado e mostra o tráfego real da página.
+tap "Conexão segura"
+sleep 8
+shot 09-painel-resumo
+for section in Tráfego Cookies Extensões Proteções; do
+  # As seções são conteúdo web: se a árvore de acessibilidade do Gecko não as expuser, segue sem a foto.
+  if (tap "$section"); then sleep 5; shot "09-painel-$section"; fi
+done
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+
 tap "Menu"
 sleep 2
 shot 04-menu

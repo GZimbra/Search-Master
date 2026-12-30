@@ -39,6 +39,9 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/android' }}
 
+      - name: Painel de segurança (regras e coletor em Node)
+        run: node --test panel-tests/core.test.mjs
+
       - name: Formatação (ktlint) e detekt
         run: ./gradlew spotlessCheck detekt
 

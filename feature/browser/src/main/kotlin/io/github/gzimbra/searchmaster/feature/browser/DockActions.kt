@@ -16,5 +16,6 @@ internal class DockActions(
     val bookmarked: Boolean,
     /** null = página inicial ou já está nos atalhos. */
     val onAddToHome: (() -> Unit)?,
-    val onSettings: () -> Unit
+    val onSettings: () -> Unit,
+    val onSecurityPanel: () -> Unit
 )

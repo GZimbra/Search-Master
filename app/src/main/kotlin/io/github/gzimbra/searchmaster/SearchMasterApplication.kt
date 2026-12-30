@@ -38,7 +38,9 @@ class SearchMasterApplication : Application() {
     val downloadCenter by lazy { DownloadCenter(contentResolver, downloads, DownloadSaver(this)) }
     private val logins by lazy { LoginRepository(database.logins(), LoginCipher()) }
 
-    val engine: BrowserEngine by lazy { GeckoBrowserEngine(this, logins) }
+    val engine: BrowserEngine by lazy {
+        GeckoBrowserEngine(this, logins, AppPanelData(bookmarks, history, logins, downloads))
+    }
 
     /** Sobrevive à recriação da Activity; sessões do Gecko não podem vazar a cada rotação. */
     val tabManager: TabManager by lazy { TabManager(engine).also { HistoryRecorder(it, history, MainScope()).start() } }

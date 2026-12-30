@@ -25,6 +25,15 @@ interface EngineHost {
 
     /** `<input type=file>`. URIs (content:// ou file://) escolhidas; null ou vazio = cancelado. */
     suspend fun pickFiles(mimeTypes: List<String>, multiple: Boolean): List<String>?
+
+    /** Extensão quer instalar, atualizar ou ganhar permissão. Só o toque do usuário devolve true. */
+    suspend fun confirmExtension(prompt: ExtensionPrompt): Boolean = false
+
+    /** Janela de uma extensão: aba comum ou, com [popup], a janelinha do botão dela. false = recusar. */
+    fun onExtensionWindow(session: EngineSession, popup: Boolean): Boolean = false
+
+    /** Exportação do painel de segurança: grava [text] em Downloads. */
+    suspend fun saveText(fileName: String, mimeType: String, text: String): Boolean = false
 }
 
 /** Corpo de um download. [body] deve ser lido fora da main thread e fechado por quem consome. */

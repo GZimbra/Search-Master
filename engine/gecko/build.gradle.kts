@@ -13,6 +13,7 @@ dependencies {
     api(projects.engine.api)
     // Único módulo autorizado a depender do GeckoView (verificado em :architecture-tests).
     implementation(libs.geckoview)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
     androidTestImplementation(libs.androidx.test.runner)

@@ -139,9 +139,11 @@ class MainActivity : ComponentActivity() {
                             actions = AppActions(
                                 onOpenFile = ::launchOpenFile,
                                 onMakeDefaultBrowser = ::requestDefaultBrowser,
-                                downloads = downloadsUi()
+                                downloads = downloadsUi(),
+                                onOpenSecurityPanel = ::openSecurityPanel
                             )
                         )
+                        ExtensionDialogs(host)
                     }
                 }
             }
@@ -178,6 +180,23 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
             app.tabManager.open(url)
+            showBrowser.tryEmit(Unit)
+        }
+    }
+
+    /** Painel de segurança numa aba, apontado para o site atual. Reaproveita a aba do painel se já existir. */
+    private fun openSecurityPanel() {
+        val tabs = app.tabManager
+        val pageUrl = tabs.state.value.selected?.session?.state?.value?.url.orEmpty()
+        lifecycleScope.launch {
+            val url = app.engine.securityPanelUrl(pageUrl)
+            if (url == null) {
+                val text = "O painel de segurança não carregou. Feche e abra o navegador."
+                Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            tabs.state.value.tabs.filter { UrlDisplay.isPanel(it.session.state.value.url) }.forEach { tabs.close(it.id) }
+            tabs.open(url)
             showBrowser.tryEmit(Unit)
         }
     }
@@ -250,7 +269,12 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Ações do app que precisam da Activity. */
-private class AppActions(val onOpenFile: () -> Unit, val onMakeDefaultBrowser: () -> Unit, val downloads: DownloadsUi)
+private class AppActions(
+    val onOpenFile: () -> Unit,
+    val onMakeDefaultBrowser: () -> Unit,
+    val downloads: DownloadsUi,
+    val onOpenSecurityPanel: () -> Unit
+)
 
 /**
  * O navegador fica sempre composto; abas e configurações sobem por cima. Assim a GeckoView
@@ -292,6 +316,7 @@ private fun AppContent(
         onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
         onOpenDownloads = { openLibrary(LibraryTab.Downloads) },
         onOpenFile = actions.onOpenFile,
+        onOpenSecurityPanel = actions.onOpenSecurityPanel,
         suggestionSource = app.suggestions,
         bookmarksBar = app.bookmarksBar,
         quickLinks = app.quickLinks

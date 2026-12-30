@@ -50,6 +50,7 @@ fun BrowserScreen(
     onOpenLibrary: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenFile: () -> Unit,
+    onOpenSecurityPanel: () -> Unit,
     suggestionSource: SuggestionSource,
     bookmarksBar: BookmarksBarSource,
     quickLinks: QuickLinksStore,
@@ -89,7 +90,8 @@ fun BrowserScreen(
             onReloadOrStop = { if (state.isLoading) session.stop() else session.reload() },
             onEditingChange = { editing = it },
             onQueryChange = { query = it },
-            fill = fill
+            fill = fill,
+            onOpenSecurity = onOpenSecurityPanel
         )
         BarArea(visible = marks.showBar && !editing, marks = marks, onOpen = navigate)
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -116,6 +118,7 @@ fun BrowserScreen(
             actions = dockActions(
                 session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenDownloads, onOpenFile,
                 onOpenSettings,
+                onOpenSecurityPanel,
                 onAddToHome = addToHome(quickLinks, state, tab.isPrivate)
             )
         )
@@ -148,6 +151,7 @@ private fun dockActions(
     onOpenDownloads: () -> Unit,
     onOpenFile: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSecurityPanel: () -> Unit,
     onAddToHome: (() -> Unit)?
 ) = DockActions(
     onBack = session::goBack,
@@ -162,7 +166,8 @@ private fun dockActions(
     onToggleBookmark = marks.toggle.takeIf { marks.canBookmark },
     bookmarked = marks.bookmarked,
     onAddToHome = onAddToHome,
-    onSettings = onOpenSettings
+    onSettings = onOpenSettings,
+    onSecurityPanel = onOpenSecurityPanel
 )
 
 /** Doca some enquanto digita: o teclado e as sugestões ficam com o espaço. */
