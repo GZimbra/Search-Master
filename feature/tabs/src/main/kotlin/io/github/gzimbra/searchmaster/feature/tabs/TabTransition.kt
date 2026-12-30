@@ -111,6 +111,7 @@ class TabTransition internal constructor(startOpen: Boolean) {
                 tint = origin?.color
             )
             heroAlpha.snapTo(1f)
+            if (origin != null) awaitComposition()
         }
         animateReveal(0f)
         gridVisible = false
@@ -129,6 +130,7 @@ class TabTransition internal constructor(startOpen: Boolean) {
         enteringOver = previous
         enteringId = id
         try {
+            awaitComposition()
             entering.animateTo(1f, spec)
         } finally {
             // Outra aba nova pode ter assumido o lugar no meio do caminho.
@@ -138,6 +140,9 @@ class TabTransition internal constructor(startOpen: Boolean) {
             }
         }
     }
+
+    /** A aba nova é criada e composta num quadro longo: passa parado, senão come o começo do movimento. */
+    private suspend fun awaitComposition() = repeat(2) { withFrameNanos { } }
 
     private suspend fun animateReveal(target: Float) {
         reveal.animateTo(target, spec, initialVelocity = velocity) { this@TabTransition.velocity = velocity }

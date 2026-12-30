@@ -94,11 +94,14 @@ private fun HeroLayer(transition: TabTransition) {
     Canvas(Modifier.fillMaxSize()) {
         val rect = transition.heroRect() ?: return@Canvas
         val progress = transition.reveal.value.coerceIn(0f, 1f)
-        val radius = CornerRadius(PreviewCorner.toPx() * progress)
-        val image = transition.hero?.image
+        val hero = transition.hero
+        val image = hero?.image
+        // Saindo de um botão em pílula, começa em pílula.
+        val corner = if (hero?.tint != null) (hero.card?.height ?: 0f) / 2f else PreviewCorner.toPx()
+        val radius = CornerRadius(corner * progress)
         if (image == null) {
             val alpha = (progress / DISSOLVE_SPAN).coerceAtMost(1f)
-            val fill = lerp(NeonPalette.Panel, transition.hero?.tint ?: NeonPalette.Panel, progress)
+            val fill = lerp(NeonPalette.Panel, hero?.tint ?: NeonPalette.Panel, progress)
             drawRoundRect(fill, rect.topLeft, rect.size, radius, alpha = alpha)
         } else {
             clip.rewind()
