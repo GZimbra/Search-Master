@@ -31,6 +31,8 @@ import kotlinx.coroutines.withContext
  * links de app abrem o app, `<input type=file>` usa o
  * seletor do sistema. Criar em onCreate (registra launchers de resultado).
  */
+// Um método por pedido do motor (EngineHost).
+@Suppress("TooManyFunctions")
 class AppEngineHost(
     private val activity: ComponentActivity,
     private val tabs: TabManager,

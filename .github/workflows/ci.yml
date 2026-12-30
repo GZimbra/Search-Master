@@ -74,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Sem secrets de keystore o APK é assinado com a chave de debug: só para teste.
-          name: searchmaster-release-arm64-v8a${{ env.HAS_KEYSTORE != 'true' && '-debugsigned' || '' }}
+          name: agora-release-arm64-v8a${{ env.HAS_KEYSTORE != 'true' && '-debugsigned' || '' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: searchmaster-release-*
+          pattern: agora-release-*
           merge-multiple: true
           path: apk
       - name: Publicar pré-release
@@ -116,8 +116,8 @@ jobs:
           apk=$(ls apk/*.apk | head -1)
           suffix=""
           [ "${{ needs.build.outputs.signed }}" = "true" ] || suffix="-debugsigned"
-          cp "$apk" "searchmaster-${TAG}-arm64-v8a${suffix}.apk"
-          gh release create "$TAG" "searchmaster-${TAG}-arm64-v8a${suffix}.apk" \
+          cp "$apk" "agora-${TAG}-arm64-v8a${suffix}.apk"
+          gh release create "$TAG" "agora-${TAG}-arm64-v8a${suffix}.apk" \
             --repo "$GITHUB_REPOSITORY" --target "${{ github.event.pull_request.head.sha || github.sha }}" --prerelease \
             --title "Build ${{ github.run_number }} (${{ github.event.pull_request.head.sha || github.sha }})" \
             --notes "APK de teste gerado pelo CI. Sufixo -debugsigned = assinado com chave de debug: instala, mas não serve para publicar."

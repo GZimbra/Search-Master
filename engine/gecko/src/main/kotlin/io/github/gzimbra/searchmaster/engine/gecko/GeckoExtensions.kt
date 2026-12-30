@@ -17,6 +17,7 @@ import org.mozilla.geckoview.WebExtensionController
  * Extensões do catálogo da Mozilla. O Gecko confere a assinatura do pacote; aqui ficam o pedido de
  * confirmação ao usuário, a lista, as ações e as janelas que elas abrem. Main thread.
  */
+@Suppress("TooManyFunctions")
 internal class GeckoExtensions(
     private val runtime: GeckoRuntime,
     private val scope: CoroutineScope,
@@ -170,9 +171,9 @@ internal class GeckoExtensions(
     private fun window(open: Boolean, popup: Boolean): GeckoResult<GeckoSession>? {
         val host = host() ?: return null
         val session = newSession(open).apply { isPopup = popup }
-        if (host.onExtensionWindow(session, popup)) return GeckoResult.fromValue(session.geckoSession.value)
-        session.close()
-        return null
+        val accepted = host.onExtensionWindow(session, popup)
+        if (!accepted) session.close()
+        return if (accepted) GeckoResult.fromValue(session.geckoSession.value) else null
     }
 
     private suspend fun confirm(

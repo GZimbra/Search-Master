@@ -24,7 +24,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Search Master docviewer">
+<meta name="generator" content="Ágora docviewer">
 <title>Documento</title>
 <style>
 ${css}</style>

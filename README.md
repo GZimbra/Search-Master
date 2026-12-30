@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/img/banner.svg" width="100%" alt="Search Master: navegador Android com GeckoView" />
+  <img src="docs/img/banner.svg" width="100%" alt="Ágora: navegador Android com GeckoView" />
 
-  <h1>《 Search Master — Navegador Android com GeckoView 》</h1>
+  <h1>《 Ágora — Navegador Android com GeckoView 》</h1>
 
   <p>Navegador em Kotlin e Jetpack Compose sobre o motor do Firefox, com importação de dados do Chrome e senhas cifradas no aparelho.</p>
 
@@ -32,6 +32,8 @@
 - [Licença](#licença)
 
 ## Sobre o Repositório
+
+O navegador se chamava Search Master. O `applicationId` e a chave de assinatura continuam os mesmos, para o APK novo instalar por cima do antigo sem perder dados.
 
 O repositório tem duas branches independentes: **`android`**, esta, e **[`windows`](https://github.com/GZimbra/Search-Master/tree/windows)**, a versão desktop em C# com WPF e WebView2.
 
@@ -127,7 +129,7 @@ Versões fixadas em `gradle/libs.versions.toml`. SDK: `minSdk 26`, `compileSdk 3
 
 ### Instalar o APK
 
-1. Baixe o APK mais recente em [Releases](https://github.com/gzimbra/search-master/releases) (arquivos `searchmaster-build-*-arm64-v8a*.apk`).
+1. Baixe o APK mais recente em [Releases](https://github.com/gzimbra/search-master/releases) (arquivos `agora-build-*-arm64-v8a*.apk`).
 2. No Android, permita "Instalar apps desconhecidos" para o navegador/gerenciador de arquivos usado.
 3. Abra o APK e instale.
 

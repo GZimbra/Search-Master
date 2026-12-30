@@ -68,9 +68,7 @@ fun BrowserScreen(
     val fill = remember { AddressFill() }
     val scope = rememberCoroutineScope()
     val suggestions by rememberSuggestions(suggestionSource, if (editing) query else "")
-
     val marks = rememberBookmarks(bookmarksBar, state, tab.isPrivate)
-
     val sink = remember { FocusRequester() }
     val dismissInput = rememberInputDismisser(sink)
     val navigate: (String) -> Unit = { url ->
@@ -117,9 +115,7 @@ fun BrowserScreen(
             tabCount = tabs.tabs.size,
             actions = dockActions(
                 session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenDownloads, onOpenFile,
-                onOpenSettings,
-                onOpenSecurityPanel,
-                onAddToHome = addToHome(quickLinks, state, tab.isPrivate)
+                onOpenSettings, onOpenSecurityPanel, addToHome(quickLinks, state, tab.isPrivate)
             )
         )
     }

@@ -44,8 +44,8 @@ internal class GeckoMonitor(
             sender: WebExtension.MessageSender
         ): GeckoResult<Any>? {
             // Só páginas da própria extensão. Script injetado em site não fala com o app.
-            if (sender.environmentType != WebExtension.MessageSender.ENV_TYPE_EXTENSION) return null
-            val text = message as? String ?: return null
+            val trusted = sender.environmentType == WebExtension.MessageSender.ENV_TYPE_EXTENSION
+            val text = (message as? String)?.takeIf { trusted } ?: return null
             return scope.geckoResult<Any>("""{"error":"Falha no app"}""") { answer(text) }
         }
 

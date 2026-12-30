@@ -39,7 +39,7 @@ internal fun BrowserSection(prefs: BrowserPrefs, onMakeDefaultBrowser: () -> Uni
             ActionItem(
                 icon = NeonIcons.Document,
                 label = "PDF e HTML do aparelho",
-                detail = "Ao abrir um arquivo, escolha Search Master e toque em \"Sempre\""
+                detail = "Ao abrir um arquivo, escolha Ágora e toque em \"Sempre\""
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,

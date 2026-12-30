@@ -24,12 +24,6 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.ExtensionPrompt
 import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
-import kotlinx.coroutines.CompletableDeferred
-
-/** Pedido de extensão e a resposta que o motor espera. */
-class PendingPrompt(val prompt: ExtensionPrompt) {
-    val answer = CompletableDeferred<Boolean>()
-}
 
 private const val POPUP_HEIGHT = 0.75f
 

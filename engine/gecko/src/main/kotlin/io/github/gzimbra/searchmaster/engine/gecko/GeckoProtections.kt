@@ -65,12 +65,11 @@ internal class GeckoProtections(context: Context) {
     /** false = opção ou valor desconhecido. */
     fun set(id: String, value: Any): Boolean {
         val item = ITEMS.firstOrNull { it.id == id } ?: return false
-        when {
-            item.options.isEmpty() && value is Boolean -> prefs.edit { putBoolean(id, value) }
-            item.options.any { it.value == value } -> prefs.edit { putString(id, value.toString()) }
-            else -> return false
-        }
-        return true
+        val isSwitch = item.options.isEmpty() && value is Boolean
+        val isChoice = item.options.any { it.value == value }
+        if (isSwitch) prefs.edit { putBoolean(id, value as Boolean) }
+        if (isChoice) prefs.edit { putString(id, value.toString()) }
+        return isSwitch || isChoice
     }
 
     fun toJson(): JSONArray = JSONArray().apply {
@@ -125,7 +124,7 @@ internal class GeckoProtections(context: Context) {
                 "Bloqueio de rastreadores",
                 "Impede que empresas de rastreamento carreguem e separa os cookies de cada site.",
                 listOf(
-                    Option("strict", "Rigoroso", "Bloqueia o que está nas listas da Mozilla. Alguns sites podem falhar."),
+                    Option("strict", "Rigoroso", "Bloqueia as listas da Mozilla. Alguns sites podem falhar."),
                     Option("standard", "Padrão", "Bloqueia o principal e deixa passar o que costuma quebrar páginas."),
                     Option("off", "Desligado", "Nada é bloqueado e os cookies são compartilhados entre sites.")
                 )
