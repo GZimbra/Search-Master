@@ -21,7 +21,7 @@ class GeckoBrowserEngine(
     private val runtime by lazy { GeckoRuntimeProvider.get(appContext, logins) }
 
     /** Junto do runtime: proteções e coletor valem desde a primeira página. */
-    private val monitor by lazy {
+    private val monitor: GeckoMonitor by lazy {
         GeckoMonitor(appContext, runtime, panelData, scope, { host }) { open -> newSession(false, open) }
             .also { it.start() }
     }
@@ -30,7 +30,7 @@ class GeckoBrowserEngine(
 
     override fun createSession(private: Boolean): EngineSession = newSession(private, openNow = true)
 
-    private fun newSession(private: Boolean, openNow: Boolean) =
+    private fun newSession(private: Boolean, openNow: Boolean): GeckoEngineSession =
         GeckoEngineSession(runtime, private, appContext, { host }, monitor, openNow)
 
     override suspend fun securityPanelUrl(pageUrl: String): String? = monitor.panelUrl(pageUrl)
