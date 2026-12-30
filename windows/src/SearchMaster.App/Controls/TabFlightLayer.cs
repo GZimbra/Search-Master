@@ -15,12 +15,19 @@ public sealed class TabFlightLayer : FrameworkElement
     private const double Stiffness = 20;
     private const double CornerRadius = 14;
 
-    /// <summary>Quadro atrasado não vira salto: a mola anda no máximo isto por quadro.</summary>
-    private const double MaxFrameSeconds = 1 / 30.0;
+    /// <summary>Máquina lenta perde quadros, mas a transição dura o mesmo; só uma travada longa é cortada.</summary>
+    private const double MaxFrameSeconds = 0.1;
+
+    /// <summary>Os primeiros quadros carregam o layout da grade: contam como normais, para não começar com um salto.</summary>
+    private const int WarmupFrames = 2;
+    private const double WarmupFrameSeconds = 1 / 60.0;
 
     private Spring _spring = new(0);
     private TimeSpan _last;
     private bool _running;
+
+    /// <summary>Quadros desenhados no voo atual ou no último.</summary>
+    public int Frames { get; private set; }
     private Action? _done;
     private Brush? _brush;
     private Rect _card;
@@ -72,6 +79,7 @@ public sealed class TabFlightLayer : FrameworkElement
         if (_running) return;
         _running = true;
         _last = TimeSpan.Zero;
+        Frames = 0;
         CompositionTarget.Rendering += OnFrame;
     }
 
@@ -112,8 +120,9 @@ public sealed class TabFlightLayer : FrameworkElement
         // O WPF pode disparar mais de uma vez para o mesmo quadro.
         var now = ((RenderingEventArgs)e).RenderingTime;
         if (now == _last) return;
-        var seconds = _last == TimeSpan.Zero ? 0 : Math.Min((now - _last).TotalSeconds, MaxFrameSeconds);
+        var seconds = _last == TimeSpan.Zero ? 0 : Math.Min((now - _last).TotalSeconds, Frames <= WarmupFrames ? WarmupFrameSeconds : MaxFrameSeconds);
         _last = now;
+        Frames++;
         _spring.Step(seconds, Stiffness / ThemeManager.Settings.DurationScale);
         Moved?.Invoke(_spring.Value);
         InvalidateVisual();

@@ -67,11 +67,13 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Shot("20-abas-meio-do-caminho");
             w.ShowOverlay(Overlay.Tabs);
             Check(Math.Abs(w.Flight.Reveal - 0.5) < 0.01, $"inverter não salta ({w.Flight.Reveal:F2})");
-            await Wait(1200);
+            await WaitFlight("reabrir a grade");
             Check(w.Flight.Reveal == 1 && w.TabsOverview.Visibility == Visibility.Visible, "a grade reabriu inteira");
             w.ShowOverlay(Overlay.None);
-            await Wait(1200);
-            Check(w.Flight.Reveal == 0 && w.Flight.Tab is null && w.WebHost.Visibility == Visibility.Visible && w.TabsOverview.Visibility == Visibility.Collapsed, "a página real voltou depois do voo");
+            await WaitFlight("voltar à página");
+            await Wait(500);
+            Check(w.Flight.Reveal == 0 && w.Flight.Tab is null && w.WebHost.Visibility == Visibility.Visible && w.TabsOverview.Visibility == Visibility.Collapsed,
+                $"a página real voltou depois do voo (reveal {w.Flight.Reveal:F3}, foto {w.Flight.Tab?.Id}, web {w.WebHost.Visibility}, grade {w.TabsOverview.Visibility})");
             Shot("21-abas-pousou-na-pagina");
             await w.ShowTabsOverviewAsync();
             await Wait(1200);
@@ -322,6 +324,14 @@ internal sealed class SelfTest(MainWindow w, string outDir)
     }
 
     /// <summary>Copia a área da janela na tela: pega popups e a superfície do WebView2, que RenderTargetBitmap não vê.</summary>
+    /// <summary>Espera a transição terminar e registra duração e quadros.</summary>
+    private async Task WaitFlight(string what)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (w.Flight.IsFlying && clock.ElapsedMilliseconds < 3000) await Wait(10);
+        Check(!w.Flight.IsFlying, $"{what}: {clock.ElapsedMilliseconds} ms, {w.Flight.Frames} quadros");
+    }
+
     private void Shot(string name)
     {
         try
