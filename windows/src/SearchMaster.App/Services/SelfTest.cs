@@ -56,7 +56,25 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             await w.ShowTabsOverviewAsync();
             await Wait(1200);
             Check(w.Tabs.Count == 3, $"3 abas abertas ({w.Tabs.Count})");
+            Check(!w.Flight.IsFlying && w.Flight.Tab is null, "a página pousou no card");
             Shot("06-abas");
+
+            // Transição da grade: o card cresce até a página, inverte no meio e termina limpo.
+            w.SelectTab(w.Tabs[0]);
+            w.ShowOverlay(Overlay.None);
+            w.Flight.Freeze(0.5);
+            await Wait(300);
+            Shot("20-abas-meio-do-caminho");
+            w.ShowOverlay(Overlay.Tabs);
+            Check(Math.Abs(w.Flight.Reveal - 0.5) < 0.01, $"inverter não salta ({w.Flight.Reveal:F2})");
+            await Wait(1200);
+            Check(w.Flight.Reveal == 1 && w.TabsOverview.Visibility == Visibility.Visible, "a grade reabriu inteira");
+            w.ShowOverlay(Overlay.None);
+            await Wait(1200);
+            Check(w.Flight.Reveal == 0 && w.Flight.Tab is null && w.WebHost.Visibility == Visibility.Visible && w.TabsOverview.Visibility == Visibility.Collapsed, "a página real voltou depois do voo");
+            Shot("21-abas-pousou-na-pagina");
+            await w.ShowTabsOverviewAsync();
+            await Wait(1200);
 
             w.ShowLibrary(LibrarySection.History);
             await Wait(1200);

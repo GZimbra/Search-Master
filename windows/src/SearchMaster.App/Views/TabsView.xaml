@@ -6,14 +6,15 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
     <Grid>
-        <controls:AuroraBackground />
+        <controls:AuroraBackground x:Name="Backdrop" />
         <Grid Margin="32,20,32,24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid>
+            <Grid x:Name="Header">
+                <Grid.RenderTransform><TranslateTransform x:Name="HeaderMove" /></Grid.RenderTransform>
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource IconButton}" Content="&#xE72B;" Click="Back_Click" ToolTip="Voltar ao navegador (Esc)" FontSize="18" />
                     <TextBlock Text="Abas" Style="{StaticResource PageTitle}" Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -24,7 +25,7 @@
             <ScrollViewer Grid.Row="1" Margin="0,20,0,16" VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="Cards">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><controls:ReflowWrapPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -88,7 +89,8 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <Grid Grid.Row="2">
+            <Grid Grid.Row="2" x:Name="ActionBar">
+                <Grid.RenderTransform><TranslateTransform x:Name="ActionBarMove" /></Grid.RenderTransform>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button Style="{StaticResource PrimaryButton}" Click="NewTab_Click" MinWidth="200" Margin="0,0,14,0">
                         <StackPanel Orientation="Horizontal">

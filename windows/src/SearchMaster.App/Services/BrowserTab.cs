@@ -80,6 +80,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     private BitmapSource? _thumbnail;
     public BitmapSource? Thumbnail { get => _thumbnail; set => Set(ref _thumbnail, value); }
 
+    /// <summary>Foto em resolução cheia, só enquanto a grade de abas abre ou está aberta.</summary>
+    public BitmapSource? FullShot { get; set; }
+
     private int _blocked;
     public int Blocked { get => _blocked; private set => Set(ref _blocked, value); }
 
@@ -151,22 +154,36 @@ public sealed class BrowserTab : INotifyPropertyChanged
     }
 
     /// <summary>Miniatura para a grade de abas. Só a aba visível pode ser fotografada.</summary>
-    public async Task CaptureThumbnailAsync()
+    public async Task CaptureThumbnailAsync(bool full = false, CancellationToken late = default)
     {
         if (Core is null || IsHome) return;
         try
         {
             using var ms = new MemoryStream();
             await Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, ms);
+            // Atrasada: a página já foi escondida e a foto pode ter saído em branco.
+            if (late.IsCancellationRequested) return;
             ms.Position = 0;
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.DecodePixelWidth = 480;
+            // 800: o card cresce até a tela cheia sem borrar demais (~1,6 MB por aba).
+            if (!full) bmp.DecodePixelWidth = 800;
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze();
-            Thumbnail = bmp;
+            if (full)
+            {
+                FullShot = bmp;
+                var k = Math.Min(1, 800.0 / bmp.PixelWidth);
+                var small = new CachedBitmap(new TransformedBitmap(bmp, new System.Windows.Media.ScaleTransform(k, k)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                small.Freeze();
+                Thumbnail = small;
+            }
+            else
+            {
+                Thumbnail = bmp;
+            }
             ThumbnailAt = DateTime.UtcNow;
         }
         catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or NotSupportedException)
