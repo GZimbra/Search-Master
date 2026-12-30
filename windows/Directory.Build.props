@@ -7,7 +7,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- Permite compilar o projeto WPF fora do Windows (CI Linux / dev). Executar continua exigindo Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Company>Ágora</Company>
     <Product>Ágora</Product>
     <Copyright>Ágora</Copyright>

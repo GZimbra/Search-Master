@@ -20,9 +20,34 @@ public sealed class SecurityTests : IDisposable
     private static TrafficLog Page()
     {
         var log = new TrafficLog();
+        log.Record(true, "");
         log.SetMainFrame("F");
         log.OnEvent("Network.requestWillBeSent", Request("1", "https://site.com/", "Document"), "");
         return log;
+    }
+
+    [Fact]
+    public void Nothing_is_kept_until_recording_starts_and_open_page_is_partial()
+    {
+        var log = new TrafficLog();
+        log.SetMainFrame("F");
+        log.Navigating("https://site.com/");
+        log.CountApi("canvas", 1, "");
+        log.OnEvent("Network.requestWillBeSent", Request("1", "https://site.com/", "Document"), "");
+        log.Blocked("https://ads.com/a.js", "x");
+        Assert.Empty(log.Requests(0)["list"]!.AsArray());
+
+        log.Record(true, "https://site.com/");
+        Assert.True(log.Partial);
+        Assert.Equal("https://site.com/", (string?)log.Context()["url"]);
+        Assert.Single(log.Context()["apis"]!.AsArray());
+
+        log.OnEvent("Network.requestWillBeSent", Request("2", "https://site.com/", "Document"), "");
+        Assert.False(log.Partial);
+        Assert.Single(log.Requests(0)["list"]!.AsArray());
+
+        log.Record(false, "https://site.com/");
+        Assert.Empty(log.Requests(0)["list"]!.AsArray());
     }
 
     [Fact]

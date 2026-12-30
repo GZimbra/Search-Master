@@ -53,6 +53,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 {
     public AppServices Services { get; }
     public SecurityPanel Security { get; }
+    public Shield Shield { get; }
     public ObservableCollection<BrowserTab> Tabs { get; } = [];
 
     private BrowserTab? _selected;
@@ -97,6 +98,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Services = services;
         Security = new SecurityPanel(this);
+        Shield = new Shield(AppServices.CurrentDataDir, services.AdBlocker, services.Settings, () => Tabs.Any(t => t.IsLoading), Security.ProfileAsync);
+        Shield.Changed += () => { foreach (var t in Tabs) UpdateRequestFilter(t); };
         _startupUrls = startupUrls;
         _selfTestDir = selfTestDir;
         InitializeComponent();
@@ -158,6 +161,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (Tabs.Count == 0) NewTab();
         else if (_startupUrls.Count == 0) SelectTab(Tabs[^1]);
         ApplyBookmarksBar();
+        _ = WarmUpAsync();
+        // Depois do ciclo atual: reabrir o painel fecha a aba antiga e cria outra.
+        Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(Security.UpdateRecording);
 
         if (_selfTestDir is not null) await new SelfTest(this, _selfTestDir).RunAsync();
         else if (SelectedTab?.IsHome == true) FocusAddress();
@@ -186,7 +192,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         s.BlockedTotal += Services.AdBlocker.TakeBlocked();
         if (_selfTestDir is null) Services.SaveSettings();
+        _closing = true;
         foreach (var t in Tabs) t.Dispose();
+        _warm?.Discard(WebHost);
+        _warm = null;
         Security.Close();
     }
 
@@ -392,6 +401,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         tab.Url = url;
         tab.IsLoading = true;
         await EnsureWebViewAsync(tab);
+        await Shield.Installing;
         if (tab.Core is null) return;
         try
         {
@@ -432,12 +442,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (tab.Initializing is null)
         {
-            await tab.EnsureWebViewAsync(Services.Environment, t =>
+            var warm = tab.IsPrivate || tab.IsPanel ? null : TakeWarm();
+            await tab.EnsureWebViewAsync(Services.Environment, warm, t =>
             {
                 t.WebView!.Visibility = t == SelectedTab ? Visibility.Visible : Visibility.Hidden;
-                WebHost.Children.Add(t.WebView);
+                if (warm is null) WebHost.Children.Add(t.WebView);
                 UpdateContentVisibility();
             });
+            if (tab.Core is null) return;
+            if (tab is { IsPrivate: false, IsPanel: false }) await Shield.AttachAsync(tab.Core.Profile);
             if (tab.Core is null) return;
             if (tab.IsPanel) Security.Wire(tab);
             else WireWebView(tab);
@@ -445,6 +458,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else
         {
             await tab.Initializing;
+        }
+    }
+
+    private WarmWebView? _warm;
+    private bool _warming;
+    private bool _closing;
+
+    private WarmWebView? TakeWarm()
+    {
+        var warm = _warm;
+        _warm = null;
+        return warm is { Ready.IsFaulted: false } ? warm : null;
+    }
+
+    /// <summary>Deixa um WebView2 pronto para a próxima aba, quando nada está carregando.</summary>
+    private async Task WarmUpAsync()
+    {
+        if (_warm is not null || _warming || _closing || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 4L << 30) return;
+        _warming = true;
+        try
+        {
+            do await Task.Delay(300);
+            while (!_closing && Tabs.Any(t => t.IsLoading));
+            if (_closing) return;
+            var warm = _warm = WarmWebView.Start(Services.Environment, WebHost);
+            await warm.Ready;
+            if (warm.View.CoreWebView2 is { } core) await Shield.AttachAsync(core.Profile);
+        }
+        catch (Exception e) when (TabMonitor.IsGone(e))
+        {
+            AppServices.Log("Aba de reserva não abriu: " + e.Message);
+            _warm?.Discard(WebHost);
+            _warm = null;
+        }
+        finally
+        {
+            _warming = false;
         }
     }
 
@@ -460,7 +510,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         s.IsReputationCheckingRequired = Services.Settings.SmartScreen;
         core.Profile.PreferredColorScheme = Services.Settings.PreferDarkPages ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Auto;
         Security.ApplyTrackingPrevention(core);
-        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses);
+        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses, Security.IsOpen);
+        monitor.HostRequested += (host, count) =>
+        {
+            // Com o filtro por pedido ligado, quem conta é ele.
+            if (tab.HasRequestFilter || !Services.Settings.AdBlockEnabled || !Services.AdBlocker.IsBlockedHost(host)) return;
+            if (tab.PendingSite is { } site && SiteOf(host).Equals(site, StringComparison.Ordinal)) return;
+            tab.AddBlocked(count);
+            Services.AdBlocker.CountBlocked(count);
+        };
 
         core.SourceChanged += (_, _) =>
         {
@@ -525,6 +583,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         core.NavigationCompleted += (_, e) =>
         {
             tab.IsLoading = false;
+            _ = WarmUpAsync();
             tab.CanGoBack = core.CanGoBack;
             tab.CanGoForward = core.CanGoForward;
             if (tab == SelectedTab) RefreshChrome();
@@ -594,16 +653,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ShowToast("A página travou. Pressione F5 para recarregar.");
         };
 
-        // Bloqueio de anúncios: toda requisição (inclusive iframes e workers) passa pelo filtro.
-        try
-        {
-            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
-        }
-        catch (Exception e) when (e is NotImplementedException or System.Runtime.InteropServices.COMException or ArgumentException)
-        {
-            // Runtime antigo sem filtro por origem (iframes/workers): fica só o documento principal e subrecursos.
-            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-        }
+        UpdateRequestFilter(tab);
         core.WebResourceRequested += (_, e) =>
         {
             if (Services.Settings.GlobalPrivacyControl && e.Request.Uri.StartsWith("http", StringComparison.Ordinal)) e.Request.Headers.SetHeader("Sec-GPC", "1");
@@ -619,7 +669,34 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             monitor.Log.Blocked(e.Request.Uri, "Bloqueado pelo escudo do navegador");
             Services.AdBlocker.CountBlocked();
         };
-        _ = WatchServiceWorkersAsync(tab, core);
+    }
+
+    /// <summary>
+    /// Bloqueio por pedido, só onde o escudo do motor não alcança: aba privada, ou enquanto ele é instalado.
+    /// Com o filtro ligado cada pedido da página (inclusive iframes e workers) espera a thread de UI.
+    /// </summary>
+    private void UpdateRequestFilter(BrowserTab tab)
+    {
+        if (tab.Core is not { } core || tab.IsPanel) return;
+        var wanted = tab.IsPrivate || !Shield.Active;
+        if (wanted == tab.HasRequestFilter) return;
+        tab.HasRequestFilter = wanted;
+        if (wanted && !tab.WatchesServiceWorkers)
+        {
+            tab.WatchesServiceWorkers = true;
+            _ = WatchServiceWorkersAsync(tab, core);
+        }
+        try
+        {
+            if (wanted) core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+            else core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+        }
+        catch (Exception e) when (e is NotImplementedException or System.Runtime.InteropServices.COMException or ArgumentException)
+        {
+            // Runtime antigo sem filtro por origem (iframes/workers): fica só o documento principal e subrecursos.
+            if (wanted) core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+            else core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+        }
     }
 
     /// <summary>
@@ -1292,17 +1369,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else Reload(ignoreCache: false);
     }
 
-    private void Shield_Click(object sender, RoutedEventArgs e)
+    private async void Shield_Click(object sender, RoutedEventArgs e)
     {
         Services.Settings.AdBlockEnabled = !Services.Settings.AdBlockEnabled;
         Services.SaveSettings();
         UpdateBlockedCount();
         ShowToast(Services.Settings.AdBlockEnabled ? "Bloqueio de anúncios ativado" : "Bloqueio de anúncios desativado");
+        await Shield.ApplyAsync();
         if (SelectedTab?.Core is { } core) core.Reload();
     }
 
     /// <summary>O painel mudou o bloqueio: o escudo da barra acompanha.</summary>
-    public void OnProtectionsChanged() => UpdateBlockedCount();
+    public void OnProtectionsChanged()
+    {
+        UpdateBlockedCount();
+        _ = Shield.ApplyAsync();
+    }
 
     private void SecurityIcon_Click(object sender, MouseButtonEventArgs e)
     {
@@ -1465,6 +1547,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var bg = ThemeManager.Palette.Background;
         foreach (var t in Tabs)
             if (t.WebView is { } wv) wv.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);
+        if (_warm is { } warm) warm.View.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);
     }
 
     // ================= Barra de favoritos =================

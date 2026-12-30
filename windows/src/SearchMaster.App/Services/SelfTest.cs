@@ -309,6 +309,23 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         var site = w.SelectedTab!;
         Check(!site.Url.Contains("utm_source", StringComparison.Ordinal), $"link aberto sem rastreamento ({site.Url})");
         var log = site.Monitor!.Log;
+        Check(w.Shield.Active && !site.HasRequestFilter, $"bloqueio pelo motor, sem esperar o app (escudo {w.Shield.Active}, filtro {site.HasRequestFilter})");
+        Check(site.Blocked > 0, $"escudo conta os bloqueios do motor ({site.Blocked})");
+        var gpc = await site.Core!.ExecuteScriptAsync("navigator.globalPrivacyControl === true");
+        Check(gpc == "true", $"Global Privacy Control visível para a página ({gpc})");
+        Check(!log.Recording && log.Requests(0)["list"]!.AsArray().Count == 0, "sem painel aberto nada é registrado");
+
+        // Painel aberto numa página que já carregou: pede para recarregar, e daí em diante registra tudo.
+        w.Security.Open();
+        await WaitLoaded(15000);
+        await Wait(1500);
+        var early = w.SelectedTab!;
+        Check(log is { Recording: true, Partial: true }, "painel liga o registro e avisa que falta o começo da página");
+        Shot("23a-painel-recarregar");
+        var clicked = await early.Core!.ExecuteScriptAsync("(() => { const b = [...document.querySelectorAll('main button')].find(b => b.textContent === 'Recarregar o site'); if (!b) return document.querySelector('main').textContent.slice(0, 200); b.click(); return 'ok'; })()");
+        Note($"recarregar pelo painel: {clicked}");
+        await Wait(9000);
+        Check(!log.Partial, "botão do painel recarregou o site");
         var requests = log.Requests(0)["list"]!.AsArray();
         Check(requests.Count > 20, $"tráfego coletado ({requests.Count} pedidos)");
         Check(requests.Any(r => (string?)r!["type"] == "main_frame" && (int)r["status"]! == 200), "documento principal registrado com resposta");
@@ -330,6 +347,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         Check((string?)(await Ask("page", new { tab = site.Id }))?["html"] is { Length: > 1000 }, "HTML da página lido");
         Check(await Ask("fetch", new { url = "https://exemplo.com/segredo" }) is null, "consulta fora da lista é recusada");
 
+        w.SelectTab(site);
         w.Security.Open();
         await WaitLoaded(15000);
         await Wait(3000);
@@ -375,6 +393,35 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         await w.Security.Extensions.RunAsync(ublock, "remove");
         Note("remoção terminou");
         Check((await w.Security.Extensions.ListAsync()).All(e => (string?)e!["id"] != ublock), "extensão removida");
+        foreach (var t in w.Tabs.Where(t => t.IsPanel).ToList()) w.CloseTab(t);
+        await Wait(500);
+        Check(!log.Recording, "fechar o painel desliga o registro");
+
+        // Desligar e religar o escudo depois que a aba que o instalou já fechou.
+        async Task<string> AdAsync(BrowserTab tab) => await tab.Core!.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+            """{"awaitPromise":true,"returnByValue":true,"expression":"fetch('https://securepubads.g.doubleclick.net/tag/js/gpt.js',{mode:'no-cors'}).then(()=>'passou',()=>'barrado')"}""");
+        w.CloseAllTabs(privateOnly: false);
+        w.NewTab("https://example.com/");
+        await WaitLoaded(20000);
+        var probe = w.SelectedTab!;
+        Check((await AdAsync(probe)).Contains("barrado", StringComparison.Ordinal), "anúncio barrado com o escudo ligado");
+        w.Services.Settings.AdBlockEnabled = false;
+        await w.Shield.ApplyAsync();
+        Check((await AdAsync(probe)).Contains("passou", StringComparison.Ordinal), "escudo desligado deixa passar");
+        w.Services.Settings.AdBlockEnabled = true;
+        await w.Shield.ApplyAsync();
+        var again = await AdAsync(probe);
+        for (var i = 0; i < 10 && !again.Contains("barrado", StringComparison.Ordinal); i++)
+        {
+            Note($"escudo religado ainda deixa passar ({i})");
+            await Wait(500);
+            again = await AdAsync(probe);
+        }
+        Check(w.Shield.Active && again.Contains("barrado", StringComparison.Ordinal), "escudo religado volta a barrar");
+        w.NewTab("https://g1.globo.com/", isPrivate: true);
+        await WaitLoaded(30000);
+        await Wait(3000);
+        Check(w.SelectedTab is { HasRequestFilter: true, Blocked: > 0 }, $"aba privada continua bloqueando ({w.SelectedTab?.Blocked})");
     }
 
     private void Note(string text)

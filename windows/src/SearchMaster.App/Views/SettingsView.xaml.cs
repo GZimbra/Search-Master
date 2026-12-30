@@ -155,6 +155,7 @@ public partial class SettingsView : UserControl
     {
         S.Settings.AdBlockEnabled = AdBlockToggle.IsChecked == true;
         S.SaveSettings();
+        _host?.OnProtectionsChanged();
     }
 
     private async void UpdateList_Click(object sender, RoutedEventArgs e)
@@ -164,6 +165,7 @@ public partial class SettingsView : UserControl
         try
         {
             var n = await S.AdBlocker.UpdateAsync();
+            _host?.OnProtectionsChanged();
             _host?.ShowToast($"Lista atualizada: {n:N0} domínios");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException)

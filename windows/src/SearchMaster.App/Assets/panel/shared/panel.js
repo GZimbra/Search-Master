@@ -50,6 +50,11 @@
   const S = { tab: null, tabs: [], section: "resumo", tech: false, epoch: -1, seq: 0, rows: new Map(), dropped: 0, filter: "todos", text: "", paused: false, timer: 0, run: 0 };
   try { S.tech = localStorage.getItem("tech") === "1"; } catch (_) { /* sem armazenamento */ }
   const tab = () => S.tabs.find((t) => t.id === S.tab);
+  /* No Windows a coleta só roda com o painel aberto: a página que já estava aberta não tem histórico. */
+  const NEEDS_START = ["resumo", "rastreadores", "execucao", "raiox"];
+  const reloadCard = () => card(h("p", {}, `O painel só registra enquanto está aberto, para não deixar os sites lentos. Recarregue ${siteOf()} para analisar a página desde o início.`),
+    h("p", { class: "small muted" }, "O que estiver digitado e não enviado na página se perde."),
+    h("div", { class: "actions" }, btn("Recarregar o site", (e) => busy(e.currentTarget, () => call("reload", { tab: S.tab })), "main")));
   const siteOf = () => { const t = tab(); return t ? C.hostOf(t.url) : ""; };
 
   async function pull() {
@@ -169,7 +174,7 @@
         btn("Exportar HAR", async () => save(`trafego-${siteOf()}-${stamp()}.har`, "application/json", JSON.stringify(C.toHar(await call("export", { tab: S.tab }), "1.0"), null, 1))),
         btn("Exportar CSV", async () => save(`trafego-${siteOf()}-${stamp()}.csv`, "text/csv", C.toCsv([["hora", "metodo", "url", "tipo", "status", "empresa", "categoria", "terceiro", "bloqueado", "enviado", "recebido", "ip"], ...[...S.rows.values()].map((r) => [new Date(r.time).toISOString(), r.method, r.url, r.type, r.status, r.company, r.category, r.third, r.blocked, r.sent, r.received, r.ip])])))),
       setting("Guardar o conteúdo das respostas", "Mostra também o texto que os servidores devolvem. Usa mais memória e vale para os próximos pedidos.", options.responses, (on) => call("options", { responses: on })),
-      count, list, more);
+      tab() && tab().partial && reloadCard(), count, list, more);
     draw();
     return draw;
   }
@@ -455,6 +460,8 @@
     update = null;
     for (const b of $("nav").children) { if (b.dataset.id === id) { b.setAttribute("aria-current", "page"); if (fresh) b.scrollIntoView({ inline: "center", block: "nearest" }); } else b.removeAttribute("aria-current"); }
     if (fresh) { render(h("p", { class: "empty" }, "Carregando…")); window.scrollTo(0, 0); }
+    S.partial = !!(tab() && tab().partial);
+    if (S.partial && NEEDS_START.includes(id)) { render(h("h2", {}, SECTIONS.find((s) => s[0] === id)[1]), reloadCard()); return; }
     try { const redraw = await SECTIONS.find((s) => s[0] === id)[2](run); if (run === S.run) update = redraw || null; }
     catch (e) { if (run === S.run) render(h("p", { class: "warn" }, "Não foi possível carregar esta parte: " + e.message), btn("Tentar de novo", () => go(id))); }
   }
@@ -462,7 +469,7 @@
     S.tabs = await call("tabs").catch(() => []);
     const select = $("tab");
     const wanted = first && location.hash.startsWith("#u=") ? decodeURIComponent(location.hash.slice(3).split("&")[0]) : "";
-    if (wanted) { const hit = S.tabs.find((t) => t.url === wanted) || S.tabs.find((t) => C.hostOf(t.url) === C.hostOf(wanted)); if (hit) S.tab = hit.id; }
+    if (wanted) { const id = Number((/&t=(\d+)/.exec(location.hash) || [])[1]); const hit = S.tabs.find((t) => t.id === id) || S.tabs.find((t) => t.url === wanted) || S.tabs.find((t) => C.hostOf(t.url) === C.hostOf(wanted)); if (hit) S.tab = hit.id; }
     if (!S.tabs.some((t) => t.id === S.tab)) { S.tab = S.tabs.length ? S.tabs[S.tabs.length - 1].id : null; S.rows.clear(); S.seq = 0; S.epoch = -1; }
     const key = S.tabs.map((t) => t.id + t.url + t.title).join("|");
     if (key !== refreshTabs.key && document.activeElement !== select) {
@@ -478,9 +485,10 @@
       try {
         await refreshTabs();
         heading();
+        if (S.partial !== !!(tab() && tab().partial) && (NEEDS_START.includes(S.section) || S.section === "trafego")) await go(S.section);
         const live = SECTIONS.find((s) => s[0] === S.section)[3];
         // Só redesenha com novidade: não derruba rolagem nem foco à toa.
-        if (live && (await pull())) { if (update) update(); else if (S.section !== "trafego") await SECTIONS.find((s) => s[0] === S.section)[2](S.run); }
+        if (live && !(S.partial && NEEDS_START.includes(S.section)) && (await pull())) { if (update) update(); else if (S.section !== "trafego") await SECTIONS.find((s) => s[0] === S.section)[2](S.run); }
       } catch (_) { /* coletor reiniciando: tenta no próximo ciclo */ }
     }
     S.timer = setTimeout(tick, 1200);

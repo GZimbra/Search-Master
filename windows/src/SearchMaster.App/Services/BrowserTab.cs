@@ -29,11 +29,16 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Aba do painel de segurança: página do próprio app, com perfil separado.</summary>
     public bool IsPanel { get; }
 
-    /// <summary>Coletor de tráfego. Null no painel e enquanto a aba não carregou nada.</summary>
+    /// <summary>Coletor do painel. Null no painel e enquanto a aba não carregou nada.</summary>
     public Security.TabMonitor? Monitor { get; set; }
     public WebView2? WebView { get; private set; }
     public CoreWebView2? Core => WebView?.CoreWebView2;
     public Task? Initializing { get; private set; }
+
+    /// <summary>O filtro por pedido está ligado nesta aba (ver MainWindow.UpdateRequestFilter).</summary>
+    public bool HasRequestFilter { get; set; }
+
+    public bool WatchesServiceWorkers { get; set; }
 
     /// <summary>Host do documento principal em navegação: requisições dele nunca são bloqueadas.</summary>
     public string? PendingHost { get; set; }
@@ -98,9 +103,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     private int _blockedRaw;
     private bool _blockedFlushPending;
 
-    public void AddBlocked()
+    public void AddBlocked(int count = 1)
     {
-        _blockedRaw++;
+        _blockedRaw += count;
         if (_blockedFlushPending) return;
         _blockedFlushPending = true;
         _ = FlushBlockedAsync();
@@ -137,15 +142,16 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public string DisplayTitle => IsHome ? (IsPrivate ? "Nova aba privada" : "Nova aba") : (Title.Length > 0 ? Title : Host);
 
     /// <summary>Cria e inicializa o WebView2. Chamadas concorrentes recebem a mesma Task.</summary>
-    public Task EnsureWebViewAsync(CoreWebView2Environment env, Action<BrowserTab> onCreated)
+    /// <param name="warm">WebView2 já aberto à espera de uma aba normal (ver <see cref="WarmWebView"/>).</param>
+    public Task EnsureWebViewAsync(CoreWebView2Environment env, WarmWebView? warm, Action<BrowserTab> onCreated)
     {
         if (Initializing is not null) return Initializing;
-        var bg = ThemeManager.Palette.Background;
-        var wv = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B) };
+        var wv = warm?.View ?? NewView();
         WebView = wv;
         OnPropertyChanged(nameof(IsHome));
         OnPropertyChanged(nameof(DisplayTitle));
         onCreated(this);
+        if (warm is not null) return Initializing = warm.Ready;
         var options = env.CreateCoreWebView2ControllerOptions();
         if (IsPrivate)
         {
@@ -158,6 +164,12 @@ public sealed class BrowserTab : INotifyPropertyChanged
         }
         Initializing = wv.EnsureCoreWebView2Async(env, options);
         return Initializing;
+    }
+
+    internal static WebView2 NewView()
+    {
+        var bg = ThemeManager.Palette.Background;
+        return new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B) };
     }
 
     /// <summary>Miniatura para a grade de abas. Só a aba visível pode ser fotografada.</summary>

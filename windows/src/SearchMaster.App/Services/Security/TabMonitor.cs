@@ -9,8 +9,9 @@ using SearchMaster.Core.Security;
 namespace SearchMaster.App.Services.Security;
 
 /// <summary>
-/// Observa uma aba pelo DevTools Protocol. Os eventos chegam na thread de UI e são interpretados fora dela:
-/// uma página pesada gera centenas por segundo.
+/// Observa uma aba pelo DevTools Protocol, só com o painel de segurança aberto: ligado, o Network.enable faz o
+/// Chromium descrever cada pedido, o que quase dobra o tempo de uma página que já está em cache. Os eventos
+/// chegam na thread de UI e são interpretados fora dela.
 /// </summary>
 public sealed class TabMonitor
 {
@@ -29,6 +30,31 @@ public sealed class TabMonitor
 
     private const string GpcScript = "try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get(){return true},configurable:true,enumerable:true})}catch(_){}\n";
 
+    /// <summary>
+    /// Conta por servidor o que a página pediu a terceiros. O app compara com a lista de bloqueio para o número do
+    /// escudo: o motor barra o pedido sem avisar o app, e perguntar pelo DevTools custaria o que o escudo economiza.
+    /// </summary>
+    private const string CountScript = """
+        (() => {
+          const webview = window.chrome && window.chrome.webview;
+          if (!webview || !window.PerformanceObserver) return;
+          const send = webview.postMessage.bind(webview), later = window.setTimeout.bind(window), Address = window.URL;
+          let hosts = new Map(), timer = 0;
+          const flush = () => { timer = 0; const list = [...hosts].slice(0, 300); hosts = new Map(); try { send({ sm: "hosts", list }); } catch (_) {} };
+          try {
+            new PerformanceObserver((entries) => {
+              for (const e of entries.getEntries()) {
+                let host = "";
+                try { host = new Address(e.name).hostname; } catch (_) { continue; }
+                if (host && host !== location.hostname && e.transferSize === 0) hosts.set(host, (hosts.get(host) || 0) + 1);
+              }
+              if (hosts.size && !timer) timer = later(flush, 600);
+            }).observe({ type: "resource", buffered: true });
+          } catch (_) {}
+        })();
+
+        """;
+
     private readonly CoreWebView2 _core;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly Channel<(string Name, string Json, string Session)> _queue =
@@ -38,7 +64,10 @@ public sealed class TabMonitor
 
     public TrafficLog Log { get; } = new();
 
-    public TabMonitor(CoreWebView2 core, AppSettings settings, bool captureResponses)
+    /// <summary>Pedidos da página a outro servidor (nome, quantidade). Vem da página: dado não confiável. Na thread de UI.</summary>
+    public event Action<string, int>? HostRequested;
+
+    public TabMonitor(CoreWebView2 core, AppSettings settings, bool captureResponses, bool recording)
     {
         _core = core;
         _captureResponses = captureResponses;
@@ -54,21 +83,37 @@ public sealed class TabMonitor
         core.WebMessageReceived += (_, e) => OnMessage(e);
         core.FrameCreated += (_, e) => Watch(e.Frame);
         // Sem esperar: as chamadas entram na fila do navegador antes da primeira navegação.
-        _ = Send("Network.enable", EnableArgs);
-        _ = Send("Target.setAutoAttach", AutoAttach);
-        _ = FindMainFrameAsync();
-        _ = AddScriptAsync((settings.GlobalPrivacyControl ? GpcScript : "") + Probe.Value);
+        SetRecording(recording);
+        _ = AddScriptAsync((settings.GlobalPrivacyControl ? GpcScript : "") + CountScript + Probe.Value);
     }
 
     private string EnableArgs => _captureResponses
         ? """{"maxTotalBufferSize":20000000,"maxResourceBufferSize":1000000,"maxPostDataSize":65536}"""
         : """{"maxTotalBufferSize":1000000,"maxResourceBufferSize":100000,"maxPostDataSize":65536}""";
 
+    public void SetRecording(bool on)
+    {
+        if (on == Log.Recording) return;
+        Log.Record(on, _core.Source);
+        if (on)
+        {
+            _ = Send("Network.enable", EnableArgs);
+            _ = Send("Target.setAutoAttach", AutoAttach);
+            _ = FindMainFrameAsync();
+            return;
+        }
+        _ = Send("Network.disable", "{}");
+        // Desanexa dos iframes e workers, e a coleta deles termina junto.
+        _ = Send("Target.setAutoAttach", """{"autoAttach":false,"waitForDebuggerOnStart":false,"flatten":true}""");
+        _sessions.Clear();
+    }
+
     public void SetCaptureResponses(bool on)
     {
         if (on == _captureResponses) return;
         _captureResponses = on;
         if (!on) Log.DropResponses();
+        if (!Log.Recording) return;
         _ = Send("Network.enable", EnableArgs);
         foreach (var session in _sessions) _ = Send("Network.enable", EnableArgs, session);
     }
@@ -149,15 +194,24 @@ public sealed class TabMonitor
         frame.FrameCreated += (_, e) => Watch(e.Frame);
     }
 
-    /// <summary>Qualquer página pode mandar mensagem: só aceita a contagem do probe, com limites.</summary>
+    /// <summary>Qualquer página pode mandar mensagem: só aceita as contagens dos scripts do app, com limites.</summary>
     private void OnMessage(CoreWebView2WebMessageReceivedEventArgs e)
     {
         var json = e.WebMessageAsJson;
         if (json.Length > 50_000) return;
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("sm", out var kind) || kind.ValueKind != JsonValueKind.String || kind.GetString() != "probe") return;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("sm", out var kind) || kind.ValueKind != JsonValueKind.String) return;
         if (!root.TryGetProperty("list", out var list) || list.ValueKind != JsonValueKind.Array) return;
+        if (kind.GetString() == "hosts")
+        {
+            foreach (var pair in list.EnumerateArray().Take(300))
+                if (pair.ValueKind == JsonValueKind.Array && pair.GetArrayLength() == 2 && pair[0].ValueKind == JsonValueKind.String
+                    && pair[1].ValueKind == JsonValueKind.Number && pair[1].TryGetInt32(out var times))
+                    HostRequested?.Invoke(pair[0].GetString()!, Math.Clamp(times, 1, 1000));
+            return;
+        }
+        if (kind.GetString() != "probe") return;
         foreach (var item in list.EnumerateArray().Take(40))
         {
             if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("api", out var api) || api.ValueKind != JsonValueKind.String) continue;
