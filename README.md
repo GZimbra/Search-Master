@@ -1,4 +1,6 @@
-# Search Master — Windows
+# Ágora — Windows
+
+O navegador se chamava Search Master. O identificador do instalador, o `SearchMaster.exe` e a pasta de dados continuam os mesmos, para a versão nova atualizar a antiga sem perder dados.
 
 Navegador para Windows 10/11 em C# .NET 10 + WPF sobre **Microsoft Edge WebView2**. Mesmas funções e identidade visual (preto, vermelho e branco) do app Android.
 
@@ -24,11 +26,11 @@ Baixe em [Releases](https://github.com/gzimbra/search-master/releases) o pré-re
 
 | Arquivo | Uso |
 | --- | --- |
-| `SearchMaster-<versão>-x64-setup.exe` | Instalador, PCs Intel/AMD (maioria) |
-| `SearchMaster-<versão>-arm64-setup.exe` | Instalador, PCs ARM (Snapdragon / Copilot+ PC) |
-| `SearchMaster-<versão>-x64-portable.zip` | Sem instalar: extraia e rode `SearchMaster.exe` (também há `arm64-portable.zip`) |
+| `Agora-<versão>-x64-setup.exe` | Instalador, PCs Intel/AMD (maioria) |
+| `Agora-<versão>-arm64-setup.exe` | Instalador, PCs ARM (Snapdragon / Copilot+ PC) |
+| `Agora-<versão>-x64-portable.zip` | Sem instalar: extraia e rode `SearchMaster.exe` (também há `arm64-portable.zip`) |
 
-O instalador é por usuário (não pede admin) e registra o Search Master como navegador. Para torná-lo padrão: *Configurações → Aplicativos → Aplicativos padrão → Search Master*.
+O instalador é por usuário (não pede admin) e registra o Ágora como navegador. Para torná-lo padrão: *Configurações → Aplicativos → Aplicativos padrão → Ágora*.
 
 **Aviso do SmartScreen:** os binários não têm assinatura de código, então na primeira execução o Windows mostra "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. O aviso só some com certificado de assinatura (Authenticode).
 

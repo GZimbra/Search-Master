@@ -211,7 +211,7 @@
                             <StackPanel Margin="0,0,230,0">
                                 <TextBlock Style="{StaticResource Body}" Text="Aplicativo padrão do Windows" FontWeight="SemiBold" />
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="Escolha o Search Master para links (HTTP/HTTPS), PDF e HTML. O Windows só permite essa troca pela tela de Aplicativos padrão." />
+                                           Text="Escolha o Ágora para links (HTTP/HTTPS), PDF e HTML. O Windows só permite essa troca pela tela de Aplicativos padrão." />
                             </StackPanel>
                             <Button Style="{StaticResource PrimaryButton}" Content="Definir como padrão…" HorizontalAlignment="Right" VerticalAlignment="Center" Click="DefaultApps_Click" />
                         </Grid>

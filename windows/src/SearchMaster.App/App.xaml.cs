@@ -44,9 +44,9 @@ public partial class App : Application
         if (runtime is null)
         {
             var r = MessageBox.Show(
-                "O Search Master usa o Microsoft Edge WebView2 Runtime, que não foi encontrado neste computador.\n\n" +
+                "O Ágora usa o Microsoft Edge WebView2 Runtime, que não foi encontrado neste computador.\n\n" +
                 "Ele já vem no Windows 11 e em Windows 10 atualizados. Abrir a página de download agora?",
-                "Search Master", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Ágora", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (r == MessageBoxResult.Yes)
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true });
             Shutdown(2);
@@ -123,7 +123,7 @@ public partial class App : Application
     {
         Interlocked.Increment(ref UnhandledCount);
         AppServices.Log("Exceção não tratada: " + e.Exception);
-        if (!SelfTestMode) MessageBox.Show(e.Exception.Message, "Search Master — erro", MessageBoxButton.OK, MessageBoxImage.Error);
+        if (!SelfTestMode) MessageBox.Show(e.Exception.Message, "Ágora — erro", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }
