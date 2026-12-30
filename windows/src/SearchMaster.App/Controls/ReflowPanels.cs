@@ -23,7 +23,7 @@ public sealed class ReflowStackPanel : StackPanel
 {
     private readonly Reflow _reflow = new(fadeNew: true);
 
-    protected override Size ArrangeOverride(Size finalSize) => _reflow.Arrange(this, finalSize, base.ArrangeOverride);
+    protected override Size ArrangeOverride(Size arrangeSize) => _reflow.Arrange(this, arrangeSize, base.ArrangeOverride);
 }
 
 /// <summary>Depois de cada arranjo, anima quem mudou de lugar a partir de onde estava na tela.</summary>

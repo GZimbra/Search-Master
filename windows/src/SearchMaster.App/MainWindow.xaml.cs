@@ -852,7 +852,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateContentVisibility();
         Flight.FlyTo(1, () =>
         {
-            Flight.Drop();
+            Flight.Release();
             TabsOverview.ApplyReveal(1, null);
             UpdateContentVisibility();
         });
@@ -886,14 +886,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateContentVisibility();
         // O WebView2 leva alguns quadros para reaparecer: a foto fica embaixo dele até lá.
         var flown = Flight.Tab;
-        if (WebHost.Visibility != Visibility.Visible) Flight.Drop();
+        if (WebHost.Visibility != Visibility.Visible) Flight.Release();
         else _ = DropLaterAsync(flown);
     }
 
     private async Task DropLaterAsync(BrowserTab? flown)
     {
         await Task.Delay(250);
-        if (_landed && Flight.Tab == flown) Flight.Drop();
+        if (_landed && Flight.Tab == flown) Flight.Release();
     }
 
     private Rect CardRect(BrowserTab tab) => TabsOverview.PreviewRect(tab, ContentArea)

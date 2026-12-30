@@ -48,7 +48,7 @@ public sealed class TabFlightLayer : FrameworkElement
         InvalidateVisual();
     }
 
-    public void Drop()
+    public void Release()
     {
         Tab = null;
         _brush = null;
@@ -123,7 +123,7 @@ public sealed class TabFlightLayer : FrameworkElement
         done?.Invoke();
     }
 
-    protected override void OnRender(DrawingContext dc)
+    protected override void OnRender(DrawingContext drawingContext)
     {
         if (Tab is null || ActualWidth <= 0 || ActualHeight <= 0) return;
         var p = _spring.Value;
@@ -134,11 +134,11 @@ public sealed class TabFlightLayer : FrameworkElement
         var radius = CornerRadius * p;
         if (_brush is not null)
         {
-            dc.DrawRoundedRectangle(_brush, null, rect, radius, radius);
+            drawingContext.DrawRoundedRectangle(_brush, null, rect, radius, radius);
             return;
         }
-        dc.PushOpacity(Math.Clamp(p / 0.6, 0, 1));
-        dc.DrawRoundedRectangle((Brush)FindResource("PanelHigh"), null, rect, radius, radius);
-        dc.Pop();
+        drawingContext.PushOpacity(Math.Clamp(p / 0.6, 0, 1));
+        drawingContext.DrawRoundedRectangle((Brush)FindResource("PanelHigh"), null, rect, radius, radius);
+        drawingContext.Pop();
     }
 }
