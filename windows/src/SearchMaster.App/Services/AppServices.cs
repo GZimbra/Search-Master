@@ -55,7 +55,7 @@ public sealed class AppServices
             Language = CultureInfo.CurrentUICulture.Name,
             AreBrowserExtensionsEnabled = true,
             // SmartScreen consulta a Microsoft a cada URL: só com o pedido do usuário, no painel de segurança.
-            AdditionalBrowserArguments = settings.SmartScreen ? "" : "--disable-features=msSmartScreenProtection",
+            AdditionalBrowserArguments = (settings.SmartScreen ? "" : "--disable-features=msSmartScreenProtection") + " " + BenchFlags.Args,
         };
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDir, "WebView2"), options);
         return new AppServices

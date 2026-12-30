@@ -396,7 +396,7 @@ public sealed class SecurityPanel
         {
             case "ads": s.AdBlockEnabled = (bool)value!; _window.OnProtectionsChanged(); break;
             case "links": s.CleanLinks = (bool)value!; break;
-            case "gpc": s.GlobalPrivacyControl = (bool)value!; break;
+            case "gpc": s.GlobalPrivacyControl = (bool)value!; _window.OnProtectionsChanged(); break;
             case "https": s.HttpsOnly = (bool)value!; break;
             case "phishing": s.SmartScreen = (bool)value!; break;
             case "tracking" when (string?)value is "strict" or "balanced" or "off":

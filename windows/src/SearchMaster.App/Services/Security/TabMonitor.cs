@@ -38,13 +38,21 @@ public sealed class TabMonitor
 
     public TrafficLog Log { get; } = new();
 
+    /// <summary>Uma regra de extensão (o escudo, na maioria das vezes) recusou o pedido. Na thread de UI.</summary>
+    public event Action? BlockedByEngine;
+
     public TabMonitor(CoreWebView2 core, AppSettings settings, bool captureResponses)
     {
         _core = core;
         _captureResponses = captureResponses;
         _ = Task.Run(ReadAsync);
-        foreach (var name in Events)
+        var events = BenchFlags.Monitor switch { "off" => [], "light" => ["Network.loadingFailed"], _ => Events };
+        foreach (var name in events)
             core.GetDevToolsProtocolEventReceiver(name).DevToolsProtocolEventReceived += (_, e) => _queue.Writer.TryWrite((name, e.ParameterObjectAsJson, e.SessionId ?? ""));
+        core.GetDevToolsProtocolEventReceiver("Network.loadingFailed").DevToolsProtocolEventReceived += (_, e) =>
+        {
+            if (e.ParameterObjectAsJson.Contains("ERR_BLOCKED_BY_CLIENT", StringComparison.Ordinal)) BlockedByEngine?.Invoke();
+        };
         core.GetDevToolsProtocolEventReceiver("Target.attachedToTarget").DevToolsProtocolEventReceived += (_, e) => OnAttached(e.ParameterObjectAsJson);
         core.GetDevToolsProtocolEventReceiver("Target.detachedFromTarget").DevToolsProtocolEventReceived += (_, e) =>
         {
@@ -54,8 +62,8 @@ public sealed class TabMonitor
         core.WebMessageReceived += (_, e) => OnMessage(e);
         core.FrameCreated += (_, e) => Watch(e.Frame);
         // Sem esperar: as chamadas entram na fila do navegador antes da primeira navegação.
-        _ = Send("Network.enable", EnableArgs);
-        _ = Send("Target.setAutoAttach", AutoAttach);
+        if (events.Length > 0) _ = Send("Network.enable", EnableArgs);
+        if (events.Length > 0) _ = Send("Target.setAutoAttach", AutoAttach);
         _ = FindMainFrameAsync();
         _ = AddScriptAsync((settings.GlobalPrivacyControl ? GpcScript : "") + Probe.Value);
     }

@@ -18,6 +18,12 @@ public sealed class HostBlocklist
 
     public int Count => _domains.Count;
 
+    public IReadOnlyCollection<string> AllowedDomains => _allow;
+
+    /// <summary>Domínios sem os que já estão cobertos por um pai na lista: "ads.x.com" sobra se "x.com" está lá.</summary>
+    public IEnumerable<string> TopDomains() =>
+        _domains.Where(d => d.IndexOf('.', StringComparison.Ordinal) is var dot && (dot < 0 || !Matches(_domains, d[(dot + 1)..])));
+
     public static HostBlocklist Empty { get; } = new([]);
 
     /// <summary>Aceita "0.0.0.0 dominio", "127.0.0.1 dominio", "dominio" e "||dominio^" (Adblock simples). Comentários com #/!.</summary>

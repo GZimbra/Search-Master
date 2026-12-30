@@ -17,8 +17,9 @@ public sealed class AdBlocker
 
     private volatile HostBlocklist _list;
 
-    private AdBlocker(HostBlocklist list, string source, string dataDir)
+    private AdBlocker(HostBlocklist list, string source, string dataDir, string version)
     {
+        Version = version;
         _list = list;
         Source = source;
         _dataDir = dataDir;
@@ -33,7 +34,9 @@ public sealed class AdBlocker
     public void CountBlocked() => Interlocked.Increment(ref _blocked);
     public long TakeBlocked() => Interlocked.Exchange(ref _blocked, 0);
 
-    public bool IsBlocked(string url) => _list.IsBlockedUrl(url);
+    /// <summary>Identifica o conteúdo da lista: muda quando a lista muda.</summary>
+    public string Version { get; private set; }
+    public HostBlocklist List => _list;
 
     public bool IsBlockedHost(string host) => _list.IsBlocked(host);
 
@@ -50,17 +53,20 @@ public sealed class AdBlocker
             if (!File.Exists(path)) continue;
             try
             {
-                using var reader = File.OpenText(path);
-                var list = HostBlocklist.Parse(reader, Allow);
-                if (list.Count > 0) return new AdBlocker(list, source, dataDir);
+                var text = File.ReadAllText(path);
+                var list = HostBlocklist.Parse(new StringReader(text), Allow);
+                if (list.Count > 0) return new AdBlocker(list, source, dataDir, VersionOf(text));
             }
             catch (IOException e)
             {
                 AppServices.Log($"Lista de bloqueio ilegível ({path}): {e.Message}");
             }
         }
-        return new AdBlocker(HostBlocklist.Empty, "Nenhuma", dataDir);
+        return new AdBlocker(HostBlocklist.Empty, "Nenhuma", dataDir, "0");
     }
+
+    private static string VersionOf(string text) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(text.AsSpan())))[..12];
 
     /// <summary>Baixa a lista mais recente, valida e troca em memória sem reiniciar.</summary>
     public async Task<int> UpdateAsync(CancellationToken ct = default)
@@ -73,6 +79,7 @@ public sealed class AdBlocker
         await File.WriteAllTextAsync(target + ".tmp", text, ct).ConfigureAwait(false);
         File.Move(target + ".tmp", target, overwrite: true);
         _list = list;
+        Version = VersionOf(text);
         Source = "Atualizada pelo usuário";
         return list.Count;
     }

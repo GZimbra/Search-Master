@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
+using SearchMaster.Core.AdBlock;
 using SearchMaster.Core.Security;
 
 namespace SearchMaster.App.Services.Security;
@@ -21,6 +22,8 @@ public sealed class ExtensionManager(string dataDir, string runtimeVersion, Func
         var list = new JsonArray();
         foreach (var e in await (await profile()).Profile.GetBrowserExtensionsAsync())
         {
+            // O escudo do próprio navegador liga e desliga em Proteções.
+            if (ShieldExtension.IsOwn(e.Id)) continue;
             var manifest = Folder(e.Id) is { } folder ? ExtensionManifest.Load(folder) : null;
             list.Add(new JsonObject
             {

@@ -1,0 +1,50 @@
+name: Medição temporária
+on:
+  push:
+    branches: [claude/project-thread-009j0f]
+permissions:
+  contents: read
+concurrency:
+  group: bench
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [0, 1, 2]
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: windows/global.json
+      - run: dotnet publish src/SearchMaster.App -c Release -r win-x64 -o publish
+      - name: Medir
+        run: |
+          $c = @(
+            @{n='1-atual'; FILTER='1'; SHIELD='0'; WARM='0'},
+            @{n='2-atual-sem-monitor'; FILTER='1'; SHIELD='0'; WARM='0'; MONITOR='off'},
+            @{n='3-so-monitor'; FILTER='0'; SHIELD='0'; WARM='0'},
+            @{n='4-nada'; FILTER='0'; SHIELD='0'; WARM='0'; MONITOR='off'},
+            @{n='5-escudo-monitor'},
+            @{n='6-escudo-leve'; MONITOR='light'},
+            @{n='7-escudo-sem-monitor'; MONITOR='off'},
+            @{n='8-escudo-leve-bfcache'; MONITOR='light'; ARGS='--enable-features=msWebView2EnableBackForwardCache,BackForwardCache,SpareRendererForSitePerProcess'}
+          )
+          $r = [int]'${{ matrix.rep }}' * 3
+          $c = $c[$r..7] + $(if ($r) { $c[0..($r-1)] })
+          foreach ($x in $c) {
+            foreach ($k in 'FILTER','SHIELD','WARM','MONITOR','ARGS') { Set-Item "env:AGORA_$k" ($x[$k] ?? '') }
+            $env:AGORA_BENCH='1'
+            $o = "$PWD/b/$($x.n)"
+            $p = Start-Process publish/SearchMaster.exe -ArgumentList '--selftest', "`"$o`"" -PassThru
+            if (-not $p.WaitForExit(150000)) { $p.Kill(); "TEMPO ESGOTADO" }
+            "=== $($x.n)"; Get-Content "$o/bench.log" -ErrorAction SilentlyContinue
+            Get-ChildItem $env:TEMP -Filter 'SearchMaster-selftest-*' -Directory | ForEach-Object { Get-Content "$($_.FullName)/searchmaster.log" -ErrorAction SilentlyContinue; Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+          }
