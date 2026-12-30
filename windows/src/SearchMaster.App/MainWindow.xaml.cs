@@ -125,6 +125,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         Home.Attach(this);
+        Flight.Moved += p => TabsOverview.ApplyReveal(p, Flight.Tab);
         TabsOverview.Attach(this);
         Library.Attach(this);
         Settings.Attach(this);
@@ -309,6 +310,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void SelectTab(BrowserTab tab)
     {
+        // Trocou de aba com outra ainda crescendo até a tela: encerra o voo da anterior.
+        if (CurrentOverlay == Overlay.None && !_landed && Flight.Tab != tab) LandFlight();
         if (SelectedTab is { } old && old != tab && old.Core is not null && CurrentOverlay == Overlay.None && !old.IsHome)
             _ = old.CaptureThumbnailAsync();
         SelectedTab = tab;
@@ -529,7 +532,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (e.IsSuccess) _ = Dispatcher.InvokeAsync(async () =>
             {
                 await Task.Delay(1200);
-                if (tab == SelectedTab && CurrentOverlay == Overlay.None && !tab.IsLoading) await tab.CaptureThumbnailAsync();
+                if (tab == SelectedTab && CurrentOverlay == Overlay.None && _landed && !tab.IsLoading) await tab.CaptureThumbnailAsync();
             });
             if (e.IsSuccess && !tab.IsPrivate)
             {
@@ -757,11 +760,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateContentVisibility()
     {
         var tab = SelectedTab;
-        var showWeb = CurrentOverlay == Overlay.None && tab is { IsHome: false, WebView: not null };
+        var showWeb = CurrentOverlay == Overlay.None && _landed && tab is { IsHome: false, WebView: not null };
         // Overlays escondem o WebView2 inteiro: ele é uma janela nativa e ficaria por cima do WPF.
         WebHost.Visibility = showWeb ? Visibility.Visible : Visibility.Collapsed;
-        var homeVisible = CurrentOverlay == Overlay.None && (tab is null || tab.IsHome || tab.WebView is null);
-        if (homeVisible && Home.Visibility != Visibility.Visible) Transitions.Enter(Home);
+        // Em voo a página inicial fica embaixo da grade, que é WPF e se dissolve sobre ela.
+        var homeVisible = (CurrentOverlay == Overlay.None || Flight.Tab is not null) && (tab is null || tab.IsHome || tab.WebView is null);
+        if (homeVisible && Home.Visibility != Visibility.Visible)
+        {
+            if (_landed) Transitions.Enter(Home);
+            else Transitions.Reset(Home);
+        }
         Home.Visibility = homeVisible ? Visibility.Visible : Visibility.Collapsed;
         Home.SetPrivate(tab?.IsPrivate == true);
     }
@@ -830,26 +838,121 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
-    public void ShowOverlay(Overlay overlay)
+    /// <summary>Troca de tela. <paramref name="origin"/>: de onde a aba cresce ao sair da grade (padrão: o card dela).</summary>
+    public void ShowOverlay(Overlay overlay, Rect? origin = null)
     {
         if (overlay == CurrentOverlay) return;
         CloseSuggestions();
+        var previous = CurrentOverlay;
         CurrentOverlay = overlay;
-        TabsOverview.Visibility = overlay == Overlay.Tabs ? Visibility.Visible : Visibility.Collapsed;
-        Library.Visibility = overlay == Overlay.Library ? Visibility.Visible : Visibility.Collapsed;
-        Settings.Visibility = overlay == Overlay.Settings ? Visibility.Visible : Visibility.Collapsed;
-        UpdateContentVisibility();
-        if (overlay == Overlay.Tabs) TabsOverview.OnShown();
+        if (ThemeManager.Settings.Transition != Core.Theming.TransitionStyle.None && SelectedTab is { } tab)
+        {
+            if (previous == Overlay.None && overlay == Overlay.Tabs) { FlyToGrid(tab); return; }
+            if (previous == Overlay.Tabs && overlay == Overlay.None) { FlyToPage(tab, origin); return; }
+        }
+        LandFlight();
+        if (overlay == Overlay.Tabs)
+        {
+            TabsOverview.OnShown(SelectedTab);
+            TabsOverview.ApplyReveal(1, null);
+        }
         if (overlay == Overlay.Settings) Settings.OnShown();
-        FrameworkElement? shown = overlay switch { Overlay.Tabs => TabsOverview, Overlay.Library => Library, Overlay.Settings => Settings, _ => null };
-        if (shown is not null) Transitions.Enter(shown);
+        UpdateContentVisibility();
+        // Sobre o WebView2 (janela nativa, sempre por cima) não há como a tela sair animada.
+        var overWeb = WebHost.Visibility == Visibility.Visible;
+        foreach (var (kind, view) in new (Overlay, FrameworkElement)[] { (Overlay.Tabs, TabsOverview), (Overlay.Library, Library), (Overlay.Settings, Settings) })
+        {
+            if (kind == overlay) Transitions.Enter(view);
+            else if (kind == previous && !overWeb) Transitions.Leave(view);
+            else view.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>A página encolhe até o card dela e a grade se abre em volta.</summary>
+    private void FlyToGrid(BrowserTab tab)
+    {
+        Library.Visibility = Settings.Visibility = Visibility.Collapsed;
+        Transitions.Reset(TabsOverview);
+        // Reaberta no meio do fechamento: a mesma foto volta de onde está.
+        if (_landed || Flight.Tab != tab)
+        {
+            Flight.Snap(0);
+            TabsOverview.OnShown(tab);
+            TabsOverview.ApplyReveal(0, tab);
+            Flight.Carry(tab, tab.IsHome ? SnapshotHome(tab) : tab.FullShot ?? tab.Thumbnail, CardRect(tab));
+        }
+        _landed = false;
+        UpdateContentVisibility();
+        Flight.FlyTo(1, () =>
+        {
+            Flight.Release();
+            TabsOverview.ApplyReveal(1, null);
+            UpdateContentVisibility();
+        });
+    }
+
+    /// <summary>O card da aba escolhida cresce até virar a página.</summary>
+    private void FlyToPage(BrowserTab tab, Rect? origin)
+    {
+        if (Flight.Tab != tab)
+        {
+            // Outra aba escolhida com a grade ainda chegando: a grade termina de chegar neste quadro.
+            Flight.Snap(1);
+            Flight.Carry(tab, origin is null ? tab.FullShot ?? tab.Thumbnail : null, origin ?? CardRect(tab));
+        }
+        TabsOverview.IsHitTestVisible = false;
+        _landed = false;
+        UpdateContentVisibility();
+        Flight.FlyTo(0, LandFlight);
+    }
+
+    private bool _landed = true;
+
+    /// <summary>Fim do voo até a página (ou troca de tela no meio dele): mostra o conteúdo real.</summary>
+    private void LandFlight()
+    {
+        if (_landed) return;
+        _landed = true;
+        Flight.Snap(CurrentOverlay == Overlay.None ? 0 : 1);
+        if (CurrentOverlay == Overlay.None) TabsOverview.Visibility = Visibility.Collapsed;
+        foreach (var t in Tabs) t.FullShot = null;
+        UpdateContentVisibility();
+        // O WebView2 leva alguns quadros para reaparecer: a foto fica embaixo dele até lá.
+        var flown = Flight.Tab;
+        if (WebHost.Visibility != Visibility.Visible) Flight.Release();
+        else _ = DropLaterAsync(flown);
+    }
+
+    private async Task DropLaterAsync(BrowserTab? flown)
+    {
+        await Task.Delay(250);
+        if (_landed && Flight.Tab == flown) Flight.Release();
+    }
+
+    private Rect CardRect(BrowserTab tab) => TabsOverview.PreviewRect(tab, ContentArea)
+        ?? new Rect(ContentArea.ActualWidth / 4, ContentArea.ActualHeight / 4, ContentArea.ActualWidth / 2, ContentArea.ActualHeight / 2);
+
+    /// <summary>Foto da página inicial (WPF): também vira a miniatura do card.</summary>
+    private System.Windows.Media.Imaging.BitmapSource? SnapshotHome(BrowserTab tab)
+    {
+        if (Home.Visibility != Visibility.Visible || Home.ActualWidth < 1 || Home.ActualHeight < 1) return tab.Thumbnail;
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Home.ActualWidth, (int)Home.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(Home);
+        bmp.Freeze();
+        tab.Thumbnail = bmp;
+        return bmp;
     }
 
     public async Task ShowTabsOverviewAsync()
     {
-        // Só fotografa de novo se a miniatura for velha: abrir a grade de abas fica instantâneo.
-        if (SelectedTab is { IsHome: false, Core: not null } t && CurrentOverlay == Overlay.None && DateTime.UtcNow - t.ThumbnailAt > TimeSpan.FromSeconds(8))
-            await t.CaptureThumbnailAsync();
+        // Foto nova para a página encolher sem salto; demorou, vai com a última miniatura.
+        if (SelectedTab is { IsHome: false, Core: not null } t && CurrentOverlay == Overlay.None && !Flight.IsFlying)
+        {
+            using var late = new CancellationTokenSource();
+            await Task.WhenAny(t.CaptureThumbnailAsync(full: true, late.Token), Task.Delay(160));
+            await late.CancelAsync();
+            if (CurrentOverlay != Overlay.None) return;
+        }
         ShowOverlay(Overlay.Tabs);
     }
 

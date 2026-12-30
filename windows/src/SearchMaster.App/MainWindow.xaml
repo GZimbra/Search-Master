@@ -148,7 +148,7 @@
                 <ItemsControl x:Name="TabStripItems" ItemsSource="{Binding Tabs}" ItemTemplate="{StaticResource TabStripItem}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
+                            <controls:ReflowStackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
@@ -258,6 +258,7 @@
             <views:HomeView x:Name="Home" />
             <Grid x:Name="WebHost" Background="{DynamicResource Void}" Visibility="Collapsed" />
             <views:TabsView x:Name="TabsOverview" Visibility="Collapsed" />
+            <controls:TabFlightLayer x:Name="Flight" />
             <views:LibraryView x:Name="Library" Visibility="Collapsed" />
             <views:SettingsView x:Name="Settings" Visibility="Collapsed" />
 

@@ -53,10 +53,34 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             await Wait(800);
             Shot("05-aba-privada");
 
+            // O runner do CI vem com os efeitos do Windows desligados, e o app respeita: liga só para este trecho.
+            var transition = ThemeManager.Settings.Transition;
+            ThemeManager.Settings.Transition = Core.Theming.TransitionStyle.Zoom;
+            await w.ShowTabsOverviewAsync();
+            await WaitFlight("abrir a grade");
+            Check(w.Tabs.Count == 3, $"3 abas abertas ({w.Tabs.Count})");
+            Check(!w.Flight.IsFlying && w.Flight.Tab is null, "a página pousou no card");
+            Shot("06-abas");
+
+            // Transição da grade: o card cresce até a página, inverte no meio e termina limpo.
+            w.SelectTab(w.Tabs[0]);
+            w.ShowOverlay(Overlay.None);
+            w.Flight.Freeze(0.5);
+            await Wait(300);
+            Shot("20-abas-meio-do-caminho");
+            w.ShowOverlay(Overlay.Tabs);
+            Check(Math.Abs(w.Flight.Reveal - 0.5) < 0.01, $"inverter não salta ({w.Flight.Reveal:F2})");
+            await WaitFlight("reabrir a grade");
+            Check(w.Flight.Reveal == 1 && w.TabsOverview.Visibility == Visibility.Visible, "a grade reabriu inteira");
+            w.ShowOverlay(Overlay.None);
+            await WaitFlight("voltar à página");
+            await Wait(500);
+            Check(w.Flight.Reveal == 0 && w.Flight.Tab is null && w.WebHost.Visibility == Visibility.Visible && w.TabsOverview.Visibility == Visibility.Collapsed,
+                $"a página real voltou depois do voo (reveal {w.Flight.Reveal:F3}, foto {w.Flight.Tab?.Id}, web {w.WebHost.Visibility}, grade {w.TabsOverview.Visibility})");
+            Shot("21-abas-pousou-na-pagina");
             await w.ShowTabsOverviewAsync();
             await Wait(1200);
-            Check(w.Tabs.Count == 3, $"3 abas abertas ({w.Tabs.Count})");
-            Shot("06-abas");
+            ThemeManager.Settings.Transition = transition;
 
             w.ShowLibrary(LibrarySection.History);
             await Wait(1200);
@@ -382,6 +406,14 @@ internal sealed class SelfTest(MainWindow w, string outDir)
     }
 
     /// <summary>Copia a área da janela na tela: pega popups e a superfície do WebView2, que RenderTargetBitmap não vê.</summary>
+    /// <summary>Espera a transição terminar e registra duração e quadros.</summary>
+    private async Task WaitFlight(string what)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (w.Flight.IsFlying && clock.ElapsedMilliseconds < 3000) await Wait(10);
+        Check(!w.Flight.IsFlying, $"{what}: {clock.ElapsedMilliseconds} ms, {w.Flight.Frames} quadros");
+    }
+
     private void Shot(string name)
     {
         try
