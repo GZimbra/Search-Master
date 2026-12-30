@@ -10,7 +10,7 @@ namespace SearchMaster.App.Services.Security;
 /// Extensões da Chrome Web Store no WebView2. O WebView2 só carrega pasta descompactada e a usa enquanto a
 /// extensão existir, então cada versão fica em Extensions\id\versão, no diretório de dados.
 /// </summary>
-public sealed class ExtensionManager(string dataDir, string runtimeVersion, Func<Task<CoreWebView2>> profile, Func<ExtensionManifest, bool, bool> confirm)
+public sealed class ExtensionManager(string dataDir, string runtimeVersion, Func<Task<CoreWebView2>> profile, Func<ExtensionManifest, bool, bool> confirm, Action<string> closePages)
 {
     private const int MaxDownload = 200 * 1024 * 1024;
 
@@ -99,12 +99,31 @@ public sealed class ExtensionManager(string dataDir, string runtimeVersion, Func
             case "enable": await extension.EnableAsync(true); break;
             case "disable": await extension.EnableAsync(false); break;
             case "remove":
-                await extension.RemoveAsync();
+                await RemoveAsync(extension);
                 Delete(Path.Combine(_root, id));
                 break;
             default: throw new InvalidOperationException("Ação desconhecida.");
         }
         return null;
+    }
+
+    /// <summary>
+    /// Com uma página da extensão aberta o RemoveAsync do WebView2 não responde. As abas dela fecham antes,
+    /// e o resultado é conferido na lista em vez de esperar a resposta para sempre.
+    /// </summary>
+    private async Task RemoveAsync(CoreWebView2BrowserExtension extension)
+    {
+        var id = extension.Id;
+        closePages($"chrome-extension://{id}/");
+        var removal = extension.RemoveAsync();
+        if (await Task.WhenAny(removal, Task.Delay(TimeSpan.FromSeconds(10))) == removal)
+        {
+            await removal;
+            return;
+        }
+        AppServices.Log($"RemoveAsync da extensão {id} não respondeu em 10 s");
+        if ((await (await profile()).Profile.GetBrowserExtensionsAsync()).Any(e => e.Id == id))
+            throw new InvalidOperationException("O WebView2 não respondeu. Reinicie o navegador e tente remover de novo.");
     }
 
     private static bool NeedsConfirmation(ExtensionManifest? current, ExtensionManifest next)

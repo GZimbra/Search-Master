@@ -347,7 +347,9 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Check(w.SelectedTab?.Url.StartsWith("chrome-extension://", StringComparison.Ordinal) == true, $"janela da extensão abriu ({w.SelectedTab?.Url})");
             Shot("34-extensao-aberta");
         }
+        Note("removendo a extensão com a janela dela aberta");
         await w.Security.Extensions.RunAsync(ublock, "remove");
+        Note("remoção terminou");
         Check((await w.Security.Extensions.ListAsync()).All(e => (string?)e!["id"] != ublock), "extensão removida");
     }
 

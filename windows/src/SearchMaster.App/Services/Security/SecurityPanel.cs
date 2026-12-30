@@ -39,7 +39,7 @@ public sealed class SecurityPanel
     public SecurityPanel(MainWindow window)
     {
         _window = window;
-        Extensions = new ExtensionManager(AppServices.CurrentDataDir, window.Services.RuntimeVersion, ProfileAsync, Confirm);
+        Extensions = new ExtensionManager(AppServices.CurrentDataDir, window.Services.RuntimeVersion, ProfileAsync, Confirm, ClosePages);
     }
 
     public static bool IsPanelUrl(string url) => url.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase);
@@ -121,6 +121,11 @@ public sealed class SecurityPanel
         _profileHost = await Services.Environment.CreateCoreWebView2ControllerAsync(new WindowInteropHelper(_window).Handle, options);
         _profileHost.IsVisible = false;
         return _profileHost.CoreWebView2;
+    }
+
+    private void ClosePages(string prefix)
+    {
+        foreach (var t in _window.Tabs.Where(t => t.Url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList()) _window.CloseTab(t);
     }
 
     private bool Confirm(ExtensionManifest manifest, bool update)
