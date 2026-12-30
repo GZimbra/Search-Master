@@ -30,7 +30,7 @@ public sealed class QuickLink : System.ComponentModel.INotifyPropertyChanged
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 }
 
-/// <summary>Página inicial: logo, título em gradiente e atalhos (mesmos do Android).</summary>
+/// <summary>Página inicial: símbolo animado (sem o nome escrito) e atalhos, como no Android.</summary>
 public partial class HomeView : UserControl
 {
     private MainWindow? _host;
@@ -38,12 +38,7 @@ public partial class HomeView : UserControl
     public HomeView()
     {
         InitializeComponent();
-        BuildTitle("SEARCH MASTER");
-        Loaded += (_, _) => { Services.ThemeManager.Changed -= OnThemeChanged; Services.ThemeManager.Changed += OnThemeChanged; };
-        Unloaded += (_, _) => Services.ThemeManager.Changed -= OnThemeChanged;
     }
-
-    private void OnThemeChanged() => BuildTitle("SEARCH MASTER");
 
     public void Attach(MainWindow host)
     {
@@ -55,32 +50,6 @@ public partial class HomeView : UserControl
     public void SetWallpaper(string? path) => Aurora.SetWallpaper(path);
 
     public void SetPrivate(bool isPrivate) => PrivateNote.Visibility = isPrivate ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>WPF não tem espaçamento entre letras: cada letra é um TextBlock com a cor do gradiente na sua posição.</summary>
-    private void BuildTitle(string text)
-    {
-        var p = Services.ThemeManager.Palette;
-        var stops = new[] { Services.ThemeManager.C(p.Primary), Services.ThemeManager.C(p.Secondary), Services.ThemeManager.C(p.TextHigh) };
-        var letters = new List<TextBlock>();
-        for (var i = 0; i < text.Length; i++)
-        {
-            var t = text.Length == 1 ? 0 : (double)i / (text.Length - 1);
-            var color = t < 0.55 ? Lerp(stops[0], stops[1], t / 0.55) : Lerp(stops[1], stops[2], (t - 0.55) / 0.45);
-            letters.Add(new TextBlock
-            {
-                Text = text[i].ToString(),
-                FontFamily = (FontFamily)FindResource("DisplayFont"),
-                FontSize = 46,
-                FontWeight = FontWeights.Black,
-                Foreground = new SolidColorBrush(color),
-                Margin = new Thickness(0, 0, text[i] == ' ' ? 22 : 10, 0),
-            });
-        }
-        TitleLetters.ItemsSource = letters;
-    }
-
-    private static Color Lerp(Color a, Color b, double t) => Color.FromRgb(
-        (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
     // ================= Atalhos =================
 

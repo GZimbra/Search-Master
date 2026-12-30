@@ -37,10 +37,10 @@ public partial class SettingsView
             ("Estático", BackgroundAnimation.Static, "Sem movimento"),
         ], (t, v) => t.BackgroundAnimation = v);
         Options(LogoAnimPanel, "logo", [
-            ("Órbita", LogoAnimation.Orbit, "Arcos girando em sentidos opostos"),
-            ("Pulso", LogoAnimation.Pulse, "Núcleo pulsando"),
-            ("Giro", LogoAnimation.Spin, "Arcos rápidos no mesmo sentido"),
-            ("Parado", LogoAnimation.Static, "Logo sem animação"),
+            ("Radar", LogoAnimation.Orbit, "Radar varre o globo e pacotes chegam ao nó"),
+            ("Pulso", LogoAnimation.Pulse, "Núcleo e escudo pulsando"),
+            ("Rápido", LogoAnimation.Spin, "O mesmo movimento, acelerado"),
+            ("Parado", LogoAnimation.Static, "Símbolo sem animação"),
         ], (t, v) => t.LogoAnimation = v);
         Options(TransitionPanel, "tr", [
             ("Suave", TransitionStyle.Fade, "Aparece com fade"),

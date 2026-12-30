@@ -6,7 +6,7 @@ using System.Text;
 namespace SearchMaster.App.Services;
 
 /// <summary>
-/// Uma instância por usuário. Uma segunda execução (link ou arquivo aberto com o Search Master como
+/// Uma instância por usuário. Uma segunda execução (link ou arquivo aberto com o Ágora como
 /// app padrão) manda os argumentos pelo pipe nomeado e sai; a primeira abre em novas abas.
 /// </summary>
 internal sealed class SingleInstance : IDisposable

@@ -7,6 +7,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>SearchMaster.App</RootNamespace>
     <AssemblyName>SearchMaster</AssemblyName>
+    <!-- Nome no Gerenciador de Tarefas e no "Abrir com". O .exe continua SearchMaster.exe: associações e atalhos apontam para ele. -->
+    <AssemblyTitle>Ágora</AssemblyTitle>
     <ApplicationIcon>Assets\SearchMaster.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Código de UI: os analisadores de design de biblioteca não se aplicam. -->

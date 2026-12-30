@@ -147,7 +147,7 @@ public partial class LibraryView : UserControl
     {
         if (_host is null) return;
         var label = _section switch { LibrarySection.History => "o histórico", LibrarySection.Logins => "todas as senhas", _ => "todos os favoritos" };
-        if (MessageBox.Show(Window.GetWindow(this), $"Apagar {label}? Não dá para desfazer.", "Search Master", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (MessageBox.Show(Window.GetWindow(this), $"Apagar {label}? Não dá para desfazer.", "Ágora", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         var db = _host.Services.Database;
         switch (_section)

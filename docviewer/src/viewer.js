@@ -1,5 +1,5 @@
 /*
- * Search Master — visualizador local de documentos (.docx, .pptx, .odt, .md).
+ * Ágora — visualizador local de documentos (.docx, .pptx, .odt, .md).
  * Tudo roda na página: o arquivo vem embutido em base64 em #sm-doc e nada sai do aparelho.
  * O mesmo arquivo é usado no Android (GeckoView) e no Windows (WebView2).
  */
@@ -1362,7 +1362,7 @@
     try {
       payload = JSON.parse(document.getElementById("sm-doc").textContent);
     } catch (_) {
-      main.append(message("Documento ausente", "Esta página precisa ser aberta pelo Search Master."));
+      main.append(message("Documento ausente", "Esta página precisa ser aberta pelo Ágora."));
       return;
     }
     const name = payload.name || "documento";

@@ -34,7 +34,7 @@ d.save(f"{out}/relatorio.docx")
 img.seek(0)
 pr = Presentation()
 s = pr.slides.add_slide(pr.slide_layouts[0])
-s.shapes.title.text = "Search Master"
+s.shapes.title.text = "Ágora"
 s.placeholders[1].text = "Apresentação de teste"
 s = pr.slides.add_slide(pr.slide_layouts[1])
 s.shapes.title.text = "Tópicos"

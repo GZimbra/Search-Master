@@ -39,7 +39,7 @@ public partial class SettingsView : UserControl
         DarkPagesToggle.IsChecked = s.PreferDarkPages;
         RestoreToggle.IsChecked = s.RestoreTabs;
         BookmarksBarToggle.IsChecked = s.ShowBookmarksBar;
-        VersionText.Text = $"Search Master {AppServices.Version} (Windows)";
+        VersionText.Text = $"Ágora {AppServices.Version} (Windows)";
         EngineText.Text = $"Microsoft Edge WebView2 {S.RuntimeVersion}";
         UpdateAdBlockInfo();
         UpdateWallpaperPreview();
@@ -226,7 +226,7 @@ public partial class SettingsView : UserControl
     }
 
     /// <summary>
-    /// O Windows 10/11 não deixa um app se definir como padrão sozinho: abre a página do Search Master em
+    /// O Windows 10/11 não deixa um app se definir como padrão sozinho: abre a página do Ágora em
     /// Configurações &gt; Aplicativos padrão (Windows 11) ou a lista geral (Windows 10).
     /// </summary>
     private void DefaultApps_Click(object sender, RoutedEventArgs e)
@@ -252,7 +252,7 @@ public partial class SettingsView : UserControl
 
     private async void ClearSiteData_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(Window.GetWindow(this), "Apagar cookies, cache e dados de sites? Você sairá das contas logadas.", "Search Master",
+        if (MessageBox.Show(Window.GetWindow(this), "Apagar cookies, cache e dados de sites? Você sairá das contas logadas.", "Ágora",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         var core = _host!.Tabs.FirstOrDefault(t => t is { IsPrivate: false, Core: not null })?.Core;
         if (core is null)
