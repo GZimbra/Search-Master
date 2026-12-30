@@ -49,15 +49,15 @@ public sealed class AppServices
         });
         var adBlockTask = Task.Run(() => AdBlocker.Load(dataDir));
         var dbTask = Task.Run(() => new BrowserDatabase(Path.Combine(dataDir, "searchmaster.db"), new DpapiProtector()));
+        var (store, settings) = await settingsTask;
         var options = new CoreWebView2EnvironmentOptions
         {
             Language = CultureInfo.CurrentUICulture.Name,
-            AreBrowserExtensionsEnabled = false,
-            // Sem SmartScreen remoto para cada URL: privacidade igual ao Android (GeckoView sem Safe Browsing do Google).
-            AdditionalBrowserArguments = "--disable-features=msSmartScreenProtection",
+            AreBrowserExtensionsEnabled = true,
+            // SmartScreen consulta a Microsoft a cada URL: só com o pedido do usuário, no painel de segurança.
+            AdditionalBrowserArguments = settings.SmartScreen ? "" : "--disable-features=msSmartScreenProtection",
         };
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDir, "WebView2"), options);
-        var (store, settings) = await settingsTask;
         return new AppServices
         {
             Environment = env,
