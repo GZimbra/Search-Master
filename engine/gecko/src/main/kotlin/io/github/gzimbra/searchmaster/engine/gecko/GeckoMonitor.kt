@@ -38,11 +38,7 @@ internal class GeckoMonitor(
     private val shown = LinkedHashSet<GeckoEngineSession>()
 
     private val messages = object : WebExtension.MessageDelegate {
-        override fun onMessage(
-            nativeApp: String,
-            message: Any,
-            sender: WebExtension.MessageSender
-        ): GeckoResult<Any>? {
+        override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
             // Só páginas da própria extensão. Script injetado em site não fala com o app.
             val trusted = sender.environmentType == WebExtension.MessageSender.ENV_TYPE_EXTENSION
             val text = (message as? String)?.takeIf { trusted } ?: return null
