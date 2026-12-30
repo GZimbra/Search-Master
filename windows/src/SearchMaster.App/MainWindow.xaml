@@ -187,9 +187,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="SecurityIcon" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource Red}"
-                               VerticalAlignment="Center" Margin="16,0,8,0" ToolTip="Pesquisa" />
+                               VerticalAlignment="Center" Margin="16,0,8,0" ToolTip="Pesquisa" Cursor="Hand" MouseLeftButtonUp="SecurityIcon_Click" />
                     <Border Grid.Column="1" x:Name="PrivateBadge" Background="{DynamicResource Crimson}" CornerRadius="8" Padding="7,2" Margin="0,0,8,0"
                             VerticalAlignment="Center" Visibility="Collapsed">
                         <TextBlock Text="PRIV" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnPrimary}" />
@@ -204,7 +205,9 @@
                     </Grid>
                     <Button Grid.Column="3" x:Name="KeyButton" Style="{StaticResource IconButton}" Width="32" Height="32" FontSize="14" Content="&#xE8D7;"
                             Click="KeyButton_Click" ToolTip="Preencher senha salva" Visibility="Collapsed" />
-                    <Button Grid.Column="4" x:Name="StarButton" Style="{StaticResource IconButton}" Width="32" Height="32" FontSize="14" Content="&#xE734;"
+                    <Button Grid.Column="4" x:Name="StoreButton" Style="{StaticResource PrimaryButton}" Content="Adicionar ao Ágora" FontSize="12.5" Padding="12,4" Margin="4,0"
+                            VerticalAlignment="Center" Click="StoreButton_Click" ToolTip="Instalar esta extensão da Chrome Web Store" Visibility="Collapsed" />
+                    <Button Grid.Column="5" x:Name="StarButton" Style="{StaticResource IconButton}" Width="32" Height="32" FontSize="14" Content="&#xE734;"
                             Click="Star_Click" ToolTip="Adicionar aos favoritos (Ctrl+D)" Margin="0,0,6,0" />
                 </Grid>
             </Border>

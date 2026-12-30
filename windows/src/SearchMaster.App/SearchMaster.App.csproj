@@ -45,6 +45,8 @@
   <ItemGroup>
     <Resource Include="Assets\SearchMaster.ico" />
     <Resource Include="Assets\logo.png" />
+    <!-- Painel de segurança. shared/ é o mesmo do Android (engine/gecko/src/main/assets/extensions/monitor/shared). -->
+    <EmbeddedResource Include="Assets\panel\**" LogicalName="panel/%(RecursiveDir)%(Filename)%(Extension)" />
     <Content Include="Assets\blocklist-base.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(IntermediateOutputPath)blocklist\hosts" Link="Assets\blocklist.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(IntermediateOutputPath)blocklist\hosts')" />
   </ItemGroup>

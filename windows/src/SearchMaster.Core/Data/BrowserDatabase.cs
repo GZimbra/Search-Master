@@ -168,6 +168,17 @@ public sealed class BrowserDatabase
 
     public void DeleteHistory(long id) => Delete("history", id);
 
+    /// <summary>Quantidade de cada tipo de dado guardado, para o painel de segurança.</summary>
+    public (long History, long Bookmarks, long Logins) Counts()
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM history), (SELECT COUNT(*) FROM bookmarks), (SELECT COUNT(*) FROM logins)";
+        using var r = cmd.ExecuteReader();
+        r.Read();
+        return (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2));
+    }
+
     public void ClearHistory() => ExecOnce("DELETE FROM history");
 
     // ---------- Favoritos ----------

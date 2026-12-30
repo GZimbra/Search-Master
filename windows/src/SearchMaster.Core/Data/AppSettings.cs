@@ -7,6 +7,14 @@ public sealed class AppSettings
 {
     public string SearchEngine { get; set; } = "google";
     public bool AdBlockEnabled { get; set; } = true;
+    /// <summary>Prevenção de rastreamento do WebView2, além da lista de bloqueio: strict, balanced ou off.</summary>
+    public string TrackingPrevention { get; set; } = "balanced";
+    public bool CleanLinks { get; set; } = true;
+    public bool GlobalPrivacyControl { get; set; } = true;
+    public bool HttpsOnly { get; set; }
+
+    /// <summary>SmartScreen confere cada endereço com a Microsoft; por isso só liga se o usuário pedir.</summary>
+    public bool SmartScreen { get; set; }
     public bool SearchSuggestions { get; set; } = true;
     public bool PreferDarkPages { get; set; } = true;
     public bool RestoreTabs { get; set; } = true;
