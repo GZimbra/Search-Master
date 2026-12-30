@@ -97,7 +97,9 @@ internal class GeckoProtections(context: Context) {
     /** Sem [options] é liga/desliga; com elas, a primeira é o padrão. */
     private class Item(val id: String, val label: String, val text: String, val options: List<Option> = emptyList()) {
         fun optionsJson() = JSONArray().also { array ->
-            options.forEach { array.put(JSONObject().put("value", it.value).put("label", it.label).put("text", it.text)) }
+            options.forEach {
+                array.put(JSONObject().put("value", it.value).put("label", it.label).put("text", it.text))
+            }
         }
     }
 
@@ -123,7 +125,7 @@ internal class GeckoProtections(context: Context) {
                 "Bloqueio de rastreadores",
                 "Impede que empresas de rastreamento carreguem e separa os cookies de cada site.",
                 listOf(
-                    Option("strict", "Rigoroso", "Bloqueia tudo que está nas listas da Mozilla. Um ou outro site pode falhar."),
+                    Option("strict", "Rigoroso", "Bloqueia o que está nas listas da Mozilla. Alguns sites podem falhar."),
                     Option("standard", "Padrão", "Bloqueia o principal e deixa passar o que costuma quebrar páginas."),
                     Option("off", "Desligado", "Nada é bloqueado e os cookies são compartilhados entre sites.")
                 )
@@ -151,7 +153,7 @@ internal class GeckoProtections(context: Context) {
                 "Esconde do provedor de internet os nomes dos sites que você procura.",
                 listOf(
                     Option("off", "O da sua rede", "Seu provedor vê os nomes dos sites."),
-                    Option("cloudflare", "Cloudflare", "Rápido. A Cloudflare passa a ver os nomes no lugar do provedor."),
+                    Option("cloudflare", "Cloudflare", "Rápido. A Cloudflare vê os nomes no lugar do provedor."),
                     Option("quad9", "Quad9", "Fundação suíça sem fins lucrativos. Recusa endereços maliciosos."),
                     Option("adguard", "AdGuard", "Recusa também servidores de anúncio e rastreamento.")
                 )

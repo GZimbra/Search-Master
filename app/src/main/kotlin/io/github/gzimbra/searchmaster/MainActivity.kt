@@ -195,7 +195,8 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            tabs.state.value.tabs.filter { UrlDisplay.isPanel(it.session.state.value.url) }.forEach { tabs.close(it.id) }
+            val old = tabs.state.value.tabs.filter { UrlDisplay.isPanel(it.session.state.value.url) }
+            old.forEach { tabs.close(it.id) }
             tabs.open(url)
             showBrowser.tryEmit(Unit)
         }

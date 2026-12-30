@@ -94,7 +94,8 @@ internal class GeckoMonitor(
 
     /** O motor barrou um rastreador antes da rede: o coletor não o veria sozinho. */
     fun onBlocked(pageUrl: String, event: ContentBlocking.BlockEvent) {
-        val category = CATEGORIES.firstOrNull { (flag, _) -> event.antiTrackingCategory and flag != 0 }?.second ?: return
+        val flags = event.antiTrackingCategory
+        val category = CATEGORIES.firstOrNull { (flag, _) -> (flags and flag) != 0 }?.second ?: return
         val json = JSONObject().put("type", "blocked").put("uri", event.uri).put("page", pageUrl)
         port?.postMessage(json.put("category", category))
     }

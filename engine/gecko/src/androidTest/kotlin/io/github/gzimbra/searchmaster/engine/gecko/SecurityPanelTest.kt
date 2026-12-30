@@ -28,7 +28,7 @@ class SecurityPanelTest {
 
     @Test
     fun collectsTrafficAndAnswersCommands() = runBlocking {
-        val panel = checkNotNull(withContext(Dispatchers.Main) { engine.securityPanelUrl("") }) { "painel não carregou" }
+        val panel = panelUrl()
         val site = open("https://example.com/")
         try {
             withTimeoutOrNull(TIMEOUT_MS) { site.state.first { it.title == "Example Domain" && !it.isLoading } }
@@ -42,11 +42,14 @@ class SecurityPanelTest {
     @Test
     fun installsMozillaExtensionAfterConfirmation() = runBlocking {
         engine.host = ConfirmingHost(prompts)
-        val panel = checkNotNull(withContext(Dispatchers.Main) { engine.securityPanelUrl("") }) { "painel não carregou" }
+        val panel = panelUrl()
         assertEquals("ok", titleOf(panel.substringBefore("panel.html") + "diag.html#ext"))
         assertEquals("uBlock Origin", prompts.single().name)
         assertTrue(prompts.single().permissions.first().contains("todos os sites"))
     }
+
+    private suspend fun panelUrl(): String =
+        checkNotNull(withContext(Dispatchers.Main) { engine.securityPanelUrl("") }) { "painel não carregou" }
 
     private suspend fun open(url: String): EngineSession = withContext(Dispatchers.Main) {
         engine.createSession().also { it.loadUrl(url) }
