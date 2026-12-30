@@ -185,7 +185,7 @@
     return h("button", { type: "button", class: "row", onclick: () => requestSheet(r) },
       h("div", { class: "grow" }, h("strong", { class: "one" }, r.host || r.url), S.tech ? h("span", { class: "one mono muted" }, `${r.method} ${path}`) : h("span", { class: "one small muted" }, `${C.TYPES[r.type] || "Outro"}${r.third ? " de " + r.company : " do próprio site"}`),
         h("div", {}, statusTag(r), r.tracker ? tag(catLabel(r.category), catKind(r.category)) : null, !/^(GET|HEAD|OPTIONS)$/.test(r.method) && r.sent ? tag("Enviou dados", "warn") : null)),
-      h("div", { class: "end" }, C.bytes(r.received), S.tech && r.duration ? [h("br"), `${Math.round(r.duration)} ms`] : null));
+      h("div", { class: "end" }, r.cached && !r.received ? "Do cache" : C.bytes(r.received), S.tech && r.duration ? [h("br"), `${Math.round(r.duration)} ms`] : null));
   }
   async function requestSheet(brief) {
     const r = await call("request", { tab: S.tab, id: brief.id });
