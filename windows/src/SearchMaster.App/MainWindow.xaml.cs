@@ -98,7 +98,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Services = services;
         Security = new SecurityPanel(this);
-        Shield = new Shield(AppServices.CurrentDataDir, services.AdBlocker, services.Settings);
+        Shield = new Shield(AppServices.CurrentDataDir, services.AdBlocker, services.Settings, () => Tabs.Any(t => t.IsLoading));
         Shield.Changed += () => { foreach (var t in Tabs) UpdateRequestFilter(t); };
         _startupUrls = startupUrls;
         _selfTestDir = selfTestDir;
@@ -162,6 +162,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else if (_startupUrls.Count == 0) SelectTab(Tabs[^1]);
         ApplyBookmarksBar();
         _ = WarmUpAsync();
+        // Depois do ciclo atual: reabrir o painel fecha a aba antiga e cria outra.
+        Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(Security.UpdateRecording);
 
         if (BenchFlags.On) await new Bench(this, _selfTestDir!).RunAsync();
         else if (_selfTestDir is not null) await new SelfTest(this, _selfTestDir).RunAsync();
@@ -400,6 +402,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         tab.Url = url;
         tab.IsLoading = true;
         await EnsureWebViewAsync(tab);
+        await Shield.Installing;
         if (tab.Core is null) return;
         try
         {
@@ -508,11 +511,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         s.IsReputationCheckingRequired = Services.Settings.SmartScreen;
         core.Profile.PreferredColorScheme = Services.Settings.PreferDarkPages ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Auto;
         Security.ApplyTrackingPrevention(core);
-        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses);
-        monitor.BlockedByEngine += () =>
+        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses, Security.IsOpen || BenchFlags.Record);
+        monitor.HostRequested += (host, count) =>
         {
-            tab.AddBlocked();
-            Services.AdBlocker.CountBlocked();
+            // Com o filtro por pedido ligado, quem conta é ele.
+            if (tab.HasRequestFilter || !Services.Settings.AdBlockEnabled || !Services.AdBlocker.IsBlockedHost(host)) return;
+            if (tab.PendingSite is { } site && SiteOf(host).Equals(site, StringComparison.Ordinal)) return;
+            tab.AddBlocked(count);
+            Services.AdBlocker.CountBlocked(count);
         };
 
         core.SourceChanged += (_, _) =>
@@ -664,7 +670,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             monitor.Log.Blocked(e.Request.Uri, "Bloqueado pelo escudo do navegador");
             Services.AdBlocker.CountBlocked();
         };
-        _ = WatchServiceWorkersAsync(tab, core);
     }
 
     /// <summary>
@@ -677,6 +682,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var wanted = BenchFlags.Filter ?? (tab.IsPrivate || !Shield.Active);
         if (wanted == tab.HasRequestFilter) return;
         tab.HasRequestFilter = wanted;
+        if (wanted && !tab.WatchesServiceWorkers)
+        {
+            tab.WatchesServiceWorkers = true;
+            _ = WatchServiceWorkersAsync(tab, core);
+        }
         try
         {
             if (wanted) core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);

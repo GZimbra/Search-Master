@@ -36,7 +36,7 @@ public sealed class AppServices
     public static async Task<AppServices> CreateAsync(bool selfTest)
     {
         // Self-test usa um diretório descartável para não sujar o perfil real.
-        var dataDir = selfTest ? Path.Combine(Path.GetTempPath(), "SearchMaster-selftest-" + Guid.NewGuid().ToString("N")[..8]) : DataDir;
+        var dataDir = BenchFlags.Dir ?? (selfTest ? Path.Combine(Path.GetTempPath(), "SearchMaster-selftest-" + Guid.NewGuid().ToString("N")[..8]) : DataDir);
         Directory.CreateDirectory(dataDir);
         CurrentDataDir = dataDir;
 

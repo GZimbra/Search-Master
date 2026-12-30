@@ -31,7 +31,7 @@ public sealed class AdBlocker
     public int Count => _list.Count;
     private long _blocked;
     public long BlockedThisSession => Interlocked.Read(ref _blocked);
-    public void CountBlocked() => Interlocked.Increment(ref _blocked);
+    public void CountBlocked(int count = 1) => Interlocked.Add(ref _blocked, count);
     public long TakeBlocked() => Interlocked.Exchange(ref _blocked, 0);
 
     /// <summary>Identifica o conteúdo da lista: muda quando a lista muda.</summary>

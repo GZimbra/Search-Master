@@ -29,7 +29,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Aba do painel de segurança: página do próprio app, com perfil separado.</summary>
     public bool IsPanel { get; }
 
-    /// <summary>Coletor de tráfego. Null no painel e enquanto a aba não carregou nada.</summary>
+    /// <summary>Coletor do painel. Null no painel e enquanto a aba não carregou nada.</summary>
     public Security.TabMonitor? Monitor { get; set; }
     public WebView2? WebView { get; private set; }
     public CoreWebView2? Core => WebView?.CoreWebView2;
@@ -37,6 +37,8 @@ public sealed class BrowserTab : INotifyPropertyChanged
 
     /// <summary>O filtro por pedido está ligado nesta aba (ver MainWindow.UpdateRequestFilter).</summary>
     public bool HasRequestFilter { get; set; }
+
+    public bool WatchesServiceWorkers { get; set; }
 
     /// <summary>Host do documento principal em navegação: requisições dele nunca são bloqueadas.</summary>
     public string? PendingHost { get; set; }
@@ -101,9 +103,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     private int _blockedRaw;
     private bool _blockedFlushPending;
 
-    public void AddBlocked()
+    public void AddBlocked(int count = 1)
     {
-        _blockedRaw++;
+        _blockedRaw += count;
         if (_blockedFlushPending) return;
         _blockedFlushPending = true;
         _ = FlushBlockedAsync();

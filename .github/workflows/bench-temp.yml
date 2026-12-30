@@ -27,24 +27,21 @@ jobs:
       - run: dotnet publish src/SearchMaster.App -c Release -r win-x64 -o publish
       - name: Medir
         run: |
-          $c = @(
-            @{n='1-atual'; FILTER='1'; SHIELD='0'; WARM='0'},
-            @{n='2-atual-sem-monitor'; FILTER='1'; SHIELD='0'; WARM='0'; MONITOR='off'},
-            @{n='3-so-monitor'; FILTER='0'; SHIELD='0'; WARM='0'},
-            @{n='4-nada'; FILTER='0'; SHIELD='0'; WARM='0'; MONITOR='off'},
-            @{n='5-escudo-monitor'},
-            @{n='6-escudo-leve'; MONITOR='light'},
-            @{n='7-escudo-sem-monitor'; MONITOR='off'},
-            @{n='8-escudo-leve-bfcache'; MONITOR='light'; ARGS='--enable-features=msWebView2EnableBackForwardCache,BackForwardCache,SpareRendererForSitePerProcess'}
-          )
-          $r = [int]'${{ matrix.rep }}' * 3
-          $c = $c[$r..7] + $(if ($r) { $c[0..($r-1)] })
-          foreach ($x in $c) {
-            foreach ($k in 'FILTER','SHIELD','WARM','MONITOR','ARGS') { Set-Item "env:AGORA_$k" ($x[$k] ?? '') }
+          $old = @{FILTER='1'; SHIELD='0'; WARM='0'; RECORD='1'}
+          $new = @{}
+          $rep = [int]'${{ matrix.rep }}'
+          function Go($n, $x) {
+            foreach ($k in 'FILTER','SHIELD','WARM','RECORD','GATE','SHORT','DIR','ARGS') { Set-Item "env:AGORA_$k" ($x[$k] ?? '') }
             $env:AGORA_BENCH='1'
-            $o = "$PWD/b/$($x.n)"
+            $o = "$PWD/b/$n"
             $p = Start-Process publish/SearchMaster.exe -ArgumentList '--selftest', "`"$o`"" -PassThru
-            if (-not $p.WaitForExit(150000)) { $p.Kill(); "TEMPO ESGOTADO" }
-            "=== $($x.n)"; Get-Content "$o/bench.log" -ErrorAction SilentlyContinue
+            if (-not $p.WaitForExit(170000)) { $p.Kill(); "TEMPO ESGOTADO" }
+            "=== $n"; Get-Content "$o/bench.log" -ErrorAction SilentlyContinue
             Get-ChildItem $env:TEMP -Filter 'SearchMaster-selftest-*' -Directory | ForEach-Object { Get-Content "$($_.FullName)/searchmaster.log" -ErrorAction SilentlyContinue; Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
           }
+          if ($rep -eq 1) { Go 'corrida-com-espera-0' @{SHORT='1'} } else { Go 'corrida-sem-espera-0' @{SHORT='1'; GATE='0'} }
+          1..4 | ForEach-Object { Go "corrida-sem-espera-$_" @{SHORT='1'; GATE='0'}; Go "corrida-com-espera-$_" @{SHORT='1'} }
+          if ($rep -eq 1) { Go 'novo-a' $new; Go 'antigo-a' $old; Go 'novo-b' $new; Go 'antigo-b' $old } else { Go 'antigo-a' $old; Go 'novo-a' $new; Go 'antigo-b' $old; Go 'novo-b' $new }
+          Go 'perfil-1a-vez' @{SHORT='1'; DIR="$env:TEMP\perfil"}
+          Go 'perfil-2a-vez' @{SHORT='1'; DIR="$env:TEMP\perfil"}
+          Go 'bfcache' @{ARGS='--enable-features=BackForwardCache,msWebView2EnableBackForwardCache'}

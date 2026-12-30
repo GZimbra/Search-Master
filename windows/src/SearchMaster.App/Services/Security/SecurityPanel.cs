@@ -42,6 +42,14 @@ public sealed class SecurityPanel
         Extensions = new ExtensionManager(AppServices.CurrentDataDir, window.Services.RuntimeVersion, ProfileAsync, Confirm, ClosePages);
     }
 
+    /// <summary>Com o painel aberto, todas as abas registram o tráfego.</summary>
+    public bool IsOpen => _window.Tabs.Any(t => t.IsPanel);
+
+    public void UpdateRecording()
+    {
+        foreach (var t in _window.Tabs) t.Monitor?.SetRecording(IsOpen);
+    }
+
     public static bool IsPanelUrl(string url) => url.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Abre o painel apontado para a página atual. Só existe uma aba do painel.</summary>
@@ -51,6 +59,7 @@ public sealed class SecurityPanel
         foreach (var old in _window.Tabs.Where(t => t.IsPanel).ToList()) _window.CloseTab(old);
         _window.ShowOverlay(Overlay.None);
         _window.NewTab($"{Origin}/panel.html#u={Uri.EscapeDataString(page)}{(section.Length > 0 ? "&s=" + section : "")}", panel: true);
+        UpdateRecording();
     }
 
     /// <summary>Liga a aba do painel: serve os arquivos embutidos e responde aos comandos.</summary>
@@ -168,6 +177,7 @@ public sealed class SecurityPanel
             case "request": return Monitor(args)?.Log.Request((string?)args["id"] ?? "");
             case "export": return Monitor(args)?.Log.Export() ?? [];
             case "context": return await ContextAsync(args);
+            case "reload": Tab(args)?.Core?.Reload(); return true;
             case "clear": Monitor(args)?.Log.Clear(); return true;
             case "options": return Options(args);
             case "cookies": return await CookiesAsync();
@@ -211,7 +221,7 @@ public sealed class SecurityPanel
 
     private JsonArray Tabs() => new([.. _window.Tabs
         .Where(t => !t.IsPanel && t.Monitor is not null && t.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-        .Select(JsonNode? (t) => new JsonObject { ["id"] = t.Id, ["url"] = t.Url, ["title"] = t.Title, ["private"] = t.IsPrivate })]);
+        .Select(JsonNode? (t) => new JsonObject { ["id"] = t.Id, ["url"] = t.Url, ["title"] = t.Title, ["private"] = t.IsPrivate, ["partial"] = t.Monitor!.Log.Partial })]);
 
     private async Task<JsonNode> ContextAsync(JsonObject args)
     {

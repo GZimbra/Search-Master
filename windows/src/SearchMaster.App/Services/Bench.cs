@@ -11,7 +11,10 @@ internal static class BenchFlags
     private static string? Get(string n) => Environment.GetEnvironmentVariable("AGORA_" + n);
     public static bool On { get; } = Get("BENCH") == "1";
     public static bool? Filter { get; } = Get("FILTER") switch { "1" => true, "0" => false, _ => null };
-    public static string Monitor { get; } = Get("MONITOR") ?? "full";
+    public static bool Record { get; } = Get("RECORD") == "1";
+    public static bool Gate { get; } = Get("GATE") != "0";
+    public static bool Short { get; } = Get("SHORT") == "1";
+    public static string? Dir { get; } = Get("DIR") is { Length: > 0 } d ? d : null;
     public static bool Shield { get; } = Get("SHIELD") != "0";
     public static bool Warm { get; } = Get("WARM") != "0";
     public static string Args { get; } = Get("ARGS") ?? "";
@@ -32,6 +35,25 @@ internal sealed class Bench(MainWindow w, string outDir)
             http.Prefixes.Add($"http://localhost:{Port}/");
             http.Start();
             _ = Task.Run(() => ServeAsync(http));
+            _log.AppendLine(CultureInfo.InvariantCulture, $"janela_pronta_ms {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds:F0}");
+            w.Shield.Changed += () => _log.AppendLine(CultureInfo.InvariantCulture, $"escudo_pronto_ms {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds:F0}");
+            if (BenchFlags.Short)
+            {
+                for (var i = 0; i < 12; i++)
+                {
+                    var sw = Stopwatch.StartNew();
+                    w.NewTab($"http://localhost:{Port}/empty?{i}");
+                    var t = w.SelectedTab!;
+                    var end = "?";
+                    while (t.Core is null) await Task.Delay(5);
+                    t.Core.NavigationCompleted += (_, e) => end = $"{e.IsSuccess}/{e.WebErrorStatus}";
+                    try { await Title("ok", 6000); _log.Append(CultureInfo.InvariantCulture, $"[{sw.Elapsed.TotalMilliseconds:F0}] "); }
+                    catch (TimeoutException) { _log.AppendLine($"PRESA aba {i} fim={end} fonte={t.Core?.Source} titulo={t.Core?.DocumentTitle} escudo={w.Shield.Active} filtro={t.HasRequestFilter}"); }
+                    await Task.Delay(120);
+                }
+                _log.AppendLine();
+                goto fim;
+            }
             await Task.Delay(3500);
 
             // Abertura de aba nova até a página pronta (página vazia).
@@ -71,10 +93,12 @@ internal sealed class Bench(MainWindow w, string outDir)
             w.SelectedTab.Core.GoBack();
             await Task.Delay(1500);
             _log.AppendLine("voltar_da_memoria " + await w.SelectedTab.Core.ExecuteScriptAsync("window.__persisted===true"));
+            await Task.Delay(300);
+            _log.AppendLine("motivo " + await w.SelectedTab.Core.ExecuteScriptAsync("JSON.stringify(performance.getEntriesByType('navigation')[0].notRestoredReasons)"));
             _log.AppendLine($"gpc {_gpc}/{_hits} filtro={w.SelectedTab.HasRequestFilter} escudo={w.Shield.Active}");
             // Anúncio de verdade precisa ser barrado; o mesmo endereço como script de terceiro.
             var ad = await w.SelectedTab.Core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", """{"awaitPromise":true,"returnByValue":true,"expression":"fetch('https://securepubads.g.doubleclick.net/tag/js/gpt.js',{mode:'no-cors'}).then(r=>'passou '+r.type,e=>'barrado '+e.message)"}""");
-            await Task.Delay(600);
+            await Task.Delay(1500);
             _log.AppendLine($"anuncio {ad} contador={w.SelectedTab.Blocked}");
 
             foreach (var url in new[] { "https://pt.wikipedia.org/wiki/Brasil", "https://g1.globo.com/", "https://www.uol.com.br/" })
@@ -87,12 +111,13 @@ internal sealed class Bench(MainWindow w, string outDir)
                     await Task.Delay(100);
                     while (w.SelectedTab!.IsLoading && sw.ElapsedMilliseconds < 25000) await Task.Delay(20);
                     t.Add(sw.Elapsed.TotalMilliseconds);
-                    await Task.Delay(700);
+                    await Task.Delay(1100);
                     if (i == 2) _log.AppendLine($"bloqueados {url} {w.SelectedTab.Blocked}");
                     w.CloseTab(w.SelectedTab);
                 }
                 Line(new Uri(url).Host, t);
             }
+        fim:;
         }
         catch (Exception e)
         {
@@ -120,10 +145,10 @@ internal sealed class Bench(MainWindow w, string outDir)
     private double _last;
 
     /// <summary>Espera o título "ok:ms:nonce" da página, com o tempo medido por ela mesma.</summary>
-    private async Task<double> Title(string prefix)
+    private async Task<double> Title(string prefix, int limit = 30000)
     {
         var sw = Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < 30000)
+        while (sw.ElapsedMilliseconds < limit)
         {
             var parts = (w.SelectedTab?.Core?.DocumentTitle ?? "").Split(':');
             if (parts.Length == 3 && parts[0] == prefix && double.Parse(parts[2], CultureInfo.InvariantCulture) is var nonce && nonce != _last)

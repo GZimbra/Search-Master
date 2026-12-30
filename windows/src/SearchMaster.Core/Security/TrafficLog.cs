@@ -29,10 +29,35 @@ public sealed class TrafficLog
 
     public string PageUrl { get; private set; } = "";
 
+    /// <summary>A coleta custa tempo de carregamento: só fica ligada com o painel aberto.</summary>
+    public bool Recording { get; private set; }
+
+    /// <summary>A coleta começou com a página já aberta: falta o começo do tráfego dela.</summary>
+    public bool Partial { get; private set; } = true;
+
+    public void Record(bool on, string url)
+    {
+        lock (_gate)
+        {
+            if (on == Recording) return;
+            Recording = on;
+            Partial = true;
+            PageUrl = url;
+            ClearRequests();
+        }
+    }
+
     /// <summary>A aba vai navegar: identifica o documento principal mesmo se o id do frame mudar.</summary>
     public void Navigating(string url)
     {
-        lock (_gate) _pendingMain = WithoutFragment(url);
+        lock (_gate)
+        {
+            _pendingMain = WithoutFragment(url);
+            if (Recording) return;
+            // Sem coleta ninguém avisa que o documento trocou: os recursos usados são da página nova.
+            Reset();
+            PageUrl = url;
+        }
     }
 
     public void SetMainFrame(string frameId)
@@ -62,6 +87,7 @@ public sealed class TrafficLog
     {
         lock (_gate)
         {
+            if (!Recording) return;
             var entry = _open.Values.LastOrDefault(e => e.Url == url && e.Status == 0);
             if (entry is null)
             {
@@ -82,6 +108,7 @@ public sealed class TrafficLog
         var key = session + "/" + requestId;
         lock (_gate)
         {
+            if (!Recording) return null;
             switch (name)
             {
                 case "Network.requestWillBeSent": OnRequest(e, key, requestId, session); break;
@@ -179,6 +206,7 @@ public sealed class TrafficLog
         {
             _mainFrame = frame;
             if (!redirected) Reset();
+            Partial = false;
             PageUrl = url;
         }
         if (_blocked.Remove(url, out var entry))
@@ -287,10 +315,16 @@ public sealed class TrafficLog
 
     private void Reset()
     {
+        _apis.Clear();
+        ClearRequests();
+    }
+
+    private void ClearRequests()
+    {
         _list.Clear();
         _open.Clear();
+        _earlyHeaders.Clear();
         _blocked.Clear();
-        _apis.Clear();
         _tls = null;
         _dropped = 0;
         _epoch = ++_seq;
