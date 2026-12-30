@@ -103,7 +103,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             var files = Path.Combine(outDir, "arquivos");
             Directory.CreateDirectory(files);
             var pdf = Path.Combine(files, "teste search master.pdf");
-            await File.WriteAllBytesAsync(pdf, MinimalPdf("Search Master abriu este PDF"));
+            await File.WriteAllBytesAsync(pdf, MinimalPdf("Agora abriu este PDF"));
             var html = Path.Combine(files, "pagina.html");
             await File.WriteAllTextAsync(html, "<!doctype html><meta charset=utf-8><title>Página local</title><body style='background:#111;color:#fff;font:32px Segoe UI'><h1>HTML local aberto</h1>");
 
@@ -162,24 +162,23 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             ThemeManager.Apply(new Core.Theming.ThemeSettings());
 
             var args = App.ParseArgs(["--single-argument", "https://a.b/x", "--selftest", "c"]).Urls;
-            // Logo da página inicial: o ângulo precisa avançar sem travar (amostras a cada 50 ms por 2,5 s).
+            // Símbolo da página inicial: o radar precisa avançar sem travar (amostras a cada 50 ms por 2,5 s).
             w.NewTab();
             await Wait(800);
-            var rot = (System.Windows.Media.RotateTransform)w.Home.Logo.ArcOuter.RenderTransform;
-            double last = rot.Angle, total = 0;
+            double last = w.Home.Logo.RadarAngle, total = 0;
             var stalls = 0;
             var stalledFor = 0;
             for (var i = 0; i < 50; i++)
             {
                 await Wait(50);
-                var a = rot.Angle;
+                var a = w.Home.Logo.RadarAngle;
                 var delta = (a - last + 360) % 360;
                 total += delta;
                 stalledFor = delta < 0.01 ? stalledFor + 50 : 0;
                 if (stalledFor >= 300) stalls++;
                 last = a;
             }
-            Check(total > 10 && stalls == 0, $"logo gira sem travar ({total:F1}° em 2,5 s, {stalls} travadas)");
+            Check(total > 10 && stalls == 0, $"radar do símbolo gira sem travar ({total:F1}° em 2,5 s, {stalls} travadas)");
 
             // Atalhos da página inicial: adicionar, mover, persistir.
             var before = w.Home.Links.Count;

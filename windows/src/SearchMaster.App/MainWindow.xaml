@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:SearchMaster.App.Views"
         xmlns:controls="clr-namespace:SearchMaster.App.Controls"
         xmlns:app="clr-namespace:SearchMaster.App"
-        Title="Search Master" Width="1280" Height="820" MinWidth="720" MinHeight="480"
+        Title="Ágora" Width="1280" Height="820" MinWidth="720" MinHeight="480"
         Background="{DynamicResource Void}" Foreground="{DynamicResource TextHigh}"
         FontFamily="{StaticResource UiFont}" WindowStartupLocation="CenterScreen"
         Icon="Assets/SearchMaster.ico" AllowDrop="True" PreviewDragOver="Window_DragOver" Drop="Window_Drop">

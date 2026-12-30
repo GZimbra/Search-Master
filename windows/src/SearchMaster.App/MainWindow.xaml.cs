@@ -188,7 +188,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static bool IsRestorable(string url) =>
         UrlRules.IsImportable(url) || (LocalFiles.ToLocalPath(url) is { } path && System.IO.File.Exists(path));
 
-    /// <summary>Links e arquivos vindos de outra execução (Search Master como navegador/leitor de PDF padrão).</summary>
+    /// <summary>Links e arquivos vindos de outra execução (Ágora como navegador/leitor de PDF padrão).</summary>
     public void OpenFromOtherInstance(IReadOnlyList<string> args)
     {
         BringToFront();
@@ -217,7 +217,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Abrir arquivo no Search Master",
+            Title = "Abrir arquivo no Ágora",
             Filter = LocalFiles.OpenDialogFilter,
             Multiselect = true,
         };
@@ -679,7 +679,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var scheme = uri.Split(':', 2)[0];
         if (scheme is "javascript" or "file" or "vbscript") return;
-        var r = MessageBox.Show(this, $"Abrir este link em outro aplicativo?\n\n{uri[..Math.Min(uri.Length, 200)]}", "Search Master",
+        var r = MessageBox.Show(this, $"Abrir este link em outro aplicativo?\n\n{uri[..Math.Min(uri.Length, 200)]}", "Ágora",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         try
@@ -721,7 +721,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateBlockedCount();
         UpdateProgress();
         UpdateContentVisibility();
-        Title = tab.IsHome ? "Search Master" : $"{tab.DisplayTitle} — Search Master";
+        Title = tab.IsHome ? "Ágora" : $"{tab.DisplayTitle} — Ágora";
     }
 
     private void UpdateContentVisibility()
