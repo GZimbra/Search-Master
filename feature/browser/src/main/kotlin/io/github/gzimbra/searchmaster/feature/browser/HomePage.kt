@@ -2,7 +2,6 @@ package io.github.gzimbra.searchmaster.feature.browser
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -31,35 +30,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.gzimbra.searchmaster.designsystem.AuroraBackground
-import io.github.gzimbra.searchmaster.designsystem.GradientText
-import io.github.gzimbra.searchmaster.designsystem.LocalReduceMotion
+import io.github.gzimbra.searchmaster.designsystem.AgoraMark
 import io.github.gzimbra.searchmaster.designsystem.MonoLabel
-import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.glass
-import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.pressScale
 import io.github.gzimbra.searchmaster.designsystem.reduceMotion
-import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
 import io.github.gzimbra.searchmaster.designsystem.springMotion
 import kotlinx.coroutines.delay
 
@@ -68,7 +54,6 @@ private fun accentFor(index: Int): Color = if (index % 2 == 0) NeonPalette.Highl
 
 private const val COLUMNS = 4
 private const val STAGGER_MS = 45L
-private const val REACTOR_PERIOD_MS = 9_000
 private const val ENTRY_OFFSET_DP = 24f
 
 /** Página inicial nativa (Compose) exibida sobre about:blank. */
@@ -91,15 +76,8 @@ internal fun HomePage(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)
         ) {
             Spacer(Modifier.height(24.dp))
-            Reactor(Modifier.size(132.dp))
-            Spacer(Modifier.height(20.dp))
-            GradientText(
-                "SEARCH MASTER",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    letterSpacing = 6.sp,
-                    fontWeight = FontWeight.Black
-                )
-            )
+            // Só o símbolo, sem o nome escrito.
+            AgoraMark(Modifier.size(176.dp))
             if (isPrivate) {
                 Spacer(Modifier.height(6.dp))
                 Text("ABA PRIVADA", style = MonoLabel, color = NeonPalette.White)
@@ -233,78 +211,3 @@ private fun QuickTile(
         )
     }
 }
-
-/** Anéis concêntricos girando em velocidades opostas em volta de um núcleo luminoso. */
-@Composable
-private fun Reactor(modifier: Modifier = Modifier) {
-    // Sem limite de quadros: o limitador por tempo dava passos desiguais em telas de 90/120 Hz
-    // (o logo "engasgava"). O loop sincronizado com a tela é liso e o desenho já está em cache.
-    val phase = rememberLoopPhase(REACTOR_PERIOD_MS, "reactor")
-    Spacer(
-        modifier.drawWithCache {
-            // Pincéis e traços montados uma vez por tamanho; por quadro só gira.
-            val center = size.center
-            val core = Brush.radialGradient(
-                listOf(
-                    NeonPalette.Red.copy(alpha = (CORE_ALPHA * NeonPalette.Glow).coerceAtMost(1f)),
-                    Color.Transparent
-                ),
-                center,
-                size.minDimension * 0.32f
-            )
-            val rings = Rings.map { RingCache(it, size.minDimension * it.radius, it.width.toPx(), center) }
-            val hairline = Stroke(1f)
-            onDrawBehind {
-                val deg = phase.value * FULL_TURN
-                drawCircle(core, radius = size.minDimension * 0.32f)
-                rings.forEach { ring ->
-                    rotate(deg * ring.spec.speed) {
-                        drawArc(
-                            brush = ring.brush,
-                            startAngle = 0f,
-                            sweepAngle = ring.spec.sweep,
-                            useCenter = false,
-                            topLeft = ring.topLeft,
-                            size = ring.box,
-                            style = ring.stroke
-                        )
-                        drawCircle(NeonPalette.GlassStrokeFaint, ring.radius, style = hairline)
-                    }
-                }
-                drawCircle(NeonPalette.TextHigh, radius = size.minDimension * 0.06f)
-            }
-        }
-    )
-}
-
-private const val FULL_TURN = 360f
-
-private const val CORE_ALPHA = 0.55f
-
-/** [colors] é lida ao montar o cache do desenho: acompanha a troca de tema. */
-private class Ring(val radius: Float, val width: Dp, val speed: Float, val sweep: Float, val colors: () -> List<Color>)
-
-private class RingCache(val spec: Ring, val radius: Float, widthPx: Float, center: Offset) {
-    val brush = Brush.sweepGradient(spec.colors() + Color.Transparent, center)
-    val topLeft = Offset(center.x - radius, center.y - radius)
-    val box = Size(radius * 2, radius * 2)
-    val stroke = Stroke(widthPx, cap = StrokeCap.Round)
-}
-
-private val Rings = listOf(
-    Ring(radius = 0.46f, width = 3.dp, speed = 1f, sweep = 250f, colors = { NeonPalette.Accent }),
-    Ring(
-        radius = 0.36f,
-        width = 2.dp,
-        speed = -1.6f,
-        sweep = 140f,
-        colors = { listOf(NeonPalette.Ember, NeonPalette.Crimson) }
-    ),
-    Ring(
-        radius = 0.26f,
-        width = 1.5.dp,
-        speed = 2.4f,
-        sweep = 90f,
-        colors = { listOf(NeonPalette.Signal, NeonPalette.Red) }
-    )
-)

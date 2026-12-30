@@ -165,7 +165,7 @@ private fun ThemePreview() {
         AuroraBackground(Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             GradientText(
-                "SEARCH MASTER",
+                "ÁGORA",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             )
             Spacer(Modifier.height(10.dp))
