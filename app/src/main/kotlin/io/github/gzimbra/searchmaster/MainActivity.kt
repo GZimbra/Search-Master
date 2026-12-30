@@ -219,7 +219,7 @@ class MainActivity : ComponentActivity() {
     /**
      * Android 10+: pede o papel de navegador padrão (diálogo do sistema). Antes disso, ou se o
      * papel já é nosso, abre a tela de apps padrão. PDF/HTML: o sistema pergunta na primeira
-     * abertura; escolher Search Master e "Sempre".
+     * abertura; escolher Ágora e "Sempre".
      */
     private fun requestDefaultBrowser() {
         val roleIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) browserRoleIntent() else null

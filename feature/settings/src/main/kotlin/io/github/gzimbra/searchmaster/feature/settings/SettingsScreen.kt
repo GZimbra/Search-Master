@@ -66,7 +66,7 @@ fun SettingsScreen(
             }
             WallpaperSection()
             Section("SISTEMA") {
-                Item("Versão", "Search Master $versionName")
+                Item("Versão", "Ágora $versionName")
                 Item("Motor", "GeckoView")
             }
             Section("APARÊNCIA") {

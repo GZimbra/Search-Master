@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XTbb6eCuQRvJ9giuk/yNmRI1wavq+laDRP5KmvRvDHw='; style-src 'unsafe-inline'; img-src data: blob: https: http:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6clpCNSnUFJW/xAg0o8v6/zwP4UQg3lqZX5Mf+7Lb70='; style-src 'unsafe-inline'; img-src data: blob: https: http:; media-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Search Master docviewer">
+<meta name="generator" content="Ágora docviewer">
 <title>Documento</title>
 <style>
 :root {
@@ -213,7 +213,7 @@ Please report this to https://github.com/markedjs/marked.`;if(e){let i="<p>An er
 if(__exports != exports)module.exports = exports;return module.exports}));
 
 /*
- * Search Master — visualizador local de documentos (.docx, .pptx, .odt, .md).
+ * Ágora — visualizador local de documentos (.docx, .pptx, .odt, .md).
  * Tudo roda na página: o arquivo vem embutido em base64 em #sm-doc e nada sai do aparelho.
  * O mesmo arquivo é usado no Android (GeckoView) e no Windows (WebView2).
  */
@@ -1576,7 +1576,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     try {
       payload = JSON.parse(document.getElementById("sm-doc").textContent);
     } catch (_) {
-      main.append(message("Documento ausente", "Esta página precisa ser aberta pelo Search Master."));
+      main.append(message("Documento ausente", "Esta página precisa ser aberta pelo Ágora."));
       return;
     }
     const name = payload.name || "documento";
