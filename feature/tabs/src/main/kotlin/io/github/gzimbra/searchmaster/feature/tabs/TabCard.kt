@@ -1,10 +1,7 @@
 package io.github.gzimbra.searchmaster.feature.tabs
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gzimbra.searchmaster.common.UrlDisplay
-import io.github.gzimbra.searchmaster.designsystem.LocalReduceMotion
 import io.github.gzimbra.searchmaster.designsystem.MonoLabel
 import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonIconButton
@@ -54,10 +51,7 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.glass
 import io.github.gzimbra.searchmaster.designsystem.neonBorder
 import io.github.gzimbra.searchmaster.designsystem.pressScale
-import io.github.gzimbra.searchmaster.designsystem.reduceMotion
 import io.github.gzimbra.searchmaster.designsystem.rememberBorderPhase
-import io.github.gzimbra.searchmaster.designsystem.rememberLoopPhase
-import io.github.gzimbra.searchmaster.designsystem.scaledDuration
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.chromeSnapshot
 import io.github.gzimbra.searchmaster.engine.chromeState
@@ -67,18 +61,23 @@ private const val CARD_RATIO = 0.78f
 private const val SELECTED_BORDER_PERIOD_MS = 3_000
 private const val SCANLINE_STEP_DP = 6f
 private val Scanline = Color(0x0AFFFFFF)
-private const val ENTER_DURATION_MS = 320
-private const val ENTER_STAGGER_MS = 35
-private const val ENTER_MAX_STAGGERED = 8
-private const val ENTER_OFFSET_DP = 28f
-private const val ENTER_SCALE_FROM = 0.94f
+private const val REVEAL_SCALE_FROM = 0.86f
 
+/** Canto da miniatura; a página em voo termina com o mesmo raio. */
+internal val PreviewCorner = 14.dp
+
+/**
+ * [airborne] = a página desta aba está em voo: a miniatura some (a foto está por cima) e o card fica
+ * no tamanho final, onde ela vai pousar.
+ */
 @Composable
 internal fun TabCard(
     tab: Tab,
     thumbnail: ImageBitmap?,
     selected: Boolean,
-    enterIndex: Int,
+    reveal: () -> Float,
+    airborne: () -> Boolean,
+    onPreviewPositioned: (LayoutCoordinates) -> Unit,
     onSelect: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -90,12 +89,11 @@ internal fun TabCard(
     val phase by rememberBorderPhase(SELECTED_BORDER_PERIOD_MS, "tab-border", enabled = selected)
     val borderAlpha by animateFloatAsState(if (selected) 1f else 0f, tweenMotion(Motion.MEDIUM), label = "sel")
     val home = UrlDisplay.isHome(state.url)
-    val enter = rememberEnterProgress(enterIndex)
 
     Column(
         modifier = modifier
             .aspectRatio(CARD_RATIO)
-            .enterTransform { enter.value }
+            .revealTransform(reveal, airborne)
             .pressScale(interaction, pressedScale = 0.95f)
             .glass(CardShape)
             .neonBorder(CardShape, width = 2.dp, phase = { phase }, alpha = { borderAlpha })
@@ -104,10 +102,15 @@ internal fun TabCard(
     ) {
         CardHeader(url = state.url, home = home, accent = accent, onClose = onClose)
         Preview(
-            thumbnail = if (home) null else thumbnail,
+            thumbnail = thumbnail,
             monogram = UrlDisplay.monogram(state.url),
             accent = accent,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp)
+                .onPlaced(onPreviewPositioned)
+                .graphicsLayer { alpha = if (airborne()) 0f else 1f }
         )
         Text(
             state.title.ifBlank { if (home) "Nova aba" else UrlDisplay.host(state.url) },
@@ -157,40 +160,16 @@ private fun CardHeader(url: String, home: Boolean, accent: Color, onClose: () ->
     }
 }
 
-/** Só transformações na fase de desenho: entrada sem relayout nem recomposição por frame. */
-private fun Modifier.enterTransform(progress: () -> Float): Modifier = graphicsLayer {
+/** Só transformações na fase de desenho: sem relayout nem recomposição por quadro. */
+private fun Modifier.revealTransform(progress: () -> Float, airborne: () -> Boolean): Modifier = graphicsLayer {
     val p = progress()
-    alpha = p
-    translationY = (1f - p) * ENTER_OFFSET_DP * density
-    val s = ENTER_SCALE_FROM + (1f - ENTER_SCALE_FROM) * p
+    alpha = p.coerceIn(0f, 1f)
+    val s = if (airborne()) 1f else REVEAL_SCALE_FROM + (1f - REVEAL_SCALE_FROM) * p
     scaleX = s
     scaleY = s
 }
 
-/**
- * Entrada em cascata: cada card sobe e aparece [ENTER_STAGGER_MS] depois do anterior. Volta a
- * tocar a cada abertura da grade, porque a tela é recriada. Movimento reduzido = sem animação.
- */
-@Composable
-private fun rememberEnterProgress(index: Int): Animatable<Float, *> {
-    val reduce = reduceMotion()
-    val progress = remember { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (progress.value < 1f) {
-            progress.animateTo(
-                1f,
-                tween(
-                    scaledDuration(ENTER_DURATION_MS),
-                    delayMillis = scaledDuration(index.coerceIn(0, ENTER_MAX_STAGGERED) * ENTER_STAGGER_MS),
-                    easing = FastOutSlowInEasing
-                )
-            )
-        }
-    }
-    return progress
-}
-
-/** Miniatura da página; sem ela (página inicial, aba ainda não fotografada) mostra o "holograma". */
+/** Miniatura da página; sem ela (aba ainda não fotografada) mostra o "holograma". */
 @Composable
 private fun Preview(thumbnail: ImageBitmap?, monogram: String, accent: Color, modifier: Modifier = Modifier) {
     Crossfade(
@@ -198,9 +177,8 @@ private fun Preview(thumbnail: ImageBitmap?, monogram: String, accent: Color, mo
         animationSpec = tweenMotion(Motion.MEDIUM),
         label = "thumb",
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .fillMaxSize()
+            .clip(RoundedCornerShape(PreviewCorner))
     ) { image ->
         if (image != null) {
             Image(

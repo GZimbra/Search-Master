@@ -15,17 +15,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,19 +31,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.lifecycleScope
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.LocalHomeWallpaperStore
-import io.github.gzimbra.searchmaster.designsystem.Motion
 import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.SearchMasterTheme
-import io.github.gzimbra.searchmaster.designsystem.motion
 import io.github.gzimbra.searchmaster.designsystem.springMotion
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.DocumentFormats
@@ -57,24 +49,19 @@ import io.github.gzimbra.searchmaster.feature.library.DownloadsUi
 import io.github.gzimbra.searchmaster.feature.library.LibraryScreen
 import io.github.gzimbra.searchmaster.feature.library.LibraryTab
 import io.github.gzimbra.searchmaster.feature.settings.SettingsScreen
+import io.github.gzimbra.searchmaster.feature.tabs.TabGridOverlay
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
-import io.github.gzimbra.searchmaster.feature.tabs.TabsScreen
+import io.github.gzimbra.searchmaster.feature.tabs.rememberTabTransition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Overlay { None, Tabs, Settings, Library }
 
-/** Grade "afasta" da página ao abrir e "mergulha" na aba ao escolher: escala > 1 nas duas pontas. */
-private const val TABS_ZOOM = 1.08f
-private const val TABS_ENTER_MS = 260
-private const val TABS_EXIT_MS = 220
-
-/** Tempo máximo segurando a grade até a aba escolhida pintar o primeiro quadro. */
-private const val FIRST_PAINT_TIMEOUT_MS = 300L
+/** A tela coberta por outra recua 1/4 da largura. */
+private const val RECEDE_DIVISOR = 4
 
 /**
  * Tipos que o seletor "Abrir arquivo" oferece. O motor exibe PDF (pdf.js), HTML, texto e mídia;
@@ -297,12 +284,7 @@ private fun AppContent(
     }
     val dismiss = { overlay = Overlay.None }
     LaunchedEffect(showBrowser) { showBrowser.collect { overlay = Overlay.None } }
-    val scope = rememberCoroutineScope()
-    val openTabs: () -> Unit = {
-        // Foto da aba atual antes de a grade cobrir; chega à grade alguns ms depois, com crossfade.
-        scope.launch { tabManager.captureSelected() }
-        overlay = Overlay.Tabs
-    }
+    val transition = rememberTabTransition(startOpen = overlay == Overlay.Tabs)
     // Aba privada não guarda cookie: login do Google e links da biblioteca abrem em aba normal.
     val openInCurrentTab: (String) -> Unit = { url ->
         val tab = tabManager.state.value.selected
@@ -312,7 +294,8 @@ private fun AppContent(
 
     BrowserScreen(
         tabManager = tabManager,
-        onOpenTabs = openTabs,
+        transition = transition,
+        onOpenTabs = { overlay = Overlay.Tabs },
         onOpenSettings = { overlay = Overlay.Settings },
         onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
         onOpenDownloads = { openLibrary(LibraryTab.Downloads) },
@@ -327,84 +310,49 @@ private fun AppContent(
         visible = overlay == Overlay.None,
         onClick = { openLibrary(LibraryTab.Downloads) }
     )
-    TabsOverlay(visible = overlay == Overlay.Tabs, tabManager = tabManager, onDismiss = dismiss)
-    SlideOverlay(visible = overlay == Overlay.Settings) {
-        SettingsScreen(
-            versionName = BuildConfig.VERSION_NAME,
-            deps = app.settingsDeps,
-            onOpenUrl = openInCurrentTab,
-            onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
-            onMakeDefaultBrowser = actions.onMakeDefaultBrowser,
-            onBack = dismiss
-        )
-    }
-    SlideOverlay(visible = overlay == Overlay.Library) {
-        LibraryScreen(
-            bookmarks = app.bookmarks,
-            history = app.history,
-            downloads = actions.downloads,
-            onOpen = openInCurrentTab,
-            onBack = dismiss,
-            initialTab = libraryTab
-        )
-    }
-}
-
-/** Grade de abas por cima do navegador. */
-@Composable
-private fun TabsOverlay(visible: Boolean, tabManager: TabManager, onDismiss: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var switching by remember { mutableStateOf(false) }
-    // A grade só sai depois que a aba escolhida pintou: sem quadro preto entre a grade e a página.
-    val selectTab: (String) -> Unit = { id ->
-        if (!switching) {
-            switching = true
-            val changed = tabManager.state.value.selectedId != id
-            tabManager.select(id)
-            scope.launch {
-                if (changed) {
-                    // Dois quadros: o renderer liga a sessão nova na view antes de esperar a pintura.
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    withTimeoutOrNull(FIRST_PAINT_TIMEOUT_MS) {
-                        tabManager.state.value.selected?.session?.awaitFirstPaint()
-                    }
-                }
-                onDismiss()
-                switching = false
-            }
+    TabGridOverlay(overlay == Overlay.Tabs, tabManager, transition, onDismiss = dismiss)
+    ScreenOverlay(overlay) { screen ->
+        if (screen == Overlay.Settings) {
+            SettingsScreen(
+                versionName = BuildConfig.VERSION_NAME,
+                deps = app.settingsDeps,
+                onOpenUrl = openInCurrentTab,
+                onOpenLibrary = { openLibrary(LibraryTab.Bookmarks) },
+                onMakeDefaultBrowser = actions.onMakeDefaultBrowser,
+                onBack = dismiss
+            )
+        } else {
+            LibraryScreen(
+                bookmarks = app.bookmarks,
+                history = app.history,
+                downloads = actions.downloads,
+                onOpen = openInCurrentTab,
+                onBack = dismiss,
+                initialTab = libraryTab
+            )
         }
     }
-    AnimatedVisibility(
-        visible = visible,
-        // Mesma curva e duração para alpha e escala: sem o descompasso de mola + tween que tremia.
-        enter = fadeIn(tweenMotion(TABS_ENTER_MS, LinearOutSlowInEasing)) +
-            scaleIn(tweenMotion(TABS_ENTER_MS, FastOutSlowInEasing), initialScale = TABS_ZOOM),
-        exit = fadeOut(tweenMotion(TABS_EXIT_MS, FastOutLinearInEasing)) +
-            scaleOut(tweenMotion(TABS_EXIT_MS, FastOutSlowInEasing), targetScale = TABS_ZOOM)
-    ) {
-        TabsScreen(
-            tabManager = tabManager,
-            onSelect = selectTab,
-            onClose = {
-                tabManager.close(it)
-                if (tabManager.state.value.tabs.isEmpty()) tabManager.open(UrlDisplay.HOME_URL)
-            },
-            onNewTab = { private ->
-                tabManager.open(UrlDisplay.HOME_URL, private = private)
-                onDismiss()
-            },
-            onDismiss = onDismiss
-        )
-    }
 }
 
-/** Tela cheia que entra pela direita (configurações, biblioteca). */
+/**
+ * Telas cheias que entram pela direita (configurações, biblioteca). Uma transição só para todas:
+ * de uma para a outra, a que sai recua enquanto a nova cobre, e inverter no meio não corta.
+ */
 @Composable
-private fun SlideOverlay(visible: Boolean, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInHorizontally(springMotion()) { it } + fadeIn(tweenMotion()),
-        exit = slideOutHorizontally(tweenMotion()) { it } + fadeOut(tweenMotion(Motion.FAST))
-    ) { content() }
+private fun ScreenOverlay(overlay: Overlay, content: @Composable (Overlay) -> Unit) {
+    val screen = if (overlay == Overlay.Tabs) Overlay.None else overlay
+    val slide = springMotion(visibilityThreshold = IntOffset.VisibilityThreshold)
+    val fade = tweenMotion<Float>()
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = {
+            val enter = slideInHorizontally(slide) { it } + fadeIn(fade)
+            val exit = slideOutHorizontally(slide) {
+                if (targetState == Overlay.None) it else -it / RECEDE_DIVISOR
+            } + fadeOut(fade)
+            (enter togetherWith exit).using(null)
+        },
+        label = "screen",
+        modifier = Modifier.fillMaxSize()
+    ) { if (it != Overlay.None) content(it) }
 }
