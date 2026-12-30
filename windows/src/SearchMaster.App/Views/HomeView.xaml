@@ -6,12 +6,7 @@
         <controls:AuroraBackground x:Name="Aurora" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40,24,40">
-                <controls:LogoRings x:Name="Logo" Width="190" Height="190" HorizontalAlignment="Center" />
-                <ItemsControl x:Name="TitleLetters" HorizontalAlignment="Center" Margin="0,26,0,0" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <controls:AgoraMark x:Name="Logo" Width="230" Height="230" HorizontalAlignment="Center" />
                 <Border x:Name="PrivateNote" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,18,0,0" Padding="16,8" CornerRadius="16"
                         Background="{DynamicResource PrivateSoft}" BorderBrush="{DynamicResource Crimson}" BorderThickness="1">
                     <StackPanel Orientation="Horizontal">

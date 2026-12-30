@@ -1,4 +1,4 @@
-; Instalador do Search Master para Windows (Inno Setup 6).
+; Instalador do Ágora para Windows (Inno Setup 6).
 ; Compilar: iscc /DAppVersion=0.1.0 /DSourceDir=..\publish\win-x64 /DArch=x64 SearchMaster.iss
 ; Instala por usuário (sem admin) e registra o app como navegador e leitor de PDF/HTML que pode ser
 ; escolhido em Configurações > Aplicativos padrão.
@@ -20,22 +20,24 @@
   #define ArchId "x64compatible"
 #endif
 
-#define AppName "Search Master"
+#define AppName "Ágora"
 #define AppExe "SearchMaster.exe"
 #define ProgId "SearchMasterHTML"
 #define PdfProgId "SearchMasterPDF"
 
 [Setup]
+; AppId, pasta, .exe e chaves do registro mantêm o nome antigo (Search Master): é o que faz a atualização
+; entrar por cima, com dados e navegador padrão preservados. Não trocar.
 AppId={{6B3E3C1D-0F7A-4E1B-9A57-5E4D2C0B8A11}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=Search Master
+AppPublisher=Ágora
 DefaultDirName={localappdata}\Programs\SearchMaster
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=SearchMaster-{#AppVersion}-{#Arch}-setup
+OutputBaseFilename=Agora-{#AppVersion}-{#Arch}-setup
 OutputDir=..\dist
 SetupIconFile=..\src\SearchMaster.App\Assets\SearchMaster.ico
 UninstallDisplayIcon={app}\{#AppExe}
@@ -59,6 +61,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Atalhos criados quando o app se chamava Search Master.
+Type: files; Name: "{autoprograms}\Search Master.lnk"
+Type: files; Name: "{autodesktop}\Search Master.lnk"
+
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
@@ -66,20 +73,20 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Registry]
 ; ProgId de páginas: links http/https e arquivos .html/.htm/.svg. "--single-argument" faz o app tratar tudo depois
 ; como um único link/arquivo, nunca como opção (proteção contra URLs com "--flag").
-Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueData: "Documento HTML do Search Master"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueData: "Documento HTML do Ágora"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueName: "URL Protocol"; ValueType: string; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento HTML do Search Master"
+Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento HTML do Ágora"
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\Application"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{#AppName}"
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\Application"; ValueName: "ApplicationIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
 ; ProgId de PDF.
-Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueType: string; ValueData: "Documento PDF do Search Master"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento PDF do Search Master"
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueType: string; ValueData: "Documento PDF do Ágora"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#PdfProgId}"; ValueName: "FriendlyTypeName"; ValueType: string; ValueData: "Documento PDF do Ágora"
 Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
 Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\Application"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{#AppName}"
 Root: HKA; Subkey: "Software\Classes\{#PdfProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" --single-argument ""%1"""
-; "Abrir com" de cada extensão lista o Search Master (sem roubar o padrão atual).
+; "Abrir com" de cada extensão lista o Ágora (sem roubar o padrão atual).
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueName: "{#PdfProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueName: "{#ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
@@ -136,7 +143,7 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueName: "SearchMaster";
 
 [Run]
 ; O Windows 10/11 não deixa o instalador trocar o app padrão: abre a tela certa para o usuário escolher.
-Filename: "ms-settings:defaultapps?registeredAppUser=SearchMaster"; Description: "Definir o Search Master como navegador e leitor de PDF padrão"; Flags: shellexec postinstall skipifsilent nowait
+Filename: "ms-settings:defaultapps?registeredAppUser=SearchMaster"; Description: "Definir o Ágora como navegador e leitor de PDF padrão"; Flags: shellexec postinstall skipifsilent nowait
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
