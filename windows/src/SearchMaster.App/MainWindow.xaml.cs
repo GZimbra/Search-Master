@@ -98,7 +98,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Services = services;
         Security = new SecurityPanel(this);
-        Shield = new Shield(AppServices.CurrentDataDir, services.AdBlocker, services.Settings, () => Tabs.Any(t => t.IsLoading));
+        Shield = new Shield(AppServices.CurrentDataDir, services.AdBlocker, services.Settings, () => Tabs.Any(t => t.IsLoading), Security.ProfileAsync);
         Shield.Changed += () => { foreach (var t in Tabs) UpdateRequestFilter(t); };
         _startupUrls = startupUrls;
         _selfTestDir = selfTestDir;
@@ -165,8 +165,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // Depois do ciclo atual: reabrir o painel fecha a aba antiga e cria outra.
         Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(Security.UpdateRecording);
 
-        if (BenchFlags.On) await new Bench(this, _selfTestDir!).RunAsync();
-        else if (_selfTestDir is not null) await new SelfTest(this, _selfTestDir).RunAsync();
+        if (_selfTestDir is not null) await new SelfTest(this, _selfTestDir).RunAsync();
         else if (SelectedTab?.IsHome == true) FocusAddress();
     }
 
@@ -476,7 +475,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     /// <summary>Deixa um WebView2 pronto para a próxima aba, quando nada está carregando.</summary>
     private async Task WarmUpAsync()
     {
-        if (!BenchFlags.Warm || _warm is not null || _warming || _closing || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 4L << 30) return;
+        if (_warm is not null || _warming || _closing || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 4L << 30) return;
         _warming = true;
         try
         {
@@ -511,7 +510,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         s.IsReputationCheckingRequired = Services.Settings.SmartScreen;
         core.Profile.PreferredColorScheme = Services.Settings.PreferDarkPages ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Auto;
         Security.ApplyTrackingPrevention(core);
-        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses, Security.IsOpen || BenchFlags.Record);
+        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses, Security.IsOpen);
         monitor.HostRequested += (host, count) =>
         {
             // Com o filtro por pedido ligado, quem conta é ele.
@@ -679,7 +678,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateRequestFilter(BrowserTab tab)
     {
         if (tab.Core is not { } core || tab.IsPanel) return;
-        var wanted = BenchFlags.Filter ?? (tab.IsPrivate || !Shield.Active);
+        var wanted = tab.IsPrivate || !Shield.Active;
         if (wanted == tab.HasRequestFilter) return;
         tab.HasRequestFilter = wanted;
         if (wanted && !tab.WatchesServiceWorkers)

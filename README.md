@@ -42,11 +42,21 @@ Requisitos: Windows 10 1809+ (x64 ou ARM64) com WebView2 Runtime. Já vem no Win
 | --- | --- | --- |
 | Linguagem / UI | C# .NET 10 + WPF | Kotlin + Jetpack Compose |
 | Motor | Microsoft Edge WebView2 (Chromium do sistema) | GeckoView |
-| Bloqueio de anúncios | Filtro nativo por domínio no `WebResourceRequested` (StevenBlack/hosts, ~80 mil domínios) | uBlock Origin (extensão) |
+| Bloqueio de anúncios | Regras `declarativeNetRequest` dentro do Chromium (StevenBlack/hosts, ~80 mil domínios) | uBlock Origin (extensão) |
 | Dados | SQLite + DPAPI (escopo do usuário) | Room (SQLite) + Android Keystore |
 
 - **Por que WebView2 e não Gecko/CEF:** GeckoView não existe para desktop embutido; CEF/Electron empacotariam outro Chromium inteiro (150 MB+ e atualizações de segurança por nossa conta). WebView2 já vem no Windows e recebe patches pelo Windows Update.
 - **Por que não uBlock Origin:** o Chromium removeu Manifest V2 e o suporte do WebView2 a extensões MV3 é parcial. O filtro por domínio é determinístico. Limite: não faz filtro cosmético (esconder elementos), só bloqueia requisições.
+
+## Velocidade
+
+Três decisões que não devem ser desfeitas sem medir:
+
+- **Nada de `WebResourceRequested` com filtro `*` em aba normal.** Cada pedido da página para até a thread de UI responder. O bloqueio e o Sec-GPC são duas extensões internas geradas pelo app (`ShieldExtension`), sem script, que o motor aplica sozinho. O filtro antigo só vale na aba privada (extensões não rodam no InPrivate) e enquanto o escudo é instalado.
+- **`Network.enable` só com o painel de segurança aberto.** É o que mais pesa em página que já está em cache. Para analisar uma página já aberta, o painel pede para recarregar.
+- **Um WebView2 vazio fica pronto na memória** (`WarmWebView`) para a próxima aba. Não é criado em PC com menos de 4 GB de RAM.
+
+Navegação que começa durante a instalação de uma extensão morre com `ConnectionAborted`: por isso `Shield.Installing`.
 
 ## Estrutura
 

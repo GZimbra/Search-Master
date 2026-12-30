@@ -117,7 +117,7 @@ public sealed class SecurityPanel
     }
 
     /// <summary>Cookies, extensões e limpeza são do perfil. Sem aba normal aberta, um WebView2 invisível dá acesso a ele.</summary>
-    private Task<CoreWebView2> ProfileAsync()
+    internal Task<CoreWebView2> ProfileAsync()
     {
         if (_window.Tabs.FirstOrDefault(t => t is { IsPrivate: false, IsPanel: false, Core: not null })?.Core is { } open) return Task.FromResult(open);
         return _profileTask ??= CreateHostAsync();

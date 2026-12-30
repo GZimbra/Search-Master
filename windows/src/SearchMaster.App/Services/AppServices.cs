@@ -36,7 +36,7 @@ public sealed class AppServices
     public static async Task<AppServices> CreateAsync(bool selfTest)
     {
         // Self-test usa um diretório descartável para não sujar o perfil real.
-        var dataDir = BenchFlags.Dir ?? (selfTest ? Path.Combine(Path.GetTempPath(), "SearchMaster-selftest-" + Guid.NewGuid().ToString("N")[..8]) : DataDir);
+        var dataDir = selfTest ? Path.Combine(Path.GetTempPath(), "SearchMaster-selftest-" + Guid.NewGuid().ToString("N")[..8]) : DataDir;
         Directory.CreateDirectory(dataDir);
         CurrentDataDir = dataDir;
 
@@ -55,7 +55,7 @@ public sealed class AppServices
             Language = CultureInfo.CurrentUICulture.Name,
             AreBrowserExtensionsEnabled = true,
             // SmartScreen consulta a Microsoft a cada URL: só com o pedido do usuário, no painel de segurança.
-            AdditionalBrowserArguments = (settings.SmartScreen ? "" : "--disable-features=msSmartScreenProtection") + " " + BenchFlags.Args,
+            AdditionalBrowserArguments = settings.SmartScreen ? "" : "--disable-features=msSmartScreenProtection",
         };
         var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDir, "WebView2"), options);
         return new AppServices

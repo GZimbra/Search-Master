@@ -395,6 +395,25 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         foreach (var t in w.Tabs.Where(t => t.IsPanel).ToList()) w.CloseTab(t);
         await Wait(500);
         Check(!log.Recording, "fechar o painel desliga o registro");
+
+        // Desligar e religar o escudo depois que a aba que o instalou já fechou.
+        async Task<string> AdAsync(BrowserTab tab) => await tab.Core!.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+            """{"awaitPromise":true,"returnByValue":true,"expression":"fetch('https://securepubads.g.doubleclick.net/tag/js/gpt.js',{mode:'no-cors'}).then(()=>'passou',()=>'barrado')"}""");
+        w.CloseAllTabs(privateOnly: false);
+        w.NewTab("https://example.com/");
+        await WaitLoaded(20000);
+        var probe = w.SelectedTab!;
+        Check((await AdAsync(probe)).Contains("barrado", StringComparison.Ordinal), "anúncio barrado com o escudo ligado");
+        w.Services.Settings.AdBlockEnabled = false;
+        await w.Shield.ApplyAsync();
+        Check((await AdAsync(probe)).Contains("passou", StringComparison.Ordinal), "escudo desligado deixa passar");
+        w.Services.Settings.AdBlockEnabled = true;
+        await w.Shield.ApplyAsync();
+        Check(w.Shield.Active && (await AdAsync(probe)).Contains("barrado", StringComparison.Ordinal), "escudo religado volta a barrar");
+        w.NewTab("https://g1.globo.com/", isPrivate: true);
+        await WaitLoaded(30000);
+        await Wait(3000);
+        Check(w.SelectedTab is { HasRequestFilter: true, Blocked: > 0 }, $"aba privada continua bloqueando ({w.SelectedTab?.Blocked})");
     }
 
     private void Note(string text)
