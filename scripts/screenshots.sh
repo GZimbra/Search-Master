@@ -48,6 +48,12 @@ dismiss_anr() {
 
 shot() { dismiss_anr; adb exec-out screencap -p > "$OUT/$1.png"; echo "capturado $1"; }
 
+# Guarda a posição de um nó para o vídeo do fim: com animação ligada a tela nunca fica ociosa e o
+# uiautomator trava.
+declare -A AT
+mark() { AT[$1]=$(center_of "$2"); }
+tap_at() { adb shell input tap ${AT[$1]}; }
+
 tap() { dismiss_anr; read -r x y < <(center_of "$1"); adb shell input tap "$x" "$y"; }
 
 adb shell settings put global window_animation_scale 0
@@ -72,20 +78,26 @@ shot 02-digitando-endereco
 adb shell input keyevent KEYCODE_ENTER
 sleep 30
 shot 03-wikipedia
+mark menu "Menu"
+mark abas "^Abas:"
 
 tap "Menu"
 sleep 2
 shot 04-menu
+mark menu-nova "Nova aba"
 tap "Nova aba"
 sleep 4
 tap "^Abas:"
 sleep 3
 shot 05-abas
+mark card "^Wikip"
+mark grade-nova "Nova aba"
 
 tap "Voltar ao navegador"
 sleep 2
 tap "Menu"
 sleep 2
+mark config "Configurações"
 tap "Configurações"
 sleep 3
 shot 06-configuracoes
@@ -113,39 +125,28 @@ shot 08-configuracoes-fundo
 # perderia quadros na velocidade real. O app lê a escala ao iniciar, por isso o force-stop.
 adb shell settings put global animator_duration_scale 4
 adb shell am force-stop "$PKG"
-adb shell am start -W -n "$PKG/$ACTIVITY"
-sleep 10
-tap @edit
-sleep 2
-adb shell input keyevent KEYCODE_MOVE_END
-for _ in $(seq 1 40); do adb shell input keyevent KEYCODE_DEL; done
-adb shell input text "pt.wikipedia.org"
-adb shell input keyevent KEYCODE_ENTER
-sleep 25
-dismiss_anr
-adb shell screenrecord --time-limit 90 --bit-rate 12000000 /sdcard/abas.mp4 &
+adb shell am start -W -n "$PKG/$ACTIVITY" -a android.intent.action.VIEW -d https://pt.wikipedia.org
+sleep 30
+adb shell screenrecord --time-limit 60 --bit-rate 12000000 /sdcard/abas.mp4 &
 RECORD=$!
 sleep 2
-tap "Menu"
+tap_at menu
 sleep 3
-tap "Nova aba"      # entra por cima da Wikipédia
+tap_at menu-nova    # entra por cima da Wikipédia
 sleep 5
-tap "^Abas:"        # página inicial encolhe até o card
+tap_at abas         # página inicial encolhe até o card
 sleep 5
-tap "^Wikip"        # outra aba cresce até a tela
+tap_at card         # outra aba cresce até a tela
 sleep 5
-tap "^Abas:"
+tap_at abas
 sleep 5
-tap "Nova aba"      # cresce a partir do botão
+tap_at grade-nova   # cresce a partir do botão
 sleep 5
-tap "Menu"
+tap_at menu
 sleep 3
-tap "Configurações"
+tap_at config
 sleep 5
 adb shell input keyevent KEYCODE_BACK
-sleep 4
-adb shell pkill -INT screenrecord || true
 wait "$RECORD" || true
-sleep 2
-adb pull /sdcard/abas.mp4 "$OUT/09-transicoes.mp4"
 adb shell settings put global animator_duration_scale 1
+adb pull /sdcard/abas.mp4 "$OUT/09-transicoes.mp4"
