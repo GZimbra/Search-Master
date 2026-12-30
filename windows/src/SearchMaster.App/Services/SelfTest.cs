@@ -197,6 +197,8 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             // Login com popup (Google no Figma): window.open, o popup fecha a si mesmo, o opener fecha o popup.
             await PopupLoginAsync();
 
+            await SecurityPanelAsync();
+
             Check(App.UnhandledCount == 0, $"nenhuma exceção não tratada durante o roteiro ({App.UnhandledCount})");
             Check(args.Count == 1 && args[0] == "https://a.b/x --selftest c", "--single-argument não aceita opções injetadas na URL");
         }
@@ -273,6 +275,81 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         await Wait(3000);
         Check(w.Tabs.Count == before, $"opener fechou o popup ({w.Tabs.Count})");
         Check(w.SelectedTab == figma, "seleção voltou para a aba que abriu o popup");
+    }
+
+    /// <summary>Painel de segurança: tráfego, cookies, proteções e uma extensão real da Chrome Web Store.</summary>
+    private async Task SecurityPanelAsync()
+    {
+        w.NewTab("https://g1.globo.com/?utm_source=teste");
+        await WaitLoaded(30000);
+        await Wait(5000);
+        var site = w.SelectedTab!;
+        Check(!site.Url.Contains("utm_source", StringComparison.Ordinal), $"link aberto sem rastreamento ({site.Url})");
+        var log = site.Monitor!.Log;
+        var requests = log.Requests(0)["list"]!.AsArray();
+        Check(requests.Count > 20, $"tráfego coletado ({requests.Count} pedidos)");
+        Check(requests.Any(r => (string?)r!["type"] == "main_frame" && (int)r["status"]! == 200), "documento principal registrado com resposta");
+        Check(requests.Any(r => (bool)r!["blocked"]!), $"bloqueios aparecem no tráfego ({requests.Count(r => (bool)r!["blocked"]!)})");
+        Check(requests.Any(r => (string?)r!["ip"] is { Length: > 0 }), "IP dos servidores registrado");
+        Note("recursos usados pela página: " + string.Join(", ", log.Context()["apis"]!.AsArray().Select(a => (string?)a!["api"])));
+
+        async Task<System.Text.Json.Nodes.JsonNode?> Ask(string type, object args)
+        {
+            var answer = await w.Security.AnswerAsync(System.Text.Json.JsonSerializer.Serialize(new { id = 1, type, args }));
+            if (answer["error"] is { } error) Note($"{type}: {error}");
+            return answer["value"];
+        }
+
+        var context = await Ask("context", new { tab = site.Id });
+        Check((string?)context?["tls"]?["sha256"] is { Length: 95 }, $"certificado lido ({context?["tls"]?["issuer"]})");
+        Check(await Ask("cookies", new { }) is System.Text.Json.Nodes.JsonArray { Count: > 0 }, "cookies listados");
+        Check(await Ask("storage", new { tab = site.Id }) is { } storage && storage["local"] is not null, "armazenamento do site lido");
+        Check((string?)(await Ask("page", new { tab = site.Id }))?["html"] is { Length: > 1000 }, "HTML da página lido");
+        Check(await Ask("fetch", new { url = "https://exemplo.com/segredo" }) is null, "consulta fora da lista é recusada");
+
+        w.Security.Open();
+        await WaitLoaded(15000);
+        await Wait(3000);
+        var panel = w.SelectedTab!;
+        var title = panel.Core is { } pc ? await pc.ExecuteScriptAsync("document.querySelector('main h2')?.textContent") : "null";
+        Check(panel.IsPanel && title is not ("null" or "\"\""), $"painel aberto ({title})");
+        Shot("23-painel-resumo");
+        foreach (var (id, shot) in new[] { ("trafego", "24-painel-trafego"), ("rastreadores", "25-painel-rastreadores"), ("cookies", "26-painel-cookies"), ("guardado", "27-painel-guardado"), ("protecoes", "28-painel-protecoes"), ("raiox", "29-painel-raio-x"), ("osint", "30-painel-investigar"), ("execucao", "31-painel-execucao") })
+        {
+            await panel.Core!.ExecuteScriptAsync($"document.querySelector('nav [data-id={id}]').click()");
+            await Wait(1500);
+            var failed = await panel.Core!.ExecuteScriptAsync("document.querySelector('main > .warn')?.textContent ?? ''");
+            Check(failed == "\"\"", $"seção {id} abriu {failed}");
+            Shot(shot);
+        }
+
+        // Extensão de verdade: baixa da Chrome Web Store, confere a assinatura e carrega.
+        const string ublock = "ddkjiahejlhfcafbddmgiahcphecmpfh";
+        w.NewTab("https://chromewebstore.google.com/detail/ublock-origin-lite/" + ublock);
+        await WaitLoaded(30000);
+        await Wait(3000);
+        Check(w.StoreButton.IsVisible, "botão Adicionar ao Ágora aparece na página da loja");
+        Shot("32-chrome-web-store");
+        w.Security.ConfirmForTest = false;
+        Check(await w.Security.Extensions.InstallAsync(ublock) is null, "recusar a permissão não instala");
+        w.Security.ConfirmForTest = true;
+        var name = await w.Security.Extensions.InstallAsync(ublock);
+        var installed = (await w.Security.Extensions.ListAsync()).FirstOrDefault(e => (string?)e!["id"] == ublock);
+        Check(name is not null && installed is not null && (bool)installed["enabled"]!, $"extensão da Chrome Web Store instalada ({name} {installed?["version"]})");
+        w.Security.Open("extensoes");
+        await WaitLoaded(15000);
+        await Wait(2500);
+        Shot("33-painel-extensoes");
+        if (await w.Security.Extensions.RunAsync(ublock, "open") is { } popup)
+        {
+            w.NewTab(popup);
+            await WaitLoaded(15000);
+            await Wait(1500);
+            Check(w.SelectedTab?.Url.StartsWith("chrome-extension://", StringComparison.Ordinal) == true, $"janela da extensão abriu ({w.SelectedTab?.Url})");
+            Shot("34-extensao-aberta");
+        }
+        await w.Security.Extensions.RunAsync(ublock, "remove");
+        Check((await w.Security.Extensions.ListAsync()).All(e => (string?)e!["id"] != ublock), "extensão removida");
     }
 
     private void Note(string text)

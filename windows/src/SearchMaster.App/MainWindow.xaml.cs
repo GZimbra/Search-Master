@@ -11,6 +11,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using SearchMaster.App.Services;
+using SearchMaster.App.Services.Security;
+using SearchMaster.Core.Security;
 using SearchMaster.Core.Browsing;
 using SearchMaster.App.Views;
 using SearchMaster.Core.Importing;
@@ -50,6 +52,7 @@ public sealed record BookmarkBarFolder(long Id, string Name, IReadOnlyList<Bookm
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
     public AppServices Services { get; }
+    public SecurityPanel Security { get; }
     public ObservableCollection<BrowserTab> Tabs { get; } = [];
 
     private BrowserTab? _selected;
@@ -93,6 +96,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public MainWindow(AppServices services, IReadOnlyList<string> startupUrls, string? selfTestDir)
     {
         Services = services;
+        Security = new SecurityPanel(this);
         _startupUrls = startupUrls;
         _selfTestDir = selfTestDir;
         InitializeComponent();
@@ -172,7 +176,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
         var s = Services.Settings;
-        s.OpenTabs = Tabs.Where(t => !t.IsPrivate && !t.IsHome && IsRestorable(t.Url)).Select(t => t.Url).ToList();
+        s.OpenTabs = Tabs.Where(t => t is { IsPrivate: false, IsPanel: false, IsHome: false } && IsRestorable(t.Url)).Select(t => t.Url).ToList();
         s.WindowMaximized = WindowState == WindowState.Maximized;
         if (WindowState == WindowState.Normal)
         {
@@ -182,6 +186,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         s.BlockedTotal += Services.AdBlocker.TakeBlocked();
         if (_selfTestDir is null) Services.SaveSettings();
         foreach (var t in Tabs) t.Dispose();
+        Security.Close();
     }
 
     private static bool IsRestorable(string url) =>
@@ -281,9 +286,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     /// <param name="opener">Aba que abriu esta (link/popup): a nova entra logo depois dela. Sem opener vai para o fim, como no Chrome.</param>
     /// <param name="deferLoad">Só guarda a URL; carrega quando a aba for selecionada.</param>
     /// <param name="popup">Aba criada pelo WebView2 (window.open/target=_blank): quem chama liga o WebView.</param>
-    public BrowserTab NewTab(string? url = null, bool isPrivate = false, bool select = true, BrowserTab? opener = null, bool deferLoad = false, bool popup = false)
+    public BrowserTab NewTab(string? url = null, bool isPrivate = false, bool select = true, BrowserTab? opener = null, bool deferLoad = false, bool popup = false, bool panel = false)
     {
-        var tab = new BrowserTab(isPrivate);
+        var tab = new BrowserTab(isPrivate, panel);
         var hasUrl = url is not null && !UrlDisplay.IsHome(url);
         if (hasUrl) tab.Url = url!;
         if (deferLoad && hasUrl) tab.DeferredUrl = url;
@@ -361,7 +366,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public void OpenUrl(string url, bool newTab = false, bool isPrivate = false)
     {
         ShowOverlay(Overlay.None);
-        if (newTab || SelectedTab is null) NewTab(url, isPrivate);
+        // A aba do painel só mostra o painel: endereço novo abre ao lado.
+        if (newTab || SelectedTab is null or { IsPanel: true }) NewTab(url, isPrivate);
         else _ = NavigateTabAsync(SelectedTab, url);
     }
 
@@ -429,7 +435,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 WebHost.Children.Add(t.WebView);
                 UpdateContentVisibility();
             });
-            if (tab.Core is not null) WireWebView(tab);
+            if (tab.Core is null) return;
+            if (tab.IsPanel) Security.Wire(tab);
+            else WireWebView(tab);
         }
         else
         {
@@ -446,9 +454,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         s.IsZoomControlEnabled = true;
         s.IsPasswordAutosaveEnabled = !tab.IsPrivate;
         s.IsGeneralAutofillEnabled = !tab.IsPrivate;
-        s.IsReputationCheckingRequired = false;
+        s.IsReputationCheckingRequired = Services.Settings.SmartScreen;
         core.Profile.PreferredColorScheme = Services.Settings.PreferDarkPages ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Auto;
-        core.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Balanced;
+        Security.ApplyTrackingPrevention(core);
+        var monitor = tab.Monitor = new TabMonitor(core, Services.Settings, Security.CaptureResponses);
 
         core.SourceChanged += (_, _) =>
         {
@@ -482,6 +491,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 _ = OpenDocumentAsync(tab, docPath);
                 return;
             }
+            if (SaferAddress(e) is { } safer)
+            {
+                e.Cancel = true;
+                // Fora do callback: navegar aqui dentro reentra no WebView2.
+                Dispatcher.BeginInvoke(() => tab.Core?.Navigate(safer));
+                return;
+            }
+            monitor.Log.Navigating(e.Uri);
             tab.PendingHost = Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) ? u.Host : null;
             tab.PendingSite = tab.PendingHost is { Length: > 0 } ph ? SiteOf(ph.ToLowerInvariant()) : null;
             tab.IsLoading = true;
@@ -586,6 +603,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         core.WebResourceRequested += (_, e) =>
         {
+            if (Services.Settings.GlobalPrivacyControl && e.Request.Uri.StartsWith("http", StringComparison.Ordinal)) e.Request.Headers.SetHeader("Sec-GPC", "1");
             if (!Services.Settings.AdBlockEnabled) return;
             // Roda na thread de UI para cada requisição da página: tem que ser barato (sem Uri, sem LINQ).
             var host = HostOf(e.Request.Uri);
@@ -595,6 +613,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!Services.AdBlocker.IsBlockedHost(host)) return;
             e.Response = Services.Environment.CreateWebResourceResponse(null, 403, "Blocked", "Content-Type: text/plain");
             tab.AddBlocked();
+            monitor.Log.Blocked(e.Request.Uri, "Bloqueado pelo escudo do navegador");
             Services.AdBlocker.CountBlocked();
         };
         _ = WatchServiceWorkersAsync(tab, core);
@@ -668,6 +687,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return i > 0 && BrowserSchemes.Contains(uri[..i]);
     }
 
+    /// <summary>Endereço sem rastreamento ou em HTTPS, conforme as proteções. Só navegação nova: redirecionamento de login não é tocado.</summary>
+    private string? SaferAddress(CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (e.IsRedirected || !IsPlainGet(e)) return null;
+        var url = Services.Settings.CleanLinks ? LinkRules.Clean(e.Uri) : null;
+        return Services.Settings.HttpsOnly && LinkRules.ToHttps(url ?? e.Uri) is { } https ? https : url;
+    }
+
+    /// <summary>Formulário enviado (POST) traz Content-Type; navegar de novo perderia o corpo.</summary>
+    private static bool IsPlainGet(CoreWebView2NavigationStartingEventArgs e) => !e.RequestHeaders.Contains("Content-Type");
+
     private static string HostOf(string url) => Core.Browsing.HostNames.HostOf(url);
 
     private static string SiteOf(string host) => Core.Browsing.HostNames.SiteOf(host);
@@ -702,19 +732,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var tab = SelectedTab;
         if (tab is null) return;
-        if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(tab.IsHome ? "" : tab.IsLocal ? LocalFiles.ToLocalPath(tab.Url) ?? tab.Url : tab.Url);
+        if (!AddressBox.IsKeyboardFocusWithin) SetAddressText(tab.IsHome || tab.IsPanel ? "" : tab.IsLocal ? LocalFiles.ToLocalPath(tab.Url) ?? tab.Url : tab.Url);
         PrivateBadge.Visibility = tab.IsPrivate ? Visibility.Visible : Visibility.Collapsed;
         (SecurityIcon.Text, SecurityIcon.Foreground, SecurityIcon.ToolTip) = tab.IsHome || AddressBox.IsKeyboardFocusWithin
             ? ("", (Brush)FindResource("Red"), "Pesquisa")
+            : tab.IsPanel
+                ? ("\uEA18", (Brush)FindResource("Red"), "Painel de segurança do Ágora")
             : tab.IsLocal
                 ? ("", (Brush)FindResource("TextHigh"), "Arquivo do computador")
                 : tab.IsSecure
-                    ? ("", (Brush)FindResource("TextHigh"), "Conexão segura")
-                    : ("", (Brush)FindResource("Warning"), "Conexão não segura");
+                    ? ("", (Brush)FindResource("TextHigh"), "Conexão segura. Clique para ver tráfego, cookies e rastreadores.")
+                    : ("", (Brush)FindResource("Warning"), "Conexão não segura. Clique para ver tráfego, cookies e rastreadores.");
         ReloadButton.Content = tab.IsLoading ? "" : "";
         ReloadButton.ToolTip = tab.IsLoading ? "Parar (Esc)" : "Recarregar (F5)";
         UpdateStar();
         UpdateKeyButton();
+        StoreButton.Visibility = !tab.IsPanel && CrxPackage.IdFrom(tab.Url) is not null ? Visibility.Visible : Visibility.Collapsed;
         UpdateBlockedCount();
         UpdateProgress();
         UpdateContentVisibility();
@@ -767,7 +800,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateStar()
     {
         var tab = SelectedTab;
-        if (tab is null || tab.IsHome || tab.IsPrivate)
+        if (tab is null || tab.IsHome || tab.IsPrivate || tab.IsPanel)
         {
             StarButton.Visibility = Visibility.Collapsed;
             return;
@@ -786,7 +819,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var tab = SelectedTab;
         KeyButton.Visibility = Visibility.Collapsed;
-        if (tab is null || tab.IsHome || tab.IsPrivate) return;
+        if (tab is null || tab.IsHome || tab.IsPrivate || tab.IsPanel) return;
         var origin = UrlRules.Origin(tab.Url);
         if (origin is null) return;
         _ = Task.Run(() => Services.Database.LoginsForOrigin(origin)).ContinueWith(t =>
@@ -1064,6 +1097,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case Key.O when ctrl && shift: ShowLibrary(LibrarySection.Bookmarks); break;
             case Key.O when ctrl && !shift: OpenFileDialog(); break;
             case Key.B when ctrl && shift: ToggleBookmarksBar(); break;
+            case Key.S when ctrl && shift: Security.Open(); break;
             case Key.A when ctrl && shift: _ = ShowTabsOverviewAsync(); break;
             case Key.F when alt: OpenMenu(); break;
             case Key.F11: ToggleWindowFullscreen(); break;
@@ -1110,7 +1144,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void ToggleBookmark()
     {
         var tab = SelectedTab;
-        if (tab is null || tab.IsHome || tab.IsPrivate) return;
+        if (tab is null || tab.IsHome || tab.IsPrivate || tab.IsPanel) return;
         var added = Services.Database.ToggleBookmark(tab.Url, tab.Title);
         ShowToast(added ? "Adicionado aos favoritos" : "Removido dos favoritos");
         UpdateStar();
@@ -1162,6 +1196,38 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateBlockedCount();
         ShowToast(Services.Settings.AdBlockEnabled ? "Bloqueio de anúncios ativado" : "Bloqueio de anúncios desativado");
         if (SelectedTab?.Core is { } core) core.Reload();
+    }
+
+    /// <summary>O painel mudou o bloqueio: o escudo da barra acompanha.</summary>
+    public void OnProtectionsChanged() => UpdateBlockedCount();
+
+    private void SecurityIcon_Click(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (SelectedTab is { IsPanel: false }) Security.Open();
+    }
+
+    private async void StoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTab is not { } tab) return;
+        StoreButton.IsEnabled = false;
+        try
+        {
+            ShowToast("Baixando a extensão…");
+            if (await Security.Extensions.InstallAsync(tab.Url) is not { } name) return;
+            Security.Open("extensoes");
+            ShowToast(name + " instalada");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException
+                                       or TaskCanceledException or System.Runtime.InteropServices.COMException)
+        {
+            AppServices.Log("Extensão não instalada: " + ex);
+            ShowToast(ex is TaskCanceledException ? "A loja demorou demais para responder." : ex.Message);
+        }
+        finally
+        {
+            StoreButton.IsEnabled = true;
+        }
     }
 
     private void TabStrip_Click(object sender, MouseButtonEventArgs e)
@@ -1232,6 +1298,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         menu.Items.Add(Item("", "Diminuir zoom", "Ctrl+-", () => Zoom(-0.1), web is not null));
         menu.Items.Add(Item("", "Tela cheia", "F11", ToggleWindowFullscreen));
         menu.Items.Add(new Separator());
+        menu.Items.Add(Item("\uEA18", "Painel de segurança", "Ctrl+Shift+S", () => Security.Open()));
+        menu.Items.Add(Item("\uEA86", "Extensões", null, () => Security.Open("extensoes")));
         menu.Items.Add(Item("", "Importar do Chrome", null, () => { ShowOverlay(Overlay.Settings); Settings.ScrollToImport(); }));
         menu.Items.Add(Item("", "Configurações", null, () => ShowOverlay(Overlay.Settings)));
         menu.Items.Add(Item("", "Ferramentas do desenvolvedor", "F12", () => web?.OpenDevToolsWindow(), web is not null));

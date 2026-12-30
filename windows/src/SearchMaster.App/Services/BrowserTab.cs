@@ -16,14 +16,21 @@ public sealed class BrowserTab : INotifyPropertyChanged
 {
     private static int _seq;
 
-    public BrowserTab(bool isPrivate)
+    public BrowserTab(bool isPrivate, bool isPanel = false)
     {
         IsPrivate = isPrivate;
+        IsPanel = isPanel;
         Id = Interlocked.Increment(ref _seq);
     }
 
     public int Id { get; }
     public bool IsPrivate { get; }
+
+    /// <summary>Aba do painel de segurança: página do próprio app, com perfil separado.</summary>
+    public bool IsPanel { get; }
+
+    /// <summary>Coletor de tráfego. Null no painel e enquanto a aba não carregou nada.</summary>
+    public Security.TabMonitor? Monitor { get; set; }
     public WebView2? WebView { get; private set; }
     public CoreWebView2? Core => WebView?.CoreWebView2;
     public Task? Initializing { get; private set; }
@@ -122,7 +129,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public bool IsHome => WebView is null && UrlDisplay.IsHome(Url);
     public bool IsLocal => UrlDisplay.IsLocal(Url);
     public bool IsSecure => UrlDisplay.IsSecure(Url);
-    public string Host => IsHome ? "Início" : UrlDisplay.Host(Url);
+    public string Host => IsPanel ? "Painel de segurança" : IsHome ? "Início" : UrlDisplay.Host(Url);
     public string Monogram => IsHome ? "•" : UrlDisplay.Monogram(Url);
     public string DisplayTitle => IsHome ? (IsPrivate ? "Nova aba privada" : "Nova aba") : (Title.Length > 0 ? Title : Host);
 
@@ -144,7 +151,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
         }
         else
         {
-            options.ProfileName = "default";
+            options.ProfileName = IsPanel ? "panel" : "default";
         }
         Initializing = wv.EnsureCoreWebView2Async(env, options);
         return Initializing;
@@ -192,6 +199,8 @@ public sealed class BrowserTab : INotifyPropertyChanged
 
     public void Dispose()
     {
+        Monitor?.Stop();
+        Monitor = null;
         WebView?.Dispose();
         WebView = null;
     }
