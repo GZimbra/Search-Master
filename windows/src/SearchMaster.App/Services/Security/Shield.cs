@@ -20,7 +20,7 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
 
     /// <summary>
     /// Instalar uma extensão troca o caminho de rede do perfil: uma navegação que comece no meio morre com
-    /// ConnectionAborted e a aba fica em branco (13 de 13 vezes na medição).
+    /// ConnectionAborted e a aba fica em branco (14 de 14 vezes na medição).
     /// Quem vai navegar espera esta tarefa; ela dura no máximo <see cref="InstallLimit"/>.
     /// </summary>
     public Task Installing { get; private set; } = Task.CompletedTask;
