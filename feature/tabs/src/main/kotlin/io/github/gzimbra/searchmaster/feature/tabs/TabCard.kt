@@ -173,16 +173,17 @@ private fun Modifier.revealTransform(progress: () -> Float, airborne: () -> Bool
 @Composable
 private fun Preview(thumbnail: ImageBitmap?, monogram: String, accent: Color, modifier: Modifier = Modifier) {
     Crossfade(
-        targetState = thumbnail,
+        // Só anima ganhar a primeira foto: trocar uma foto pela seguinte é direto, sem piscar.
+        targetState = thumbnail != null,
         animationSpec = tweenMotion(Motion.MEDIUM),
         label = "thumb",
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(PreviewCorner))
-    ) { image ->
-        if (image != null) {
+    ) { hasImage ->
+        if (hasImage && thumbnail != null) {
             Image(
-                bitmap = image,
+                bitmap = thumbnail,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,

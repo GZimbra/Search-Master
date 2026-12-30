@@ -29,9 +29,7 @@ private const val SCRIM_BOTTOM = 0.7f
 
 /** Fundo da página inicial: imagem escolhida pelo usuário (com véu escuro para leitura) ou a aurora padrão. */
 @Composable
-internal fun HomeBackground(modifier: Modifier = Modifier) {
-    val store = LocalHomeWallpaperStore.current
-    val bitmap = store?.let { rememberWallpaperBitmap(it) }
+internal fun HomeBackground(bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
     Crossfade(targetState = bitmap, animationSpec = tweenMotion(Motion.SLOW), label = "home-bg", modifier = modifier) {
         if (it == null) {
             AuroraBackground(Modifier.fillMaxSize())
@@ -56,6 +54,12 @@ internal fun HomeBackground(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Decodificada uma vez para todas as abas: aba nova já nasce com o fundo certo. */
+@Composable
+internal fun rememberHomeWallpaper(): ImageBitmap? = LocalHomeWallpaperStore.current?.let {
+    rememberWallpaperBitmap(it)
 }
 
 @Composable
