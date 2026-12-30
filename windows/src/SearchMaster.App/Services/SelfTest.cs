@@ -53,8 +53,11 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             await Wait(800);
             Shot("05-aba-privada");
 
+            // O runner do CI vem com os efeitos do Windows desligados, e o app respeita: liga só para este trecho.
+            var transition = ThemeManager.Settings.Transition;
+            ThemeManager.Settings.Transition = Core.Theming.TransitionStyle.Zoom;
             await w.ShowTabsOverviewAsync();
-            await Wait(1200);
+            await WaitFlight("abrir a grade");
             Check(w.Tabs.Count == 3, $"3 abas abertas ({w.Tabs.Count})");
             Check(!w.Flight.IsFlying && w.Flight.Tab is null, "a página pousou no card");
             Shot("06-abas");
@@ -77,6 +80,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
             Shot("21-abas-pousou-na-pagina");
             await w.ShowTabsOverviewAsync();
             await Wait(1200);
+            ThemeManager.Settings.Transition = transition;
 
             w.ShowLibrary(LibrarySection.History);
             await Wait(1200);
