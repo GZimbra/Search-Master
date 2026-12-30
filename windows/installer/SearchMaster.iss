@@ -1,4 +1,4 @@
-; Instalador do Ágora para Windows (Inno Setup 6).
+﻿; Instalador do Ágora para Windows (Inno Setup 6).
 ; Compilar: iscc /DAppVersion=0.1.0 /DSourceDir=..\publish\win-x64 /DArch=x64 SearchMaster.iss
 ; Instala por usuário (sem admin) e registra o app como navegador e leitor de PDF/HTML que pode ser
 ; escolhido em Configurações > Aplicativos padrão.
