@@ -27,6 +27,9 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
 
     private static readonly TimeSpan InstallLimit = TimeSpan.FromSeconds(4);
 
+    /// <summary>O WebView2 responde antes de as regras valerem: sem esta folga o filtro de reserva sairia cedo demais.</summary>
+    private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(1);
+
     /// <summary>Página que nunca termina de carregar não adia a instalação para sempre.</summary>
     private static readonly TimeSpan LoadingLimit = TimeSpan.FromSeconds(15);
 
@@ -55,8 +58,9 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
             // O perfil obtido de uma aba morre com ela: a cada mudança pega o de uma aba viva.
             profile ??= (await anyTab()).Profile;
             var installed = await profile.GetBrowserExtensionsAsync();
-            await SyncAsync(profile, installed, ShieldExtension.Ads(blocker.List, blocker.Version), settings.AdBlockEnabled && blocker.Count > 0);
-            await SyncAsync(profile, installed, ShieldExtension.Gpc(), settings.GlobalPrivacyControl);
+            var ads = await SyncAsync(profile, installed, ShieldExtension.Ads(blocker.List, blocker.Version), settings.AdBlockEnabled && blocker.Count > 0);
+            var gpc = await SyncAsync(profile, installed, ShieldExtension.Gpc(), settings.GlobalPrivacyControl);
+            if (ads || gpc) await Task.Delay(SettleTime);
             Set(true);
         }
         catch (Exception e) when (TabMonitor.IsGone(e) || e is IOException or UnauthorizedAccessException)
@@ -70,9 +74,11 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
         }
     }
 
-    private async Task SyncAsync(CoreWebView2Profile profile, IReadOnlyList<CoreWebView2BrowserExtension> installed, ShieldExtension wanted, bool on)
+    /// <summary>True se mudou alguma coisa no perfil.</summary>
+    private async Task<bool> SyncAsync(CoreWebView2Profile profile, IReadOnlyList<CoreWebView2BrowserExtension> installed, ShieldExtension wanted, bool on)
     {
         var current = installed.FirstOrDefault(e => e.Id == wanted.Id);
+        var changed = false;
         if (on && current?.Name != wanted.Name)
         {
             var folder = await Task.Run(() => wanted.Write(_root));
@@ -81,6 +87,7 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
             var adding = profile.AddBrowserExtensionAsync(folder);
             Hold(adding);
             current = await adding;
+            changed = true;
             await Task.Run(() => wanted.Prune(_root, folder));
         }
         if (current is not null && current.IsEnabled != on)
@@ -88,7 +95,9 @@ public sealed class Shield(string dataDir, AdBlocker blocker, AppSettings settin
             var switching = current.EnableAsync(on);
             Hold(switching);
             await switching;
+            changed = true;
         }
+        return changed;
     }
 
     private void Hold(Task change) => Installing = Task.WhenAny(change, Task.Delay(InstallLimit));

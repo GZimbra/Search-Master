@@ -322,8 +322,10 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         var early = w.SelectedTab!;
         Check(log is { Recording: true, Partial: true }, "painel liga o registro e avisa que falta o começo da página");
         Shot("23a-painel-recarregar");
-        await early.Core!.ExecuteScriptAsync("[...document.querySelectorAll('main button')].find(b => b.textContent === 'Recarregar o site').click()");
-        await Wait(9000);
+        var clicked = await early.Core!.ExecuteScriptAsync("(() => { const b = [...document.querySelectorAll('main button')].find(b => b.textContent === 'Recarregar o site'); if (!b) return document.querySelector('main').textContent.slice(0, 200); b.click(); return 'ok'; })()");
+        Note($"recarregar pelo painel: {clicked}");
+        await Wait(11000);
+        Check(w.SelectedTab == early, "painel volta para a frente depois de recarregar");
         Check(!log.Partial, "botão do painel recarregou o site");
         var requests = log.Requests(0)["list"]!.AsArray();
         Check(requests.Count > 20, $"tráfego coletado ({requests.Count} pedidos)");
@@ -409,7 +411,14 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         Check((await AdAsync(probe)).Contains("passou", StringComparison.Ordinal), "escudo desligado deixa passar");
         w.Services.Settings.AdBlockEnabled = true;
         await w.Shield.ApplyAsync();
-        Check(w.Shield.Active && (await AdAsync(probe)).Contains("barrado", StringComparison.Ordinal), "escudo religado volta a barrar");
+        var again = await AdAsync(probe);
+        for (var i = 0; i < 10 && !again.Contains("barrado", StringComparison.Ordinal); i++)
+        {
+            Note($"escudo religado ainda deixa passar ({i})");
+            await Wait(500);
+            again = await AdAsync(probe);
+        }
+        Check(w.Shield.Active && again.Contains("barrado", StringComparison.Ordinal), "escudo religado volta a barrar");
         w.NewTab("https://g1.globo.com/", isPrivate: true);
         await WaitLoaded(30000);
         await Wait(3000);

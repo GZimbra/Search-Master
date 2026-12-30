@@ -177,7 +177,7 @@ public sealed class SecurityPanel
             case "request": return Monitor(args)?.Log.Request((string?)args["id"] ?? "");
             case "export": return Monitor(args)?.Log.Export() ?? [];
             case "context": return await ContextAsync(args);
-            case "reload": Tab(args)?.Core?.Reload(); return true;
+            case "reload": return await ReloadAsync(args);
             case "clear": Monitor(args)?.Log.Clear(); return true;
             case "options": return Options(args);
             case "cookies": return await CookiesAsync();
@@ -209,6 +209,32 @@ public sealed class SecurityPanel
             case "save": return await SaveAsync((string?)args["name"] ?? "", (string?)args["text"] ?? "");
             default: throw new InvalidOperationException("Comando desconhecido.");
         }
+    }
+
+    /// <summary>
+    /// Recarrega o site já com a coleta ligada e volta ao painel. A aba do site vai para a frente porque
+    /// recarregada escondida ela só começava a carregar quando aparecia.
+    /// </summary>
+    private async Task<bool> ReloadAsync(JsonObject args)
+    {
+        if (Tab(args) is not { Core: { } core } site) return false;
+        var panel = _window.SelectedTab;
+        _window.SelectTab(site);
+        var done = new TaskCompletionSource();
+        void Finished(object? sender, CoreWebView2NavigationCompletedEventArgs e) => done.TrySetResult();
+        core.NavigationCompleted += Finished;
+        try
+        {
+            core.Reload();
+            await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        }
+        finally
+        {
+            if (ReferenceEquals(site.Core, core)) core.NavigationCompleted -= Finished;
+        }
+        // Se a pessoa trocou ou fechou a aba no meio, fica onde ela está.
+        if (panel is not null && _window.SelectedTab == site && _window.Tabs.Contains(panel)) _window.SelectTab(panel);
+        return true;
     }
 
     private BrowserTab? Tab(JsonObject args)
