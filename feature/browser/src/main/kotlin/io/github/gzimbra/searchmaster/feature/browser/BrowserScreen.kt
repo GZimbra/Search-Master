@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -21,7 +20,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.onPlaced
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gzimbra.searchmaster.common.UrlDisplay
 import io.github.gzimbra.searchmaster.designsystem.Motion
@@ -29,12 +30,11 @@ import io.github.gzimbra.searchmaster.designsystem.NeonPalette
 import io.github.gzimbra.searchmaster.designsystem.tweenMotion
 import io.github.gzimbra.searchmaster.engine.EngineSession
 import io.github.gzimbra.searchmaster.engine.EngineSessionState
-import io.github.gzimbra.searchmaster.engine.LocalBrowserEngine
 import io.github.gzimbra.searchmaster.engine.chromeSnapshot
 import io.github.gzimbra.searchmaster.engine.chromeState
 import io.github.gzimbra.searchmaster.feature.tabs.TabManager
+import io.github.gzimbra.searchmaster.feature.tabs.TabTransition
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -45,6 +45,7 @@ private const val SUGGEST_DEBOUNCE_MS = 150L
 @Composable
 fun BrowserScreen(
     tabManager: TabManager,
+    transition: TabTransition,
     onOpenTabs: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLibrary: () -> Unit,
@@ -55,7 +56,6 @@ fun BrowserScreen(
     quickLinks: QuickLinksStore,
     modifier: Modifier = Modifier
 ) {
-    val engine = LocalBrowserEngine.current
     val tabs by tabManager.state.collectAsStateWithLifecycle()
     val tab = tabs.selected ?: return
     val session = tab.session
@@ -92,12 +92,8 @@ fun BrowserScreen(
             fill = fill
         )
         BarArea(visible = marks.showBar && !editing, marks = marks, onOpen = navigate)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            engine.viewRenderer.Render(session, Modifier.fillMaxSize())
-            // Por aba: trocar de aba não dispara o fade da página inicial de uma aba para a outra.
-            key(tab.id) {
-                HomeOverlay(UrlDisplay.isHome(state.url), tab.isPrivate, quickLinks, onOpen = navigate)
-            }
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().onPlaced { transition.page = it }) {
+            PageStack(tab, UrlDisplay.isHome(state.url), transition, quickLinks, onOpen = navigate)
             // Sobre a página, sem ocupar altura: o conteúdo não pula ao começar/terminar o carregamento.
             SessionLoadProgress(session, Modifier.align(Alignment.TopCenter))
             SuggestionsOverlay(
@@ -114,8 +110,8 @@ fun BrowserScreen(
             state = state,
             tabCount = tabs.tabs.size,
             actions = dockActions(
-                session, tabManager, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenDownloads, onOpenFile,
-                onOpenSettings,
+                session, tabManager, transition, scope, navigate, marks, onOpenTabs, onOpenLibrary, onOpenDownloads,
+                onOpenFile, onOpenSettings,
                 onAddToHome = addToHome(quickLinks, state, tab.isPrivate)
             )
         )
@@ -140,6 +136,7 @@ private const val MAX_QUICK_LABEL = 24
 private fun dockActions(
     session: EngineSession,
     tabManager: TabManager,
+    transition: TabTransition,
     scope: CoroutineScope,
     navigate: (String) -> Unit,
     marks: BookmarksUi,
@@ -154,8 +151,8 @@ private fun dockActions(
     onForward = session::goForward,
     onHome = { navigate(UrlDisplay.HOME_URL) },
     onTabs = onOpenTabs,
-    onNewTab = { openTab(tabManager, scope, private = false) },
-    onNewPrivateTab = { openTab(tabManager, scope, private = true) },
+    onNewTab = { openTab(tabManager, transition, scope, private = false) },
+    onNewPrivateTab = { openTab(tabManager, transition, scope, private = true) },
     onLibrary = onOpenLibrary,
     onDownloads = onOpenDownloads,
     onOpenFile = onOpenFile,
@@ -174,17 +171,6 @@ private fun DockArea(visible: Boolean, state: EngineSessionState, tabCount: Int,
         exit = shrinkVertically(tweenMotion()) + fadeOut(tweenMotion(Motion.FAST))
     ) {
         BottomDock(state = state, tabCount = tabCount, actions = actions)
-    }
-}
-
-@Composable
-private fun HomeOverlay(visible: Boolean, isPrivate: Boolean, quickLinks: QuickLinksStore, onOpen: (String) -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tweenMotion(Motion.SLOW)),
-        exit = fadeOut(tweenMotion(Motion.MEDIUM))
-    ) {
-        HomePage(onOpen = onOpen, isPrivate = isPrivate, quickLinks = quickLinks)
     }
 }
 
@@ -212,16 +198,6 @@ private fun SuggestionsOverlay(
     ) {
         SuggestionList(query = query, items = items, onOpen = onOpen, onFill = onFill)
     }
-}
-
-/**
- * Abre a aba na hora. A foto da aba atual é pedida antes da troca (o pedido de pixels sai no
- * mesmo quadro, com a página ainda ligada à view) mas não segura a abertura: antes esperava até
- * 250 ms, e o toque em "Nova aba" parecia travado.
- */
-private fun openTab(tabManager: TabManager, scope: CoroutineScope, private: Boolean) {
-    scope.launch(start = CoroutineStart.UNDISPATCHED) { tabManager.captureSelected() }
-    tabManager.open(UrlDisplay.HOME_URL, private = private)
 }
 
 /** Barra de favoritos: some enquanto digita, como a doca. */

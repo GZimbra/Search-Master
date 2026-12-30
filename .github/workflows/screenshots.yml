@@ -58,7 +58,7 @@ jobs:
           TAG: screenshots-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
           ls screenshots/*.png
-          gh release create "$TAG" screenshots/*.png \
+          gh release create "$TAG" screenshots/* \
             --repo "$GITHUB_REPOSITORY" --target "${{ github.event.pull_request.head.sha || github.sha }}" --prerelease \
             --title "Screenshots ${{ github.run_number }}" \
             --notes "Telas capturadas no emulador (Pixel 7, API 35)."

@@ -108,3 +108,44 @@ sleep 2
 tap "Configurações"
 sleep 3
 shot 08-configuracoes-fundo
+
+# Vídeo das transições de aba. Escala 4 = câmera lenta: o emulador do CI desenha por software e
+# perderia quadros na velocidade real. O app lê a escala ao iniciar, por isso o force-stop.
+adb shell settings put global animator_duration_scale 4
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/$ACTIVITY"
+sleep 10
+tap @edit
+sleep 2
+adb shell input keyevent KEYCODE_MOVE_END
+for _ in $(seq 1 40); do adb shell input keyevent KEYCODE_DEL; done
+adb shell input text "pt.wikipedia.org"
+adb shell input keyevent KEYCODE_ENTER
+sleep 25
+dismiss_anr
+adb shell screenrecord --time-limit 90 --bit-rate 12000000 /sdcard/abas.mp4 &
+RECORD=$!
+sleep 2
+tap "Menu"
+sleep 3
+tap "Nova aba"      # entra por cima da Wikipédia
+sleep 5
+tap "^Abas:"        # página inicial encolhe até o card
+sleep 5
+tap "^Wikip"        # outra aba cresce até a tela
+sleep 5
+tap "^Abas:"
+sleep 5
+tap "Nova aba"      # cresce a partir do botão
+sleep 5
+tap "Menu"
+sleep 3
+tap "Configurações"
+sleep 5
+adb shell input keyevent KEYCODE_BACK
+sleep 4
+adb shell pkill -INT screenrecord || true
+wait "$RECORD" || true
+sleep 2
+adb pull /sdcard/abas.mp4 "$OUT/09-transicoes.mp4"
+adb shell settings put global animator_duration_scale 1
