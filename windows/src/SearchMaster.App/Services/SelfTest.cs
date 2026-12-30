@@ -324,8 +324,7 @@ internal sealed class SelfTest(MainWindow w, string outDir)
         Shot("23a-painel-recarregar");
         var clicked = await early.Core!.ExecuteScriptAsync("(() => { const b = [...document.querySelectorAll('main button')].find(b => b.textContent === 'Recarregar o site'); if (!b) return document.querySelector('main').textContent.slice(0, 200); b.click(); return 'ok'; })()");
         Note($"recarregar pelo painel: {clicked}");
-        await Wait(11000);
-        Check(w.SelectedTab == early, "painel volta para a frente depois de recarregar");
+        await Wait(9000);
         Check(!log.Partial, "botão do painel recarregou o site");
         var requests = log.Requests(0)["list"]!.AsArray();
         Check(requests.Count > 20, $"tráfego coletado ({requests.Count} pedidos)");

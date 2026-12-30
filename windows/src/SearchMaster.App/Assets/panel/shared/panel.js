@@ -469,7 +469,7 @@
     S.tabs = await call("tabs").catch(() => []);
     const select = $("tab");
     const wanted = first && location.hash.startsWith("#u=") ? decodeURIComponent(location.hash.slice(3).split("&")[0]) : "";
-    if (wanted) { const hit = S.tabs.find((t) => t.url === wanted) || S.tabs.find((t) => C.hostOf(t.url) === C.hostOf(wanted)); if (hit) S.tab = hit.id; }
+    if (wanted) { const id = Number((/&t=(\d+)/.exec(location.hash) || [])[1]); const hit = S.tabs.find((t) => t.id === id) || S.tabs.find((t) => t.url === wanted) || S.tabs.find((t) => C.hostOf(t.url) === C.hostOf(wanted)); if (hit) S.tab = hit.id; }
     if (!S.tabs.some((t) => t.id === S.tab)) { S.tab = S.tabs.length ? S.tabs[S.tabs.length - 1].id : null; S.rows.clear(); S.seq = 0; S.epoch = -1; }
     const key = S.tabs.map((t) => t.id + t.url + t.title).join("|");
     if (key !== refreshTabs.key && document.activeElement !== select) {
